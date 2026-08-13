@@ -1,0 +1,303 @@
+﻿import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:trolia_mobile/firebase_options.dart';
+import 'package:trolia_mobile/helpers/fcm_helper.dart';
+import 'package:trolia_mobile/splash_screen.dart';
+import 'package:trolia_mobile/helpers/notification_helper.dart';
+import 'package:trolia_mobile/helpers/deep_link_helper.dart';
+import 'package:trolia_mobile/models/barang_model.dart';
+import 'package:trolia_mobile/models/kurir_pengiriman_model.dart';
+import 'package:trolia_mobile/models/pesanan_model.dart';
+import 'package:trolia_mobile/providers/alamat_provider.dart';
+import 'package:trolia_mobile/providers/cart_provider.dart';
+import 'package:trolia_mobile/providers/review_provider.dart';
+import 'package:trolia_mobile/screens/customer/customer_home_screen.dart';
+import 'package:trolia_mobile/screens/customer/pemberitahuan_screen.dart';
+import 'package:trolia_mobile/screens/customer/detail_barang_screen.dart';
+import 'package:trolia_mobile/screens/customer/profile_detail_screen.dart';
+import 'package:trolia_mobile/screens/customer/detail_pesanan_screen.dart';
+import 'package:trolia_mobile/screens/kurir/detail_pengiriman_screen.dart';
+import 'package:trolia_mobile/services/pesanan_service.dart';
+import 'package:trolia_mobile/services/storage_service.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:trolia_mobile/screens/force_update_screen.dart';
+import 'package:trolia_mobile/services/update_info_service.dart';
+import 'package:trolia_mobile/utils/force_update_state.dart';
+import 'package:trolia_mobile/utils/version_helper.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  await initializeDateFormatting('id_ID');
+  
+  // Initialize deep link listener
+  DeepLinkHelper().setupDeepLinkListener();
+  
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AlamatProvider()),
+        ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider(create: (_) => ReviewProvider()),
+      ],
+      child: const TroliaApp(),
+    ),
+  );
+}
+
+class TroliaApp extends StatefulWidget {
+  const TroliaApp({Key? key}) : super(key: key);
+
+  @override
+  State<TroliaApp> createState() => _TroliaAppState();
+}
+
+class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
+  final DeepLinkHelper _deepLinkHelper = DeepLinkHelper();
+  bool _isCheckingUpdate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initializeDeepLinks();
+    FcmHelper.initialize(
+      onMessageTap: (data) async {
+        print('=== FCM DEBUG: onMessageTap dipanggil dengan data: $data ===');
+        final type = data['type'];
+
+        if (type == 'info_admin') {
+          print('=== FCM DEBUG: navigasi ke PemberitahuanScreen tab Info ===');
+          if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
+            Navigator.of(NotificationHelper.navigatorKey.currentContext!)
+                .popUntil((route) => route.isFirst);
+            Navigator.push(
+              NotificationHelper.navigatorKey.currentContext!,
+              MaterialPageRoute(builder: (_) => const PemberitahuanScreen(initialTabIndex: 1)),
+            );
+          }
+          return;
+        }
+
+        if (type == 'promo') {
+          print('=== FCM DEBUG: navigasi ke tab Promo ===');
+          if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
+            Navigator.of(NotificationHelper.navigatorKey.currentContext!)
+                .popUntil((route) => route.isFirst);
+            CustomerHomeScreen.bottomNavIndex.value = 1;
+          }
+          return;
+        }
+
+        final relatedType = data['related_type'];
+        final relatedId = data['related_id'];
+
+        if (relatedType != 'pesanan' || relatedId == null) {
+          print('=== FCM DEBUG: relatedType/relatedId tidak valid, keluar ===');
+          return;
+        }
+
+        final storageService = StorageService();
+        final user = await storageService.getUser();
+        print('=== FCM DEBUG: user data = $user ===');
+        String? role;
+        if (user != null) {
+          if (user['role'] is String) {
+            role = user['role'] as String;
+          } else if (user['roles'] is List && (user['roles'] as List).isNotEmpty) {
+            final first = (user['roles'] as List).first;
+            if (first is String) {
+              role = first;
+            } else if (first is Map && first['name'] is String) {
+              role = first['name'] as String;
+            }
+          }
+        }
+
+        final pesananId = int.tryParse(relatedId.toString());
+        if (pesananId == null) return;
+
+        print('=== FCM DEBUG: role terdeteksi = $role ===');
+        if (role == 'kurir') {
+          print('=== FCM DEBUG: navigasi ke DetailPengirimanScreen ===');
+          _navigateToPengirimanDetail(pesananId);
+        } else {
+          print('=== FCM DEBUG: navigasi ke DetailPesananScreen customer ===');
+          _navigateToPesananDetail(pesananId);
+        }
+      },
+    );
+    DeepLinkHelper.deepLinkStream.listen((uri) {
+      _handleDeepLink(uri);
+    });
+  }
+
+  void _initializeDeepLinks() async {
+    final initialLink = await _deepLinkHelper.getInitialDeepLink();
+    if (initialLink != null && mounted) {
+      _handleInitialDeepLink(initialLink);
+    }
+  }
+
+  void _handleInitialDeepLink(Uri uri) {
+    _handleDeepLink(uri);
+  }
+
+  void _handleDeepLink(Uri uri) {
+    if (uri.host == 'trolia.coglinetech.com' && uri.pathSegments.length == 2 && uri.pathSegments[0] == 'produk') {
+      final id = int.tryParse(uri.pathSegments[1]);
+      if (id != null) _navigateToProduct(id);
+    }
+    if (uri.scheme == 'trolia' && (uri.host == 'email-verified' || uri.path.contains('email-verified'))) {
+      Future.delayed(const Duration(milliseconds: 1000), () {
+        if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
+          Navigator.push(
+            NotificationHelper.navigatorKey.currentContext!,
+            MaterialPageRoute(builder: (context) => const ProfileDetailScreen()),
+          );
+          NotificationHelper.showSuccess('Email berhasil diverifikasi!');
+        }
+      });
+    }
+  }
+
+  Future<void> _navigateToProduct(int id) async {
+    try {
+      final response = await http.get(
+        Uri.parse('https://trolia.coglinetech.com/api/produk/$id'),
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final barang = BarangModel.fromJson(data);
+        if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
+          Navigator.push(
+            NotificationHelper.navigatorKey.currentContext!,
+            MaterialPageRoute(builder: (_) => DetailBarangScreen(barang: barang)),
+          );
+        }
+      }
+    } catch (e) {
+      print('Error navigating to product: $e');
+    }
+  }
+
+  Future<void> _navigateToPengirimanDetail(int pesananId) async {
+    try {
+      final storageService = StorageService();
+      final token = await storageService.getToken();
+      if (token == null) return;
+
+      final data = await PesananService.getPengirimanByPesananId(token, pesananId);
+      final pengiriman = KurirPengirimanModel.fromJson(data);
+
+      if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
+        Navigator.push(
+          NotificationHelper.navigatorKey.currentContext!,
+          MaterialPageRoute(
+            builder: (_) => DetailPengirimanScreen(pengiriman: pengiriman, token: token),
+          ),
+        );
+      }
+    } catch (e) {
+      print('Error navigating to pengiriman detail: $e');
+    }
+  }
+
+  Future<void> _navigateToPesananDetail(int pesananId) async {
+    try {
+      final storageService = StorageService();
+      final token = await storageService.getToken();
+      if (token == null) return;
+
+      final data = await PesananService.getPesananDetail(token, pesananId);
+      final pesanan = PesananModel.fromJson(data);
+
+      if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
+        Navigator.of(NotificationHelper.navigatorKey.currentContext!)
+            .popUntil((route) => route.isFirst);
+        Navigator.push(
+          NotificationHelper.navigatorKey.currentContext!,
+          MaterialPageRoute(builder: (_) => DetailPesananScreen(pesanan: pesanan)),
+        );
+      }
+    } catch (e) {
+      print('=== FCM DEBUG: Error navigating to pesanan detail: $e ===');
+    }
+  }
+
+  @override
+  void dispose() {
+    _deepLinkHelper.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkForceUpdateOnResume();
+    }
+  }
+
+  Future<void> _checkForceUpdateOnResume() async {
+    if (_isCheckingUpdate || ForceUpdateState.isShown) return;
+    _isCheckingUpdate = true;
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      final installedVersion = packageInfo.version;
+      final updateInfo = await UpdateInfoService.getPublicLatestUpdate();
+
+      if (updateInfo.hasUpdate &&
+          updateInfo.versiAplikasi != null &&
+          isVersionOutdated(installedVersion, updateInfo.versiAplikasi!)) {
+        final navContext = NotificationHelper.navigatorKey.currentContext;
+        if (navContext != null && navContext.mounted) {
+          ForceUpdateState.isShown = true;
+          Navigator.of(navContext).push(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: '/force-update'),
+              builder: (_) => ForceUpdateScreen(
+                title: updateInfo.title ?? 'Update Tersedia',
+                message: updateInfo.message ?? 'Silakan update aplikasi ke versi terbaru.',
+                linkDownload: updateInfo.linkDownload ?? '',
+              ),
+            ),
+          );
+        }
+      }
+    } catch (_) {
+      // ignore, jangan ganggu app kalau pengecekan gagal
+    } finally {
+      _isCheckingUpdate = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Trolia',
+      debugShowCheckedModeBanner: false,
+      navigatorKey: NotificationHelper.navigatorKey,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2DB523),
+        ),
+        textSelectionTheme: const TextSelectionThemeData(
+          cursorColor: Color(0xFF2DB523),
+          selectionColor: Color(0x662DB523),
+          selectionHandleColor: Color(0xFF2DB523),
+        ),
+      ),
+      home: const SplashScreen(),
+    );
+  }
+}

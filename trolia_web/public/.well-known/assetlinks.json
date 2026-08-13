@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.coglinetech.trolia",
+      "sha256_cert_fingerprints": [
+        "83:71:42:F3:1F:03:3D:B4:44:63:6C:82:53:4E:F3:A1:2B:71:3F:23:53:69:6F:3C:FF:DF:00:E6:EB:B3:40:E6"
+      ]
+    }
+  }
+]

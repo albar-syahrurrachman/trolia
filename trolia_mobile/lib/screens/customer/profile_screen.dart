@@ -1,0 +1,638 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../helpers/responsive_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import '../../services/storage_service.dart';
+import '../../services/profile_service.dart';
+import '../auth/login_screen.dart';
+import 'profile_detail_screen.dart';
+import 'pengaturan_akun_page.dart';
+import 'perizinan_aplikasi_page.dart';
+import 'tentang_aplikasi_page.dart';
+import 'customer_service_page.dart';
+import 'package:trolia_mobile/screens/customer/customer_home_screen.dart';
+
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({Key? key}) : super(key: key);
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  static Color primaryGreen = Color(0xFF2A8A26);
+  static Color kBgGrey = Color(0xFFF5F5F5);
+
+  final StorageService _storageService = StorageService();
+  final ProfileService _profileService = ProfileService();
+
+  String _userName = '';
+  String _email = '';
+  String _role = '';
+  Map? _profileData;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      final userName = await _storageService.getUsername();
+      final email = await _storageService.getEmail();
+      final role = await _storageService.getRole();
+      final token = await _storageService.getToken();
+      
+      // Load full profile data from API
+      Map? profileData;
+      if (token != null) {
+        final result = await _profileService.getProfile(token);
+        if (result['statusCode'] == 200 && result['data'] != null) {
+          profileData = result['data'] as Map;
+        }
+      }
+      
+      setState(() {
+        _userName = userName ?? 'User';
+        _email = email ?? 'email@example.com';
+        _role = role ?? 'customer';
+        _profileData = profileData;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Error loading user data: $e');
+      setState(() => _isLoading = false);
+    }
+  }
+
+  void _handleMenuItemTap(BuildContext ctx, int index) {
+    switch (index) {
+      case 0:
+        // Pengaturan Akun
+        Navigator.push(
+          ctx,
+          MaterialPageRoute(builder: (_) => PengaturanAkunPage()),
+        );
+        break;
+      case 1:
+        // Perizinan Aplikasi
+        Navigator.push(
+          ctx,
+          MaterialPageRoute(builder: (_) => PerizinanAplikasiPage()),
+        );
+        break;
+      case 2:
+        // Tentang Aplikasi
+        Navigator.push(
+          ctx,
+          MaterialPageRoute(builder: (_) => TentangAplikasiPage()),
+        );
+        break;
+      case 3:
+        // Customer Service
+        Navigator.push(
+          ctx,
+          MaterialPageRoute(builder: (_) => CustomerServicePage()),
+        );
+        break;
+      case 4:
+        // Panduan Pengguna
+        break;
+    }
+  }
+
+  Future<void> _logout() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        titlePadding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 2.5), ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 0.0)),
+        contentPadding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 1.5), ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 1.0)),
+        actionsPadding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 0.0), ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 2.0)),
+        title: Row(
+          children: [
+            Container(
+              width: ResponsiveHelper.wp(context, 10.1).clamp(32.0, 46.0),
+              height: ResponsiveHelper.wp(context, 10.1).clamp(32.0, 46.0),
+              decoration: BoxDecoration(
+                color: primaryGreen.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.logout_rounded, color: primaryGreen, size: ResponsiveHelper.sp(context, 18)),
+            ),
+            SizedBox(width: ResponsiveHelper.wp(context, 3.2)),
+            Text('Keluar', style: TextStyle(fontSize: ResponsiveHelper.sp(context, 16), fontWeight: FontWeight.w800)),
+          ],
+        ),
+        content: Text(
+          'Apakah kamu yakin ingin keluar dari akun ini?',
+          style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey.shade600),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.grey.shade700,
+              padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3), vertical: ResponsiveHelper.hp(context, 1.2)),
+            ),
+            child: Text('Batal', style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w700)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryGreen,
+              elevation: 0,
+              padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.8), vertical: ResponsiveHelper.hp(context, 1.2)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: Text('Keluar', style: TextStyle(color: Colors.white, fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await _storageService.clearAll();
+      CustomerHomeScreen.bottomNavIndex.value = 2;
+      if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => LoginScreen()),
+          (route) => false,
+        );
+      }
+    }
+  }
+
+  String _getInitials() {
+    if (_userName.isEmpty) return 'U';
+    return _userName.split(' ').map((e) => e[0]).take(2).join('').toUpperCase();
+  }
+
+  /// Hitung jumlah field profil yang sudah lengkap (dari 5 kriteria)
+  int _calculateCompletedFields() {
+    int completed = 0;
+
+    if (_profileData == null) return completed;
+
+    // 1. Tanggal lahir terisi
+    if (_profileData!['tanggal_lahir'] != null &&
+        _profileData!['tanggal_lahir'].toString().isNotEmpty) {
+      completed++;
+    }
+
+    // 2. Jenis kelamin terisi
+    if (_profileData!['jenis_kelamin'] != null &&
+        _profileData!['jenis_kelamin'].toString().isNotEmpty) {
+      completed++;
+    }
+
+    // 3. Status pernikahan terisi
+    if (_profileData!['status_pernikahan'] != null &&
+        _profileData!['status_pernikahan'].toString().isNotEmpty) {
+      completed++;
+    }
+
+    // 4. Email terverifikasi
+    if (_profileData!['email_verified_at'] != null) {
+      completed++;
+    }
+
+    // 5. Nama terisi
+    final name = _profileData!['name'];
+    if (name != null && name.toString().isNotEmpty) {
+      completed++;
+    }
+
+    return completed;
+  }
+
+  /// Generate pesan profil berdasarkan field yang belum lengkap (urutan prioritas)
+  String _getProfileCompletionMessage() {
+    if (_profileData == null) {
+      return 'Lengkapi profil kamu dulu, yuk!';
+    }
+
+    // 1. Prioritas: Tanggal lahir
+    if (_profileData!['tanggal_lahir'] == null ||
+        _profileData!['tanggal_lahir'].toString().isEmpty) {
+      return 'Lengkapi tanggal lahir kamu';
+    }
+
+    // 2. Prioritas: Jenis kelamin
+    if (_profileData!['jenis_kelamin'] == null ||
+        _profileData!['jenis_kelamin'].toString().isEmpty) {
+      return 'Pilih jenis kelamin kamu';
+    }
+
+    // 3. Prioritas: Status pernikahan
+    if (_profileData!['status_pernikahan'] == null ||
+        _profileData!['status_pernikahan'].toString().isEmpty) {
+      return 'Pilih status pernikahan kamu';
+    }
+
+    // 4. Prioritas: Email terverifikasi
+    if (_profileData!['email_verified_at'] == null) {
+      return 'Verifikasi email kamu';
+    }
+
+    // 5. Prioritas: Nama lengkap
+    final name = _profileData!['name'];
+    if (name == null || name.toString().isEmpty) {
+      return 'Lengkapi nama kamu';
+    }
+
+    // Semua lengkap
+    return 'Profil kamu sudah lengkap!';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // FIX: nav bar sistem (bilah bawah Android) sekarang ikut diatur lewat
+    // AnnotatedRegion yang sama (bukan cuma status bar via SystemChrome
+    // langsung), konsisten dengan pola di halaman-halaman lain.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: kBgGrey,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: kBgGrey,
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            // Cap lebar konten di tablet/layar besar, konsisten dengan
+            // halaman lain.
+            constraints: BoxConstraints(maxWidth: ResponsiveHelper.maxContentWidth(context)),
+            child: _isLoading
+                ? Center(child: CircularProgressIndicator(color: primaryGreen))
+                : _buildBody(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    return CustomScrollView(
+      // FIX BUG: sebelumnya NeverScrollableScrollPhysics() mengunci scroll.
+      // Kalau konten (profile card + progress card + menu + tombol keluar)
+      // lebih tinggi dari layar (HP kecil, atau system font besar), konten
+      // jadi TIDAK BISA DIAKSES sama sekali. Physics default sudah benar —
+      // ini bug yang sama persis yang sudah kita perbaiki di
+      // AkunKurirScreen sebelumnya.
+      slivers: [
+        SliverAppBar(
+          backgroundColor: Color(0xFF2A8A26),
+          expandedHeight: ResponsiveHelper.hp(context, 13).clamp(90.0, 140.0),
+          floating: false,
+          pinned: true,
+          automaticallyImplyLeading: false,
+          systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+          ),
+          title: Text(
+            'Akun',
+            style: TextStyle(
+                color: Colors.white, fontSize: ResponsiveHelper.sp(context, 17), fontWeight: FontWeight.w800),
+          ),
+          flexibleSpace: FlexibleSpaceBar(
+            background: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF2A8A26),
+                    Color(0xFF3DAA35),
+                    Color(0xFFB8DDB6),
+                    Color(0xFFF5F5F5),
+                  ],
+                  stops: [0.0, 0.50, 0.78, 1.0],
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              ResponsiveHelper.wp(context, 4.3),
+              ResponsiveHelper.hp(context, 0.5),
+              ResponsiveHelper.wp(context, 4.3),
+              // Tambah safe-area bawah supaya tombol Keluar tidak mepet
+              // ke gesture-nav bar.
+              ResponsiveHelper.hp(context, 3.9) + ResponsiveHelper.bottomSafeAreaPadding(context),
+            ),
+            child: Column(
+              children: [
+                _buildProfileCard(),
+                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                _buildProgressCard(),
+                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                _buildMenuSection(),
+                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                _buildLogoutButton(),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProfileCard() {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => ProfileDetailScreen()),
+        ).then((_) => _loadUserData());
+      },
+      child: _card(
+        child: Row(
+          children: [
+            Container(
+              width: ResponsiveHelper.wp(context, 13.9).clamp(46.0, 60.0),
+              height: ResponsiveHelper.wp(context, 13.9).clamp(46.0, 60.0),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: primaryGreen.withOpacity(0.1),
+              ),
+              child: ClipOval(
+                child: _profileData?['photo_url'] != null
+                    ? CachedNetworkImage(
+                        imageUrl: _profileData!['photo_url'],
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) => Container(
+                          color: Colors.grey.shade200,
+                        ),
+                        errorWidget: (context, url, error) => Center(
+                          child: Text(
+                            _getInitials(),
+                            style: TextStyle(
+                                fontSize: ResponsiveHelper.sp(context, 20),
+                                fontWeight: FontWeight.bold,
+                                color: primaryGreen),
+                          ),
+                        ),
+                      )
+                    : Center(
+                        child: Text(
+                          _getInitials(),
+                          style: TextStyle(
+                              fontSize: ResponsiveHelper.sp(context, 20),
+                              fontWeight: FontWeight.bold,
+                              color: primaryGreen),
+                        ),
+                      ),
+              ),
+            ),
+            SizedBox(width: ResponsiveHelper.wp(context, 3.7)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_userName,
+                      style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 15), fontWeight: FontWeight.w800)),
+                  SizedBox(height: ResponsiveHelper.hp(context, 0.4)),
+                  Text(_email,
+                      style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey.shade500)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded,
+                color: Colors.grey.shade400, size: ResponsiveHelper.sp(context, 22)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProgressCard() {
+    final int completed = _calculateCompletedFields();
+    int total = 5;
+    final double progress = completed / total;
+    final String completionMessage = _getProfileCompletionMessage();
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => ProfileDetailScreen()),
+        ).then((_) => _loadUserData());
+      },
+      child: _card(
+        child: Row(
+          children: [
+            Container(
+              width: ResponsiveHelper.wp(context, 11.7).clamp(38.0, 52.0),
+              height: ResponsiveHelper.wp(context, 11.7).clamp(38.0, 52.0),
+              decoration: BoxDecoration(
+                color: primaryGreen.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.person_rounded,
+                  color: primaryGreen, size: ResponsiveHelper.sp(context, 24)),
+            ),
+            SizedBox(width: ResponsiveHelper.wp(context, 3.7)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Lengkapi profil kamu dulu, yuk!',
+                      style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 12), fontWeight: FontWeight.w700)),
+                  SizedBox(height: ResponsiveHelper.hp(context, 0.7)),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      backgroundColor: Colors.grey.shade200,
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(primaryGreen),
+                      minHeight: 6,
+                    ),
+                  ),
+                  SizedBox(height: ResponsiveHelper.hp(context, 0.5)),
+                  Text(completionMessage,
+                      style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 11), color: Colors.grey.shade500)),
+                ],
+              ),
+            ),
+            SizedBox(width: ResponsiveHelper.wp(context, 2.7)),
+            Text('$completed/$total',
+                style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 13),
+                    fontWeight: FontWeight.w800,
+                    color: primaryGreen)),
+            SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
+            Icon(Icons.chevron_right_rounded,
+                color: Colors.grey.shade400, size: ResponsiveHelper.sp(context, 20)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMenuSection() {
+    final menuItems = [
+      _MenuItem(
+          icon: Icons.settings_rounded,
+          label: 'Pengaturan Akun',
+          subtitle: 'Ubah Kata Sandi & Kelola Alamat Pengiriman'),
+      _MenuItem(
+          icon: Icons.notifications_none_rounded,
+          label: 'Perizinan Aplikasi',
+          subtitle: 'Kelola Notifikasi & Akses Lokasi'),
+      _MenuItem(
+          icon: Icons.info_outline_rounded,
+          label: 'Tentang Aplikasi',
+          subtitle: 'Syarat Ketentuan & Kebijakan Privasi'),
+      _MenuItem(
+          icon: Icons.headset_mic_rounded,
+          label: 'Customer Service',
+          subtitle: 'Hubungi tim support Trolia'),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: Offset(0, 2)),
+        ],
+      ),
+      child: Column(
+        children: List.generate(menuItems.length, (i) {
+          final item = menuItems[i];
+          final isLast = i == menuItems.length - 1;
+          return Column(
+            children: [
+              InkWell(
+                onTap: () => _handleMenuItemTap(context, i),
+                borderRadius: BorderRadius.vertical(
+                  top: i == 0 ? Radius.circular(14) : Radius.zero,
+                  bottom: isLast ? Radius.circular(14) : Radius.zero,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3), vertical: ResponsiveHelper.hp(context, 1.7)),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: ResponsiveHelper.wp(context, 9.6).clamp(30.0, 44.0),
+              height: ResponsiveHelper.wp(context, 9.6).clamp(30.0, 44.0),
+                        decoration: BoxDecoration(
+                          color: primaryGreen.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(item.icon,
+                            color: primaryGreen, size: ResponsiveHelper.sp(context, 18)),
+                      ),
+                      SizedBox(width: ResponsiveHelper.wp(context, 3.7)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(item.label,
+                                style: TextStyle(
+                                    fontSize: ResponsiveHelper.sp(context, 13),
+                                    fontWeight: FontWeight.w600)),
+                            if (item.subtitle != null) ...[
+                              SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
+                              Text(item.subtitle!,
+                                  style: TextStyle(
+                                      fontSize: ResponsiveHelper.sp(context, 11),
+                                      color: Colors.grey.shade500)),
+                            ],
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded,
+                          color: Colors.grey.shade400, size: ResponsiveHelper.sp(context, 20)),
+                    ],
+                  ),
+                ),
+              ),
+              if (!isLast)
+                Divider(
+                    height: 1,
+                    indent: 66,
+                    endIndent: 16,
+                    color: Colors.grey.shade100),
+            ],
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildLogoutButton() {
+    return GestureDetector(
+      onTap: _logout,
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: ResponsiveHelper.hp(context, 2.0)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 8,
+                offset: Offset(0, 2)),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.logout_rounded, color: Colors.red, size: ResponsiveHelper.sp(context, 18)),
+            SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
+            Text('Keluar',
+                style: TextStyle(
+                    color: Colors.red,
+                    fontSize: ResponsiveHelper.sp(context, 14),
+                    fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card({required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(ResponsiveHelper.wp(context, 4.3)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: Offset(0, 2)),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+class _MenuItem {
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  _MenuItem({required this.icon, required this.label, this.subtitle});
+}
