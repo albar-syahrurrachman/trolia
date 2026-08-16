@@ -9,8 +9,10 @@ use App\Models\Pesanan;
 use App\Models\PesananTracking;
 use App\Models\Toko;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Picqer\Barcode\BarcodeGeneratorPNG;
 
 class PesananController extends Controller
 {
@@ -26,11 +28,61 @@ class PesananController extends Controller
         return view('admin.pesanan.index', compact('pesanans', 'pageOffset'));
     }
 
+    public function searchUser(Request $request)
+    {
+        $query = trim((string) $request->query('q', ''));
+        $role = trim((string) $request->query('role', ''));
+        $selectedRole = in_array($role, ['pelanggan', 'mitra'], true) ? $role : null;
+
+        if ($query === '' && $selectedRole === null) {
+            return response()->json([]);
+        }
+
+        $users = User::query();
+
+        if ($query !== '') {
+            $users->where(function ($q) use ($query) {
+                $q->where('name', 'like', '%' . $query . '%')
+                    ->orWhere('whatsapp', 'like', '%' . $query . '%')
+                    ->orWhere('email', 'like', '%' . $query . '%');
+            });
+        }
+
+        if ($selectedRole !== null) {
+            $users->whereHas('roles', function ($q) use ($selectedRole) {
+                $q->where('name', $selectedRole);
+            });
+        } else {
+            $users->whereHas('roles', function ($q) {
+                $q->whereIn('name', ['pelanggan', 'mitra']);
+            });
+        }
+
+        $users = $users->limit($selectedRole !== null ? 20 : 10)->get(['id', 'name', 'whatsapp', 'email']);
+
+        $result = $users->map(function ($user) {
+            $role = $user->roles->first(fn ($role) => in_array($role->name, ['pelanggan', 'mitra'], true))?->name ?? 'pelanggan';
+
+            return [
+                'id' => $user->id,
+                'name' => $user->name,
+                'whatsapp' => $user->whatsapp,
+                'email' => $user->email,
+                'role' => $role,
+            ];
+        })->values()->all();
+
+        return response()->json($result);
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama_pembeli_manual' => ['required', 'string', 'max:255'],
+            'mode' => ['required', 'in:akun_terdaftar,manual'],
+            'user_id' => ['required_if:mode,akun_terdaftar', 'nullable', 'exists:users,id'],
+            'nama_pembeli_manual' => ['required_if:mode,manual', 'nullable', 'string', 'max:255'],
             'role_pembeli_manual' => ['required', 'in:pelanggan,mitra'],
+            'tipe_harga' => ['nullable', 'in:karyawan,pelanggan_biasa'],
             'whatsapp_pembeli_manual' => ['nullable', 'string', 'max:20'],
             'email_pembeli_manual' => ['nullable', 'email', 'max:255'],
             'metode_pembayaran' => ['required', 'in:cash,transfer'],
@@ -54,6 +106,28 @@ class PesananController extends Controller
             'items.*.harga_satuan' => ['nullable', 'numeric', 'min:0'],
         ])->validate()['items'];
 
+        $mode = $validated['mode'];
+        $userId = null;
+        $roleUntukHarga = $validated['role_pembeli_manual'];
+        $namaPembeli = $validated['nama_pembeli_manual'] ?? null;
+        $whatsapp = $validated['whatsapp_pembeli_manual'] ?? null;
+        $email = $validated['email_pembeli_manual'] ?? null;
+
+        if ($mode === 'akun_terdaftar') {
+            $user = User::findOrFail($validated['user_id']);
+            $userId = $user->id;
+            $namaPembeli = $user->name;
+            $whatsapp = $user->whatsapp;
+            $email = $user->email;
+            $roleUntukHarga = $user->hasRole('mitra') ? 'mitra' : 'pelanggan';
+        } elseif ($mode === 'manual') {
+            $userId = null;
+            $namaPembeli = $validated['nama_pembeli_manual'];
+            $whatsapp = $validated['whatsapp_pembeli_manual'] ?? null;
+            $email = $validated['email_pembeli_manual'] ?? null;
+            $roleUntukHarga = $validated['role_pembeli_manual'];
+        }
+
         DB::beginTransaction();
         try {
             $totalHarga = 0;
@@ -73,7 +147,9 @@ class PesananController extends Controller
                     throw new \Exception("Stok \"{$barang->nama}\" tidak cukup. Tersedia: {$stokTersedia}, diminta: {$item['jumlah']}.");
                 }
 
-                $hargaSatuan = $item['harga_satuan'] ?? $barang->harga;
+                $hargaSatuan = !empty($item['harga_satuan'])
+                    ? (float) $item['harga_satuan']
+                    : $barang->hargaBerdasarkanRole($roleUntukHarga, $validated['tipe_harga'] ?? null);
                 $subtotal = $hargaSatuan * $item['jumlah'];
                 $totalHarga += $subtotal;
 
@@ -89,11 +165,12 @@ class PesananController extends Controller
                 ->setTimeFrom(now());
 
             $pesanan = (new \App\Models\Pesanan())->forceFill([
-                'user_id' => null,
-                'nama_pembeli_manual' => $validated['nama_pembeli_manual'],
-                'role_pembeli_manual' => $validated['role_pembeli_manual'],
-                'whatsapp_pembeli_manual' => $validated['whatsapp_pembeli_manual'] ?? null,
-                'email_pembeli_manual' => $validated['email_pembeli_manual'] ?? null,
+                'user_id' => $userId,
+                'nama_pembeli_manual' => $namaPembeli,
+                'role_pembeli_manual' => $roleUntukHarga,
+                'tipe_harga' => $validated['tipe_harga'] ?? null,
+                'whatsapp_pembeli_manual' => $whatsapp,
+                'email_pembeli_manual' => $email,
                 'dibuat_oleh_admin_id' => auth()->id(),
                 'status' => 'selesai',
                 'total_harga' => $totalHarga,
@@ -137,12 +214,27 @@ class PesananController extends Controller
             \App\Models\PesananTracking::create([
                 'pesanan_id' => $pesanan->id,
                 'status' => 'selesai',
-                'keterangan' => 'Pesanan manual dibuat oleh admin untuk pembeli: ' . $validated['nama_pembeli_manual'],
+                'keterangan' => 'Pesanan manual dibuat oleh admin untuk pembeli: ' . $namaPembeli,
                 'created_at' => $tanggalTransaksi,
                 'updated_at' => $tanggalTransaksi,
             ]);
 
             DB::commit();
+
+            if ($userId !== null) {
+                try {
+                    \App\Services\NotificationService::createUntukPelanggan(
+                        $userId,
+                        'pesanan_baru',
+                        'Pesanan Baru',
+                        'Pesanan ' . $pesanan->nomor_transaksi . ' telah dibuat oleh admin.',
+                        $pesanan->id,
+                        'pesanan'
+                    );
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi pesanan baru: ' . $e->getMessage());
+                }
+            }
 
             return response()->json([
                 'success' => true,
@@ -169,6 +261,30 @@ class PesananController extends Controller
         $toko = Toko::where('is_aktif', true)->first();
 
         return view('admin.pesanan.show', compact('pesanan', 'kurirs', 'toko'));
+    }
+
+    public function invoice(Pesanan $pesanan)
+    {
+        $pesanan->load(['detailPesanan.barang', 'pembayaran']);
+        $toko = Toko::where('is_aktif', true)->first();
+
+        $generator = new \Picqer\Barcode\BarcodeGeneratorPNG();
+        $barcodePng = $generator->getBarcode($pesanan->nomor_transaksi, $generator::TYPE_CODE_128, 2, 60);
+        $barcodeBase64 = base64_encode($barcodePng);
+
+        $logoPath = public_path('images/trolia_logo.png');
+        $logoBase64 = file_exists($logoPath) ? base64_encode(file_get_contents($logoPath)) : null;
+
+        $pdf = Pdf::loadView('admin.pesanan.invoice', compact('pesanan', 'toko', 'barcodeBase64', 'logoBase64'));
+        $lebarStruk = 340;
+        $jumlahItem = $pesanan->detailPesanan->count();
+        $tinggiDasar = 850;
+        $tinggiPerItem = 26;
+        $tinggiStruk = $tinggiDasar + ($jumlahItem * $tinggiPerItem);
+
+        $pdf->setPaper([0, 0, $lebarStruk, $tinggiStruk], 'portrait');
+
+        return $pdf->download('Invoice-' . $pesanan->nomor_transaksi . '.pdf');
     }
 
     public function pickupIndex()
@@ -436,7 +552,7 @@ class PesananController extends Controller
                     'perlu_refund' => ($p->pembayaran && $p->pembayaran->status_refund === 'perlu_refund'),
                     'luar_jam_operasional' => (bool) $p->luar_jam_operasional,
                     'tanggal' => $p->created_at->format('d M Y, H:i'),
-                    'is_manual' => is_null($p->user_id),
+                    'is_manual' => !is_null($p->dibuat_oleh_admin_id),
                     'detail_url' => route('admin.pesanan.show', $p->id),
                 ];
             });

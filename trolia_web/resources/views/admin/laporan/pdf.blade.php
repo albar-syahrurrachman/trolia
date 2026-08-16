@@ -97,6 +97,24 @@
         .rank-2 { color: #9AA2AE; }
         .rank-3 { color: #B0703A; }
         .rank-other { color: #1E8E3E; }
+
+        /* ===== TABEL TRANSAKSI ===== */
+        table.transaksi { width: 100%; border-collapse: collapse; margin-top: 4px; }
+        table.transaksi th {
+            background: #1E8E3E;
+            color: #fff;
+            text-align: left;
+            padding: 7px 10px;
+            font-size: 9.5px;
+            font-weight: bold;
+        }
+        table.transaksi td {
+            padding: 7px 10px;
+            border-bottom: 1px solid #EEEEEE;
+            font-size: 9.5px;
+            vertical-align: top;
+        }
+        table.transaksi tbody tr.zebra td { background: #F7F7F9; }
         .kosong { text-align: center; color: #999; font-style: italic; padding: 16px 0; }
 
         /* ===== FOOTER (statis, di bawah konten, bukan fixed) ===== */
@@ -221,6 +239,35 @@
                     </tr>
                 @empty
                     <tr><td colspan="3" class="kosong">Tidak ada penjualan pada periode ini.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+
+        {{-- ===== DAFTAR TRANSAKSI ===== --}}
+        <p class="section-title">Daftar Transaksi - {{ \Carbon\Carbon::parse($bulanIni . '-01')->translatedFormat('F Y') }}</p>
+        <table class="transaksi">
+            <thead>
+                <tr>
+                    <th style="width:110px;">No. Transaksi</th>
+                    <th style="width:120px;">Tanggal</th>
+                    <th style="width:120px;">Nama</th>
+                    <th style="width:110px;">No. Telepon</th>
+                    <th>Alamat</th>
+                    <th style="width:110px;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($daftarTransaksi as $index => $item)
+                    <tr class="{{ $index % 2 === 1 ? 'zebra' : '' }}">
+                        <td>{{ $item['nomor_transaksi'] }}</td>
+                        <td>{{ $item['tanggal'] }}</td>
+                        <td>{{ $item['nama'] }}</td>
+                        <td>{{ $item['telepon'] }}</td>
+                        <td>{{ $item['alamat'] }}</td>
+                        <td>Rp {{ number_format($item['total'], 0, ',', '.') }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="kosong">Tidak ada transaksi pada periode ini.</td></tr>
                 @endforelse
             </tbody>
         </table>

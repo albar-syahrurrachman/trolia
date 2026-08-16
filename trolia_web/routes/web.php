@@ -102,12 +102,14 @@ Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])
         Route::put('/users/{user}', [UserController::class, 'update'])->name('admin.users.update');
         Route::patch('/users/{user}/free-ongkir', [UserController::class, 'toggleFreeOngkir'])->name('admin.users.free-ongkir');
         Route::get('/pesanan', [PesananController::class, 'index'])->name('admin.pesanan');
+        Route::get('/pesanan/search-user', [PesananController::class, 'searchUser'])->name('admin.pesanan.search-user');
         Route::post('/pesanan/manual', [PesananController::class, 'store'])->name('admin.pesanan.store-manual');
         Route::get('/pesanan/pickup', [PesananController::class, 'pickupIndex'])->name('admin.pesanan.pickup');
         Route::post('/pesanan/{pesanan}/siap-diambil', [PesananController::class, 'markSiapDiambil'])->name('admin.pesanan.siap-diambil');
         Route::post('/pesanan/{pesanan}/verifikasi-pengambilan', [PesananController::class, 'verifikasiPengambilan'])->name('admin.pesanan.verifikasi-pengambilan');
         Route::get('/pesanan/data', [PesananController::class, 'data'])->name('admin.pesanan.data');
         Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])->name('admin.pesanan.show');
+        Route::get('/pesanan/{pesanan}/invoice', [PesananController::class, 'invoice'])->name('admin.pesanan.invoice');
         Route::get('/pesanan/{pesanan}/data', [PesananController::class, 'detailData'])->name('admin.pesanan.detail-data');
         Route::put('/pesanan/{pesanan}', [PesananController::class, 'update'])->name('admin.pesanan.update');
         Route::post('/pesanan/{pesanan}/tandai-refund', [PesananController::class, 'tandaiRefund'])->name('admin.pesanan.tandai-refund');

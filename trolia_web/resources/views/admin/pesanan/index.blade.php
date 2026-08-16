@@ -150,7 +150,7 @@
                             <td>{{ ($pesanans->firstItem() ?? 0) + $index }}</td>
                             <td style="color:#888;font-size:13px;">{{ $pesanan->created_at->format('d M Y, H:i') }}</td>
                             <td style="font-weight:600;color:#1a1a2e;white-space:nowrap;">
-                                <i class="bi {{ is_null($pesanan->user_id) ? 'bi-pencil-square' : 'bi-phone' }}" title="{{ is_null($pesanan->user_id) ? 'Pesanan Manual' : 'Dari Aplikasi' }}" style="color:#aaa;font-size:12px;margin-right:4px;"></i>{{ $pesanan->nomor_transaksi }}
+                                <i class="bi {{ is_null($pesanan->dibuat_oleh_admin_id) ? 'bi-phone' : 'bi-pencil-square' }}" title="{{ is_null($pesanan->dibuat_oleh_admin_id) ? 'Dari Aplikasi' : 'Pesanan Manual' }}" style="color:#aaa;font-size:12px;margin-right:4px;"></i>{{ $pesanan->nomor_transaksi }}
                             </td>
                             <td style="color:#666;">
                                 {{ $pesanan->user->name ?? ($pesanan->nama_pembeli_manual ?? '-') }}
@@ -202,9 +202,28 @@
                 <form id="formPesananManual">
                     @csrf
                     <div class="row g-3 mb-3">
-                        <div class="col-md-4">
+                        <div class="col-12">
+                            <label class="form-label">Mode Pembeli</label>
+                            <div class="btn-group w-100" role="group" aria-label="Mode pembeli">
+                                <input type="radio" class="btn-check" name="mode" id="mode_manual" value="manual" checked>
+                                <label class="btn btn-outline-success" for="mode_manual">Input Manual</label>
+
+                                <input type="radio" class="btn-check" name="mode" id="mode_akun_terdaftar" value="akun_terdaftar">
+                                <label class="btn btn-outline-success" for="mode_akun_terdaftar">Akun Terdaftar</label>
+                            </div>
+                            <input type="hidden" name="user_id" id="selected_user_id" value="">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4" id="manualBuyerNameWrap">
                             <label for="nama_pembeli_manual" class="form-label">Nama Pembeli</label>
-                            <input type="text" id="nama_pembeli_manual" name="nama_pembeli_manual" class="form-control" required maxlength="255">
+                            <input type="text" id="nama_pembeli_manual" name="nama_pembeli_manual" class="form-control" maxlength="255">
+                        </div>
+                        <div class="col-md-4" id="registeredUserSearchWrap" style="display:none; position:relative;">
+                            <label for="cari_akun_input" class="form-label">Cari Akun</label>
+                            <input type="text" id="cari_akun_input" class="form-control" placeholder="Klik untuk pilih akun Pelanggan" autocomplete="off">
+                            <div id="searchUserResults" class="list-group position-absolute w-100 mt-1 shadow-sm" style="z-index:20;display:none;max-height:220px;overflow:auto;border-radius:10px;border:1px solid #e5e7eb;background:#fff;"></div>
                         </div>
                         <div class="col-md-4">
                             <label for="metode_pembayaran" class="form-label">Metode Pembayaran</label>
@@ -218,17 +237,26 @@
                             <input type="date" id="tanggal_transaksi" name="tanggal_transaksi" class="form-control" required>
                         </div>
                     </div>
+
                     <div class="mb-3" id="buktiTransferWrapper" style="display:none;">
                         <label for="bukti_transfer_manual" class="form-label">Bukti Transfer (Opsional)</label>
                         <input type="file" id="bukti_transfer_manual" name="bukti_transfer" class="form-control" accept="image/*">
                         <small class="text-muted" style="font-size:12px;">Opsional. Bisa diisi jika ingin menyimpan bukti transfer sebagai arsip.</small>
                     </div>
+
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label for="role_pembeli_manual" class="form-label">Role Pembeli</label>
                             <select id="role_pembeli_manual" name="role_pembeli_manual" class="form-select" required>
                                 <option value="pelanggan">Pelanggan</option>
                                 <option value="mitra">Mitra</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4" id="tipe_harga_wrapper" style="display:none;">
+                            <label for="tipe_harga_manual" class="form-label">Tipe Harga</label>
+                            <select id="tipe_harga_manual" name="tipe_harga" class="form-select">
+                                <option value="pelanggan_biasa">Pelanggan Biasa</option>
+                                <option value="karyawan">Karyawan</option>
                             </select>
                         </div>
                         <div class="col-md-4">
@@ -462,30 +490,8 @@
         return today.toISOString().split('T')[0];
     }
 
-    function resetManualOrderForm() {
-        manualOrderState.rows = [];
-        document.getElementById('nama_pembeli_manual').value = '';
-        document.getElementById('role_pembeli_manual').value = 'pelanggan';
-        document.getElementById('whatsapp_pembeli_manual').value = '';
-        document.getElementById('email_pembeli_manual').value = '';
-        document.getElementById('metode_pembayaran').value = 'cash';
-        const buktiInput = document.getElementById('bukti_transfer_manual');
-        if (buktiInput) {
-            buktiInput.value = '';
-        }
-        const tanggalInput = document.getElementById('tanggal_transaksi');
-        if (tanggalInput) {
-            const today = getTodayDateString();
-            tanggalInput.max = today;
-            tanggalInput.value = today;
-        }
-        renderManualOrderRows();
-        updateManualOrderTotal();
-        toggleBuktiTransferWrapper();
-    }
-
     function formatCurrency(value) {
-        return 'Rp ' + Number(value).toLocaleString('id-ID');
+        return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
     }
 
     function parseCurrency(value) {
@@ -496,9 +502,177 @@
         return Number(digits) || 0;
     }
 
+    function getActiveRole() {
+        const select = document.getElementById('role_pembeli_manual');
+        return select ? select.value : 'pelanggan';
+    }
+
+    function getSelectedProductPrice(productOrOption) {
+        if (!productOrOption) {
+            return 0;
+        }
+
+        const role = getActiveRole();
+        const tipeHarga = document.getElementById('tipe_harga_manual')?.value || 'pelanggan_biasa';
+
+        if (role === 'mitra') {
+            return Number(productOrOption.harga_mitra ?? productOrOption.dataset?.hargaMitra ?? productOrOption.harga ?? productOrOption.dataset?.harga ?? 0);
+        }
+
+        if (role === 'pelanggan' && tipeHarga === 'karyawan') {
+            return Number(productOrOption.harga_karyawan ?? productOrOption.dataset?.hargaKaryawan ?? productOrOption.harga ?? productOrOption.dataset?.harga ?? 0);
+        }
+
+        return Number(productOrOption.harga ?? productOrOption.dataset?.harga ?? 0);
+    }
+
+    function toggleTipeHargaVisibility() {
+        const select = document.getElementById('role_pembeli_manual');
+        const wrapper = document.getElementById('tipe_harga_wrapper');
+        if (!wrapper || !select) return;
+
+        const show = select.value === 'pelanggan';
+        wrapper.style.display = show ? 'block' : 'none';
+
+        if (!show) {
+            const tipe = document.getElementById('tipe_harga_manual');
+            if (tipe) {
+                tipe.value = 'pelanggan_biasa';
+            }
+        }
+
+        syncManualOrderRowPrices();
+    }
+
+    function syncManualOrderRowPrices() {
+        if (!manualOrderState.rows.length) return;
+
+        manualOrderState.rows.forEach((row, index) => {
+            if (!row.barang_id || row.is_manual_price) return;
+
+            const selectEl = document.querySelectorAll('#manualOrderItemsBody select[name="barang_id"]')[index];
+            if (!selectEl) return;
+
+            const selectedOption = selectEl.selectedOptions[0] || null;
+            const product = manualOrderState.products.find(p => Number(p.id) === Number(row.barang_id));
+            const nextPrice = getSelectedProductPrice(selectedOption || product);
+
+            row.harga_satuan = Number(nextPrice) || 0;
+            row.subtotal = row.harga_satuan * Number(row.jumlah || 1);
+
+            const targetRow = document.querySelectorAll('#manualOrderItemsBody tr')[index];
+            if (!targetRow) return;
+
+            const jumlahEl = targetRow.querySelector('input[name="jumlah"]');
+            const hargaEl = targetRow.querySelector('input[name="harga_satuan"]');
+            const subtotalEl = targetRow.querySelector('input[readonly]');
+
+            if (jumlahEl) jumlahEl.value = row.jumlah || 1;
+            if (hargaEl) hargaEl.value = formatCurrency(row.harga_satuan || 0);
+            if (subtotalEl) subtotalEl.value = formatCurrency(row.subtotal || 0);
+        });
+
+        updateManualOrderTotal();
+    }
+
+    function getRegisteredUserRole() {
+        const roleSelect = document.getElementById('role_pembeli_manual');
+        return roleSelect && ['pelanggan', 'mitra'].includes(roleSelect.value) ? roleSelect.value : 'pelanggan';
+    }
+
+    function updateRegisteredUserPlaceholder() {
+        const input = document.getElementById('cari_akun_input');
+        if (!input) return;
+        const role = getRegisteredUserRole();
+        input.placeholder = role === 'mitra'
+            ? 'Klik untuk pilih akun Mitra'
+            : 'Klik untuk pilih akun Pelanggan';
+    }
+
+    function clearSelectedRegisteredUser() {
+        const selectedUserId = document.getElementById('selected_user_id');
+        const namaInput = document.getElementById('nama_pembeli_manual');
+        const whatsappInput = document.getElementById('whatsapp_pembeli_manual');
+        const emailInput = document.getElementById('email_pembeli_manual');
+        if (selectedUserId) selectedUserId.value = '';
+        if (namaInput) namaInput.value = '';
+        if (whatsappInput) whatsappInput.value = '';
+        if (emailInput) emailInput.value = '';
+    }
+
+    function toggleModePembeli() {
+        const mode = document.querySelector('input[name="mode"]:checked')?.value || 'manual';
+        const manualBuyerNameWrap = document.getElementById('manualBuyerNameWrap');
+        const registeredUserSearchWrap = document.getElementById('registeredUserSearchWrap');
+        const namaInput = document.getElementById('nama_pembeli_manual');
+        const whatsappInput = document.getElementById('whatsapp_pembeli_manual');
+        const emailInput = document.getElementById('email_pembeli_manual');
+        const roleSelect = document.getElementById('role_pembeli_manual');
+        const selectedUserId = document.getElementById('selected_user_id');
+
+        if (mode === 'akun_terdaftar') {
+            if (manualBuyerNameWrap) manualBuyerNameWrap.style.display = 'none';
+            if (registeredUserSearchWrap) registeredUserSearchWrap.style.display = 'block';
+            if (namaInput) namaInput.required = false;
+            if (whatsappInput) whatsappInput.readOnly = true;
+            if (emailInput) emailInput.readOnly = true;
+
+            if (roleSelect) {
+                roleSelect.disabled = false;
+                if (!selectedUserId || !selectedUserId.value) {
+                    roleSelect.value = getRegisteredUserRole();
+                }
+            }
+            updateRegisteredUserPlaceholder();
+        } else {
+            clearSelectedRegisteredUser();
+            if (manualBuyerNameWrap) manualBuyerNameWrap.style.display = 'block';
+            if (registeredUserSearchWrap) registeredUserSearchWrap.style.display = 'none';
+            if (namaInput) namaInput.required = true;
+            if (whatsappInput) whatsappInput.readOnly = false;
+            if (emailInput) emailInput.readOnly = false;
+            if (roleSelect) {
+                roleSelect.disabled = false;
+            }
+        }
+
+        toggleTipeHargaVisibility();
+    }
+
+    function resetManualOrderForm() {
+        manualOrderState.rows = [];
+        document.getElementById('selected_user_id').value = '';
+        document.getElementById('nama_pembeli_manual').value = '';
+        document.getElementById('role_pembeli_manual').value = 'pelanggan';
+        document.getElementById('whatsapp_pembeli_manual').value = '';
+        document.getElementById('email_pembeli_manual').value = '';
+        document.getElementById('metode_pembayaran').value = 'cash';
+        document.getElementById('tipe_harga_manual').value = 'pelanggan_biasa';
+        document.getElementById('cari_akun_input').value = '';
+        document.getElementById('searchUserResults').innerHTML = '';
+        document.getElementById('searchUserResults').style.display = 'none';
+        const buktiInput = document.getElementById('bukti_transfer_manual');
+        if (buktiInput) {
+            buktiInput.value = '';
+        }
+        const tanggalInput = document.getElementById('tanggal_transaksi');
+        if (tanggalInput) {
+            const today = getTodayDateString();
+            tanggalInput.max = today;
+            tanggalInput.value = today;
+        }
+        document.querySelectorAll('input[name="mode"]').forEach((radio) => {
+            radio.checked = radio.value === 'manual';
+        });
+        toggleModePembeli();
+        renderManualOrderRows();
+        updateManualOrderTotal();
+        toggleBuktiTransferWrapper();
+    }
+
     function updateManualOrderTotal() {
         let total = 0;
-        manualOrderState.rows.forEach(row => {
+        manualOrderState.rows.forEach((row) => {
             total += Number(row.subtotal || 0);
         });
         document.getElementById('manualOrderGrandTotal').textContent = formatCurrency(total);
@@ -521,12 +695,37 @@
         }
     }
 
+    function refreshProductDropdownLabels() {
+        const selects = document.querySelectorAll('#manualOrderItemsBody select[name="barang_id"]');
+        if (!selects.length) return;
+
+        selects.forEach((selectEl) => {
+            const currentValue = selectEl.value;
+            const options = Array.from(selectEl.querySelectorAll('option'));
+
+            options.forEach((option) => {
+                if (!option.value) return;
+                const product = manualOrderState.products.find((item) => Number(item.id) === Number(option.value));
+                if (!product) return;
+
+                const label = `${product.nama} - ${formatCurrency(getSelectedProductPrice(product))} (Stok: ${product.stok})`;
+                option.textContent = label;
+            });
+
+            if (currentValue) {
+                selectEl.value = currentValue;
+            }
+        });
+    }
+
     function renderManualOrderRows() {
         const tbody = document.getElementById('manualOrderItemsBody');
+        if (!tbody) return;
+
         tbody.innerHTML = '';
 
         if (manualOrderState.rows.length === 0) {
-            manualOrderState.rows.push({ barang_id: null, jumlah: 1, harga_satuan: 0, subtotal: 0 });
+            manualOrderState.rows.push({ barang_id: null, jumlah: 1, harga_satuan: 0, subtotal: 0, is_manual_price: false });
         }
 
         manualOrderState.rows.forEach((row, index) => {
@@ -535,7 +734,11 @@
                 <td>
                     <select class="form-select form-select-sm" data-row-index="${index}" name="barang_id" style="border-radius:10px;" required>
                         <option value="">Pilih produk</option>
-                        ${manualOrderState.products.map(product => `<option value="${product.id}" data-harga="${product.harga}" data-stok="${product.stok}">${product.nama} - ${formatCurrency(product.harga)} (Stok: ${product.stok})</option>`).join('')}
+                        ${manualOrderState.products.map((product) => `
+                            <option value="${product.id}" data-harga="${product.harga}" data-harga-mitra="${product.harga_mitra ?? product.harga}" data-harga-karyawan="${product.harga_karyawan ?? product.harga}" data-stok="${product.stok}">
+                                ${product.nama} - ${formatCurrency(getSelectedProductPrice(product))} (Stok: ${product.stok})
+                            </option>
+                        `).join('')}
                     </select>
                 </td>
                 <td>
@@ -559,17 +762,23 @@
             const jumlahEl = tr.querySelector('input[name="jumlah"]');
             const hargaEl = tr.querySelector('input[name="harga_satuan"]');
 
-            selectEl.value = row.barang_id || '';
+            if (row.barang_id) {
+                selectEl.value = String(row.barang_id);
+            }
 
             selectEl.addEventListener('change', function () {
-                const selected = manualOrderState.products.find(p => p.id === Number(this.value));
+                const selectedOption = this.selectedOptions[0];
                 const rowIndex = Number(this.dataset.rowIndex);
-                manualOrderState.rows[rowIndex].barang_id = selected ? selected.id : null;
-                manualOrderState.rows[rowIndex].harga_satuan = selected ? selected.harga : 0;
-                manualOrderState.rows[rowIndex].jumlah = 1;
-                manualOrderState.rows[rowIndex].subtotal = selected ? selected.harga : 0;
-                jumlahEl.value = 1;
-                hargaEl.value = selected ? formatCurrency(selected.harga) : formatCurrency(0);
+                const nextPrice = getSelectedProductPrice(selectedOption || manualOrderState.products.find(product => Number(product.id) === Number(this.value)));
+
+                manualOrderState.rows[rowIndex].barang_id = selectedOption ? Number(selectedOption.value) : null;
+                manualOrderState.rows[rowIndex].is_manual_price = false;
+                manualOrderState.rows[rowIndex].jumlah = Math.max(1, Number(manualOrderState.rows[rowIndex].jumlah) || 1);
+                manualOrderState.rows[rowIndex].harga_satuan = Number(nextPrice) || 0;
+                manualOrderState.rows[rowIndex].subtotal = manualOrderState.rows[rowIndex].harga_satuan * manualOrderState.rows[rowIndex].jumlah;
+
+                jumlahEl.value = manualOrderState.rows[rowIndex].jumlah;
+                hargaEl.value = formatCurrency(manualOrderState.rows[rowIndex].harga_satuan);
                 tr.querySelector('input[readonly]').value = formatCurrency(manualOrderState.rows[rowIndex].subtotal);
                 updateManualOrderTotal();
             });
@@ -578,8 +787,14 @@
                 const rowIndex = Number(this.dataset.rowIndex);
                 const jumlah = Math.max(1, Number(this.value) || 1);
                 manualOrderState.rows[rowIndex].jumlah = jumlah;
-                const harga = parseCurrency(hargaEl.value);
-                manualOrderState.rows[rowIndex].subtotal = jumlah * harga;
+                const selected = document.querySelectorAll('#manualOrderItemsBody select[name="barang_id"]')[rowIndex]?.selectedOptions[0];
+                const product = manualOrderState.products.find((item) => Number(item.id) === Number(manualOrderState.rows[rowIndex].barang_id));
+                const basePrice = manualOrderState.rows[rowIndex].is_manual_price
+                    ? manualOrderState.rows[rowIndex].harga_satuan
+                    : getSelectedProductPrice(selected || product);
+
+                manualOrderState.rows[rowIndex].harga_satuan = Number(basePrice) || 0;
+                manualOrderState.rows[rowIndex].subtotal = jumlah * manualOrderState.rows[rowIndex].harga_satuan;
                 tr.querySelector('input[readonly]').value = formatCurrency(manualOrderState.rows[rowIndex].subtotal);
                 updateManualOrderTotal();
             });
@@ -588,6 +803,7 @@
                 const rowIndex = Number(this.dataset.rowIndex);
                 const harga = Math.max(0, parseCurrency(this.value));
                 manualOrderState.rows[rowIndex].harga_satuan = harga;
+                manualOrderState.rows[rowIndex].is_manual_price = true;
                 manualOrderState.rows[rowIndex].subtotal = harga * Number(jumlahEl.value || 1);
                 this.value = formatCurrency(harga);
                 tr.querySelector('input[readonly]').value = formatCurrency(manualOrderState.rows[rowIndex].subtotal);
@@ -595,6 +811,7 @@
             });
         });
 
+        refreshProductDropdownLabels();
         updateManualOrderTotal();
     }
 
@@ -607,7 +824,7 @@
     }
 
     function addManualOrderRow() {
-        manualOrderState.rows.push({ barang_id: null, jumlah: 1, harga_satuan: 0, subtotal: 0 });
+        manualOrderState.rows.push({ barang_id: null, jumlah: 1, harga_satuan: 0, subtotal: 0, is_manual_price: false });
         renderManualOrderRows();
     }
 
@@ -622,11 +839,108 @@
                 throw new Error('Gagal memuat daftar produk.');
             }
             const data = await response.json();
-            manualOrderState.products = Array.isArray(data) ? data.filter(p => p.is_aktif) : [];
+            manualOrderState.products = Array.isArray(data) ? data.filter((p) => p.is_aktif) : [];
             renderManualOrderRows();
         } catch (error) {
             showToast(error.message || 'Gagal memuat produk.', 'error');
         }
+    }
+
+    async function fetchRegisteredUsers(query = '', role = getRegisteredUserRole()) {
+        const resultsWrap = document.getElementById('searchUserResults');
+        if (!resultsWrap) return;
+
+        try {
+            const params = new URLSearchParams();
+            if (query) {
+                params.set('q', query);
+            }
+            if (role) {
+                params.set('role', role);
+            }
+
+            const response = await fetch('{{ route("admin.pesanan.search-user") }}?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (!response.ok) {
+                throw new Error('Gagal mencari akun.');
+            }
+
+            const results = await response.json();
+            if (!Array.isArray(results) || results.length === 0) {
+                resultsWrap.innerHTML = '<div class="list-group-item text-muted">Tidak ada akun untuk role ini.</div>';
+                resultsWrap.style.display = 'block';
+                return;
+            }
+
+            resultsWrap.innerHTML = results.map((user) => `
+                <button type="button" class="list-group-item list-group-item-action" data-user-id="${user.id}" data-user-name="${user.name}" data-user-whatsapp="${user.whatsapp || ''}" data-user-email="${user.email || ''}" data-user-role="${user.role}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">${user.name}</div>
+                            <small class="text-muted">${user.role}</small>
+                        </div>
+                        <small class="text-muted">${user.whatsapp || '-'}</small>
+                    </div>
+                </button>
+            `).join('');
+
+            resultsWrap.style.display = 'block';
+
+            resultsWrap.querySelectorAll('[data-user-id]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    document.getElementById('selected_user_id').value = button.dataset.userId;
+                    document.getElementById('nama_pembeli_manual').value = button.dataset.userName;
+                    document.getElementById('whatsapp_pembeli_manual').value = button.dataset.userWhatsapp || '';
+                    document.getElementById('email_pembeli_manual').value = button.dataset.userEmail || '';
+                    const roleSelect = document.getElementById('role_pembeli_manual');
+                    if (roleSelect) {
+                        roleSelect.value = button.dataset.userRole || 'pelanggan';
+                        roleSelect.disabled = true;
+                    }
+                    toggleTipeHargaVisibility();
+                    document.getElementById('cari_akun_input').value = button.dataset.userName;
+                    resultsWrap.innerHTML = '';
+                    resultsWrap.style.display = 'none';
+                });
+            });
+        } catch (error) {
+            resultsWrap.innerHTML = '<div class="list-group-item text-danger">' + (error.message || 'Gagal mencari akun') + '</div>';
+            resultsWrap.style.display = 'block';
+        }
+    }
+
+    function handleRegisteredUserSearch() {
+        const input = document.getElementById('cari_akun_input');
+        const resultsWrap = document.getElementById('searchUserResults');
+        if (!input || !resultsWrap) return;
+
+        const query = input.value.trim();
+
+        const selectedUserId = document.getElementById('selected_user_id');
+        if (query === '' && selectedUserId && selectedUserId.value) {
+            clearSelectedRegisteredUser();
+            const roleSelect = document.getElementById('role_pembeli_manual');
+            if (roleSelect) {
+                roleSelect.disabled = false;
+            }
+        }
+
+        const role = getRegisteredUserRole();
+
+        if (query === '') {
+            clearTimeout(handleRegisteredUserSearch.timeoutId);
+            handleRegisteredUserSearch.timeoutId = setTimeout(() => {
+                fetchRegisteredUsers('', role);
+            }, 150);
+            return;
+        }
+
+        clearTimeout(handleRegisteredUserSearch.timeoutId);
+        handleRegisteredUserSearch.timeoutId = setTimeout(async () => {
+            fetchRegisteredUsers(query, role);
+        }, 400);
     }
 
     document.getElementById('tambahBarisProduk').addEventListener('click', function (event) {
@@ -636,6 +950,43 @@
 
     document.getElementById('metode_pembayaran').addEventListener('change', function () {
         toggleBuktiTransferWrapper();
+    });
+
+    document.getElementById('role_pembeli_manual').addEventListener('change', function () {
+        const mode = document.querySelector('input[name="mode"]:checked')?.value || 'manual';
+        const roleSelect = document.getElementById('role_pembeli_manual');
+
+        if (mode === 'akun_terdaftar') {
+            clearSelectedRegisteredUser();
+            roleSelect.disabled = false;
+            updateRegisteredUserPlaceholder();
+            fetchRegisteredUsers('', getRegisteredUserRole());
+        }
+
+        toggleTipeHargaVisibility();
+        refreshProductDropdownLabels();
+    });
+
+    document.getElementById('tipe_harga_manual').addEventListener('change', function () {
+        syncManualOrderRowPrices();
+        refreshProductDropdownLabels();
+    });
+
+    document.querySelectorAll('input[name="mode"]').forEach((radio) => {
+        radio.addEventListener('change', function () {
+            toggleModePembeli();
+        });
+    });
+
+    document.getElementById('cari_akun_input').addEventListener('input', handleRegisteredUserSearch);
+    document.getElementById('cari_akun_input').addEventListener('focus', function () {
+        const mode = document.querySelector('input[name="mode"]:checked')?.value || 'manual';
+        if (mode !== 'akun_terdaftar') return;
+        const role = getRegisteredUserRole();
+        const resultsWrap = document.getElementById('searchUserResults');
+        if (!this.value.trim() && resultsWrap) {
+            fetchRegisteredUsers('', role);
+        }
     });
 
     document.getElementById('buatPesananManualModal').addEventListener('show.bs.modal', function () {
@@ -654,23 +1005,34 @@
     document.getElementById('formPesananManual').addEventListener('submit', async function (event) {
         event.preventDefault();
 
+        const submitBtn = document.querySelector('#formPesananManual button[type="submit"]');
+        if (submitBtn && submitBtn.dataset.submitting === 'true') {
+            return;
+        }
+
+        const mode = document.querySelector('input[name="mode"]:checked')?.value || 'manual';
+        const selectedUserId = document.getElementById('selected_user_id').value;
         const nama = document.getElementById('nama_pembeli_manual').value.trim();
-        if (!nama) {
+        const role = document.getElementById('role_pembeli_manual').value;
+        const whatsapp = document.getElementById('whatsapp_pembeli_manual').value.trim();
+        const email = document.getElementById('email_pembeli_manual').value.trim();
+        const tanggalTransaksi = document.getElementById('tanggal_transaksi').value;
+        const today = getTodayDateString();
+
+        if (mode === 'akun_terdaftar' && !selectedUserId) {
+            showToast('Pilih salah satu akun terdaftar.', 'error');
+            return;
+        }
+
+        if (mode === 'manual' && !nama) {
             showToast('Nama pembeli wajib diisi.', 'error');
             return;
         }
 
-        const role = document.getElementById('role_pembeli_manual').value;
         if (!role) {
             showToast('Role pembeli wajib dipilih.', 'error');
             return;
         }
-
-        const whatsapp = document.getElementById('whatsapp_pembeli_manual').value.trim();
-        const email = document.getElementById('email_pembeli_manual').value.trim();
-        const metode = document.getElementById('metode_pembayaran').value;
-        const tanggalTransaksi = document.getElementById('tanggal_transaksi').value;
-        const today = getTodayDateString();
 
         if (!tanggalTransaksi) {
             showToast('Tanggal transaksi wajib diisi.', 'error');
@@ -682,22 +1044,41 @@
             return;
         }
 
-        const items = manualOrderState.rows.map(row => ({
+        const items = manualOrderState.rows.map((row) => ({
             barang_id: row.barang_id,
             jumlah: row.jumlah,
             harga_satuan: row.harga_satuan,
         }));
 
-        if (items.length === 0 || items.some(item => !item.barang_id || item.jumlah < 1)) {
+        if (items.length === 0 || items.some((item) => !item.barang_id || item.jumlah < 1)) {
             showToast('Pastikan setidaknya ada 1 produk dengan jumlah valid.', 'error');
             return;
         }
+
+        if (submitBtn) {
+            submitBtn.dataset.originalText = submitBtn.dataset.originalText || submitBtn.innerHTML;
+            submitBtn.dataset.submitting = 'true';
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Memproses...';
+        }
+
+        let body = null;
 
         try {
             const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             const form = document.getElementById('formPesananManual');
             const formData = new FormData(form);
+            formData.set('mode', mode);
+            formData.set('user_id', selectedUserId || '');
+            formData.set('role_pembeli_manual', role);
+            formData.set('tipe_harga', document.getElementById('tipe_harga_manual').value);
             formData.set('items_json', JSON.stringify(items));
+
+            if (mode === 'manual') {
+                formData.set('nama_pembeli_manual', nama);
+                formData.set('whatsapp_pembeli_manual', whatsapp);
+                formData.set('email_pembeli_manual', email);
+            }
 
             const response = await fetch('{{ route("admin.pesanan.store-manual") }}', {
                 method: 'POST',
@@ -708,7 +1089,7 @@
                 body: formData,
             });
 
-            const body = await response.json();
+            body = await response.json();
             if (response.ok && body.success) {
                 showToast(body.message || 'Pesanan manual berhasil dibuat.', 'success');
                 const modalEl = document.getElementById('buatPesananManualModal');
@@ -722,14 +1103,17 @@
             showToast(body.message || 'Gagal membuat pesanan manual.', 'error');
         } catch (error) {
             showToast(error.message || 'Terjadi kesalahan. Coba lagi.', 'error');
+        } finally {
+            if (submitBtn && (!body || !body.success)) {
+                submitBtn.dataset.submitting = 'false';
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = submitBtn.dataset.originalText || 'Buat Pesanan';
+            }
         }
     });
 
     resetManualOrderForm();
 
-    // Popup "Diluar Jam Operasional": klik icon untuk buka/tutup, klik di luar untuk menutup.
-    // Pakai event delegation di document supaya tetap jalan untuk baris baru
-    // yang muncul lewat auto-refresh 10 detik.
     document.addEventListener('click', function (event) {
         const btn = event.target.closest('.btn-luarjam-icon');
         if (btn) {
@@ -737,12 +1121,21 @@
             const popup = btn.nextElementSibling;
             if (popup && popup.classList.contains('luarjam-popup')) {
                 const isOpen = popup.style.display === 'block';
-                document.querySelectorAll('.luarjam-popup').forEach(p => p.style.display = 'none');
+                document.querySelectorAll('.luarjam-popup').forEach((p) => p.style.display = 'none');
                 popup.style.display = isOpen ? 'none' : 'block';
             }
             return;
         }
-        document.querySelectorAll('.luarjam-popup').forEach(p => p.style.display = 'none');
+        document.querySelectorAll('.luarjam-popup').forEach((p) => p.style.display = 'none');
+    });
+
+    document.addEventListener('click', function (event) {
+        const searchWrap = document.getElementById('registeredUserSearchWrap');
+        const resultsWrap = document.getElementById('searchUserResults');
+        if (!searchWrap || !resultsWrap) return;
+        if (!searchWrap.contains(event.target)) {
+            resultsWrap.style.display = 'none';
+        }
     });
 </script>
 

@@ -39,6 +39,14 @@
                     @enderror
                 </div>
                 <div class="mb-3">
+                    <label for="harga_karyawan" class="form-label">Harga Karyawan (Opsional)</label>
+                    <input type="number" name="harga_karyawan" id="harga_karyawan" class="form-control" step="0.01" min="0" value="{{ $barang->harga_karyawan }}" placeholder="Kosongkan jika memakai harga normal">
+                    <small class="text-muted">Opsional. Jika dikosongkan, sistem otomatis memakai harga pelanggan normal.</small>
+                    @error('harga_karyawan')
+                        <div class="text-danger small mt-1">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="mb-3">
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" name="diskon_aktif" id="diskon_aktif" value="1" {{ $barang->diskon_aktif ? 'checked' : '' }} onchange="document.getElementById('harga_diskon_wrapper').style.display = this.checked ? 'block' : 'none';">
                         <label class="form-check-label" for="diskon_aktif">Aktifkan Diskon / Promo</label>

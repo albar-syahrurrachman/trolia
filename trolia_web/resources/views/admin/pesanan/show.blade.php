@@ -51,6 +51,36 @@
         <span class="badge px-3 py-2 js-method-badge" id="js-method-badge" data-method="{{ $isPickup ? 'pickup' : 'delivery' }}" style="font-size:13px;border-radius:20px;background:{{ $isPickup ? '#E8F5E9' : '#D0E8FF' }};color:{{ $isPickup ? '#1B5E20' : '#0D47A1' }};margin-left:8px;">
             {{ $isPickup ? 'Pickup' : 'Delivery' }}
         </span>
+        @php
+            $nomorWhatsappRaw = $pesanan->user->whatsapp ?? $pesanan->whatsapp_pembeli_manual ?? null;
+            $nomorWhatsappNormalized = null;
+
+            if (!empty($nomorWhatsappRaw)) {
+                $cleaned = preg_replace('/\D+/', '', (string) $nomorWhatsappRaw);
+                if ($cleaned !== '') {
+                    $nomorWhatsappNormalized = preg_match('/^62/', $cleaned) ? $cleaned : ('0' === substr($cleaned, 0, 1) ? '62' . substr($cleaned, 1) : $cleaned);
+                }
+            }
+
+            $waNama = $pesanan->user->name ?? $pesanan->nama_pembeli_manual ?? 'Customer';
+            $waMessage = 'Halo ' . $waNama . ', berikut invoice pesanan Anda ' . $pesanan->nomor_transaksi . '. Silakan download invoice yang sudah dikirim terpisah. Terima kasih sudah berbelanja di Trolia! 🙏';
+            $waHref = $nomorWhatsappNormalized ? 'https://wa.me/' . $nomorWhatsappNormalized . '?text=' . urlencode($waMessage) : 'javascript:void(0)';
+            $waDisabled = empty($nomorWhatsappNormalized);
+        @endphp
+
+        <a href="{{ route('admin.pesanan.invoice', $pesanan->id) }}" target="_blank" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;">
+            <i class="bi bi-download me-1"></i> Download Invoice
+        </a>
+
+        <a href="{{ $waHref }}"
+           target="{{ $waDisabled ? '_self' : '_blank' }}"
+           class="btn btn-sm {{ $waDisabled ? 'btn-outline-secondary disabled' : 'btn-success' }}"
+           style="border-radius:8px; {{ $waDisabled ? 'pointer-events:none; opacity:0.65;' : '' }}"
+           title="{{ $waDisabled ? 'Nomor WhatsApp tidak tersedia' : 'Kirim via WhatsApp' }}"
+           onclick="{{ $waDisabled ? 'return false;' : '' }}">
+            <i class="bi bi-whatsapp me-1"></i> Kirim via WhatsApp
+        </a>
+
         <a href="/admin/pesanan" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;">
             <i class="bi bi-arrow-left me-1"></i> Kembali
         </a>

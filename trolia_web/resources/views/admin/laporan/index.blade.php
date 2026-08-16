@@ -233,6 +233,27 @@
         text-transform: uppercase;
         letter-spacing: 0.3px;
     }
+
+    .transaksi-table { border-collapse: collapse; width: 100%; }
+    .transaksi-table thead tr th {
+        background: #2DB523 !important;
+        color: #fff !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+        padding: 14px 16px !important;
+        border: none !important;
+        white-space: nowrap;
+    }
+    .transaksi-table tbody tr { border-bottom: 1px solid #f0f0f0; }
+    .transaksi-table tbody tr:nth-child(even) td { background: #fafafa !important; }
+    .transaksi-table tbody tr:nth-child(odd) td { background: #fff !important; }
+    .transaksi-table tbody tr:hover td { background: #E8F5E9 !important; transition: background 0.15s; }
+    .transaksi-table td {
+        padding: 13px 16px !important;
+        vertical-align: top !important;
+        font-size: 13.5px !important;
+        border: none !important;
+    }
 </style>
 
 {{-- Header --}}
@@ -423,6 +444,49 @@
                 </div>
             @endforeach
         @endif
+    </div>
+</div>
+
+<div class="card" style="border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.07);border:none;margin-top:24px;">
+    <div class="card-header-custom">
+        <h5><i class="bi bi-receipt" style="margin-right:8px;"></i>Daftar Transaksi</h5>
+        <span style="font-size:11.5px;color:#aaa;font-weight:600;">{{ \Carbon\Carbon::parse($bulanIni . '-01')->translatedFormat('F Y') }}</span>
+    </div>
+    <div class="card-body">
+        <div style="max-height:400px;overflow-y:auto;">
+            @if($daftarTransaksi->isEmpty())
+                <div style="text-align:center;padding:40px 0;color:#aaa;">
+                    <p style="font-size:14px;margin:0;">Tidak ada transaksi pada periode ini.</p>
+                </div>
+            @else
+                <div class="table-responsive">
+                    <table class="transaksi-table">
+                        <thead>
+                            <tr>
+                                <th style="width:140px;">No. Transaksi</th>
+                                <th style="width:150px;">Tanggal</th>
+                                <th style="width:180px;">Nama</th>
+                                <th style="width:150px;">No. Telepon</th>
+                                <th>Alamat</th>
+                                <th style="width:150px; text-align:right;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($daftarTransaksi as $item)
+                                <tr>
+                                    <td>{{ $item['nomor_transaksi'] }}</td>
+                                    <td>{{ $item['tanggal'] }}</td>
+                                    <td>{{ $item['nama'] }}</td>
+                                    <td>{{ $item['telepon'] }}</td>
+                                    <td>{{ $item['alamat'] }}</td>
+                                    <td style="text-align:right;font-weight:700;color:#1a1a2e;">Rp {{ number_format($item['total'], 0, ',', '.') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
     </div>
 </div>
 

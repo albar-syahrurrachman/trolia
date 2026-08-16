@@ -32,6 +32,7 @@ class BarangController extends Controller
                     'kategori_nama' => $barang->kategori->nama ?? '-',
                     'harga' => $barang->harga,
                     'harga_mitra' => $barang->harga_mitra,
+                    'harga_karyawan' => $barang->harga_karyawan,
                     'satuan' => $barang->satuan,
                     'stok' => $barang->stokBarang->jumlah ?? 0,
                     'is_aktif' => (bool) $barang->is_aktif,
@@ -53,6 +54,7 @@ class BarangController extends Controller
             'nama' => 'required|string|max:255',
             'harga' => 'required|numeric',
             'harga_mitra' => 'required|numeric|min:0.01',
+            'harga_karyawan' => 'nullable|numeric|min:0',
             'diskon_persen' => 'nullable|integer|min:1|max:99',
             'diskon_aktif' => 'nullable',
             'satuan' => 'required|string|max:100',
@@ -67,9 +69,10 @@ class BarangController extends Controller
 
         DB::transaction(function () use ($request) {
             $data = $request->only([
-                'kategori_barang_id', 'nama', 'harga', 'harga_mitra', 'diskon_persen',
+                'kategori_barang_id', 'nama', 'harga', 'harga_mitra', 'harga_karyawan', 'diskon_persen',
                 'satuan', 'deskripsi', 'is_aktif', 'merek', 'berat'
             ]);
+            $data['harga_karyawan'] = $request->filled('harga_karyawan') ? (float) $request->input('harga_karyawan') : null;
             $data['diskon_aktif'] = $request->has('diskon_aktif') ? 1 : 0;
             $data['is_aktif'] = $request->has('is_aktif') ? 1 : 0;
 
@@ -124,6 +127,7 @@ class BarangController extends Controller
             'nama' => 'required|string|max:255',
             'harga' => 'required|numeric',
             'harga_mitra' => 'required|numeric|min:0.01',
+            'harga_karyawan' => 'nullable|numeric|min:0',
             'diskon_persen' => 'nullable|integer|min:1|max:99',
             'diskon_aktif' => 'nullable',
             'satuan' => 'required|string|max:100',
@@ -138,9 +142,10 @@ class BarangController extends Controller
 
         DB::transaction(function () use ($request, $barang) {
             $data = $request->only([
-                'kategori_barang_id', 'nama', 'harga', 'harga_mitra', 'diskon_persen',
+                'kategori_barang_id', 'nama', 'harga', 'harga_mitra', 'harga_karyawan', 'diskon_persen',
                 'satuan', 'deskripsi', 'is_aktif', 'merek', 'berat'
             ]);
+            $data['harga_karyawan'] = $request->filled('harga_karyawan') ? (float) $request->input('harga_karyawan') : null;
             $data['diskon_aktif'] = $request->has('diskon_aktif') ? 1 : 0;
             $data['is_aktif'] = $request->has('is_aktif') ? 1 : 0;
 

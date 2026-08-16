@@ -478,7 +478,7 @@ class _PesananScreenState extends State<PesananScreen> {
     final statusIcon = _getStatusIcon(pesanan.status);
     final statusLabel = _getStatusLabel(pesanan.status);
 
-    final bool isPickup = pesanan.alamatPengiriman == 'Ambil di Toko';
+    final bool isPickup = pesanan.metodePengiriman == 'pickup';
     final String methodLabel = isPickup ? 'Pickup' : 'Delivery';
     final Color methodBg = isPickup ? Color(0xFFE8F5E9) : Color(0xFFD0E8FF);
     final Color methodColor = isPickup ? Color(0xFF1B5E20) : Color(0xFF0D47A1);

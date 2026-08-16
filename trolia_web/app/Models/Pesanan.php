@@ -12,6 +12,7 @@ class Pesanan extends Model
         'user_id',
         'nama_pembeli_manual',
         'role_pembeli_manual',
+        'tipe_harga',
         'whatsapp_pembeli_manual',
         'email_pembeli_manual',
         'dibuat_oleh_admin_id',
@@ -89,6 +90,6 @@ class Pesanan extends Model
 
     public function getIsManualAttribute()
     {
-        return is_null($this->user_id);
+        return !is_null($this->dibuat_oleh_admin_id);
     }
 }

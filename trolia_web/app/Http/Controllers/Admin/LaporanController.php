@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DetailPesanan;
 use App\Models\Pembayaran;
 use App\Models\Pesanan;
+use App\Models\Toko;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -34,6 +35,36 @@ class LaporanController extends Controller
         }
 
         return $query;
+    }
+
+    private function getDaftarTransaksi(string $bulanAktif)
+    {
+        $pesanans = Pesanan::with(['user'])
+            ->where('status', '!=', 'dibatalkan')
+            ->whereRaw("DATE_FORMAT(created_at, '%Y-%m') = ?", [$bulanAktif])
+            ->orderByDesc('created_at')
+            ->get();
+
+        $toko = Toko::where('is_aktif', true)->first();
+
+        return $pesanans->map(function ($p) use ($toko) {
+            $isPickup = $p->metode_pengiriman === 'pickup';
+
+            $nama = $p->user?->name ?? $p->nama_pembeli_manual ?? '-';
+            $telepon = $p->user?->whatsapp ?? $p->whatsapp_pembeli_manual ?? '-';
+            $alamat = $isPickup
+                ? ($toko->alamat ?? 'Ambil di Toko')
+                : ($p->alamat_pengiriman ?: ($p->user?->alamat ?? '-'));
+
+            return [
+                'nomor_transaksi' => $p->nomor_transaksi,
+                'tanggal' => $p->created_at->format('d M Y, H:i'),
+                'nama' => $nama,
+                'telepon' => $telepon,
+                'alamat' => $alamat,
+                'total' => $p->total_harga,
+            ];
+        });
     }
 
     /**
@@ -112,6 +143,8 @@ class LaporanController extends Controller
         // Untuk progress bar di Top 5: nilai tertinggi jadi patokan 100%
         $maxTerjual = $topBarang->max('total_terjual') ?: 1;
 
+        $daftarTransaksi = $this->getDaftarTransaksi($bulanAktif);
+
         // ==== DAFTAR TAHUN UNTUK DROPDOWN FILTER ====
         // Rentang tahun bebas dipilih: dari tahun transaksi paling lama (atau 4 tahun
         // ke belakang jika belum ada data sama sekali) sampai tahun berjalan.
@@ -158,6 +191,7 @@ class LaporanController extends Controller
             // Tabel
             'topBarang'                   => $topBarang,
             'maxTerjual'                  => $maxTerjual,
+            'daftarTransaksi'             => $daftarTransaksi,
         ];
     }
 
@@ -215,9 +249,12 @@ class LaporanController extends Controller
         $sheet->setTitle('Laporan Bisnis');
 
         // Lebar kolom
-        $sheet->getColumnDimension('A')->setWidth(6);
-        $sheet->getColumnDimension('B')->setWidth(32);
+        $sheet->getColumnDimension('A')->setWidth(16);
+        $sheet->getColumnDimension('B')->setWidth(22);
         $sheet->getColumnDimension('C')->setWidth(22);
+        $sheet->getColumnDimension('D')->setWidth(18);
+        $sheet->getColumnDimension('E')->setWidth(36);
+        $sheet->getColumnDimension('F')->setWidth(18);
 
         $row = 1;
 
@@ -322,6 +359,45 @@ class LaporanController extends Controller
             }
         }
 
+        $row++;
+
+        $tulisSection('Daftar Transaksi - ' . $namaBulan);
+
+        $sheet->setCellValue("A{$row}", 'No. Transaksi');
+        $sheet->setCellValue("B{$row}", 'Tanggal');
+        $sheet->setCellValue("C{$row}", 'Nama');
+        $sheet->setCellValue("D{$row}", 'No. Telepon');
+        $sheet->setCellValue("E{$row}", 'Alamat');
+        $sheet->setCellValue("F{$row}", 'Total');
+        $sheet->getStyle("A{$row}:F{$row}")->getFont()->setBold(true)->getColor()->setRGB($putih);
+        $sheet->getStyle("A{$row}:F{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($hijau);
+        $sheet->getStyle("A{$row}:F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $row++;
+
+        if ($data['daftarTransaksi']->isEmpty()) {
+            $sheet->mergeCells("A{$row}:F{$row}");
+            $sheet->setCellValue("A{$row}", 'Tidak ada transaksi pada periode ini.');
+            $sheet->getStyle("A{$row}")->getFont()->setItalic(true)->getColor()->setRGB('999999');
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $row++;
+        } else {
+            foreach ($data['daftarTransaksi'] as $i => $item) {
+                $sheet->setCellValue("A{$row}", $item['nomor_transaksi']);
+                $sheet->setCellValue("B{$row}", $item['tanggal']);
+                $sheet->setCellValue("C{$row}", $item['nama']);
+                $sheet->setCellValue("D{$row}", $item['telepon']);
+                $sheet->setCellValue("E{$row}", $item['alamat']);
+                $sheet->setCellValue("F{$row}", $item['total']);
+                $sheet->getStyle("F{$row}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+                $sheet->getStyle("A{$row}:F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+                $sheet->getStyle("A{$row}:F{$row}")->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
+                if ($i % 2 === 1) {
+                    $sheet->getStyle("A{$row}:F{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($abuTerang);
+                }
+                $row++;
+            }
+        }
+
         // ==== FOOTER: INFO DIGENERATE ====
         $row++;
         $sheet->mergeCells("A{$row}:C{$row}");
@@ -333,7 +409,7 @@ class LaporanController extends Controller
         $row++;
 
         // Border tipis untuk seluruh area yang terisi (tidak termasuk baris footer)
-        $sheet->getStyle("A1:C" . ($row - 2))->getBorders()->getAllBorders()
+        $sheet->getStyle("A1:F" . ($row - 2))->getBorders()->getAllBorders()
             ->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('E0E0E6');
 
         $filename = 'Laporan-Bisnis-Trolia-' . Carbon::parse($data['bulanIni'] . '-01')->translatedFormat('F-Y') . '.xlsx';

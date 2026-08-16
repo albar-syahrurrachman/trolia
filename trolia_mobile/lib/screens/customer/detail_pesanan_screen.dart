@@ -495,7 +495,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               ),
               Builder(
                 builder: (_) {
-                  final bool isPickup = _activePesanan.alamatPengiriman == 'Ambil di Toko';
+                  final bool isPickup = _activePesanan.metodePengiriman == 'pickup';
                   final String methodLabel = isPickup ? 'Pickup' : 'Delivery';
                   final Color methodBg = isPickup ? Color(0xFFE8F5E9) : Color(0xFFD0E8FF);
                   final Color methodColor = isPickup ? Color(0xFF1B5E20) : Color(0xFF0D47A1);
@@ -890,11 +890,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _activePesanan.alamatPengiriman == 'Ambil di Toko' ? 'Informasi Pengambilan' : 'Informasi Pengiriman',
+            _activePesanan.metodePengiriman == 'pickup' ? 'Informasi Pengambilan' : 'Informasi Pengiriman',
             style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14), fontWeight: FontWeight.w600),
           ),
           SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-          if (_activePesanan.alamatPengiriman == 'Ambil di Toko') ...[
+          if (_activePesanan.metodePengiriman == 'pickup') ...[
             _buildInfoRow(Icons.store_outlined, 'Toko', _activePesanan.toko?.nama ?? '-'),
             SizedBox(height: ResponsiveHelper.hp(context, 1.0)),
             _buildInfoRow(Icons.location_on_outlined, 'Alamat', _activePesanan.toko?.alamat ?? '-'),

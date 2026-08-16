@@ -8,7 +8,7 @@ use App\Models\KategoriBarang;
 class Barang extends Model
 {
     protected $fillable = [
-        'kategori_barang_id', 'nama', 'deskripsi', 'harga', 'harga_mitra', 'diskon_persen',
+        'kategori_barang_id', 'nama', 'deskripsi', 'harga', 'harga_mitra', 'harga_karyawan', 'diskon_persen',
         'diskon_aktif', 'satuan', 'stok', 'foto', 'is_aktif',
         'merek', 'berat'
     ];
@@ -52,6 +52,19 @@ class Barang extends Model
     {
         if ($user && method_exists($user, 'hasRole') && $user->hasRole('mitra')) {
             return $this->harga_mitra !== null ? $this->harga_mitra : $this->harga;
+        }
+
+        return $this->harga;
+    }
+
+    public function hargaBerdasarkanRole(string $role, ?string $tipeHarga = null)
+    {
+        if ($role === 'mitra') {
+            return $this->harga_mitra ?? $this->harga;
+        }
+
+        if ($role === 'pelanggan' && $tipeHarga === 'karyawan') {
+            return $this->harga_karyawan ?? $this->harga;
         }
 
         return $this->harga;
