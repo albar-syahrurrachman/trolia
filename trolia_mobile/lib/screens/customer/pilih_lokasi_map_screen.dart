@@ -6,6 +6,8 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../helpers/responsive_helper.dart';
+
 class PilihLokasiMapScreen extends StatefulWidget {
   final double? initialLatitude;
   final double? initialLongitude;
@@ -83,7 +85,9 @@ class _PilihLokasiMapScreenState extends State<PilihLokasiMapScreen> {
           ].whereType<String>().where((value) => value.isNotEmpty).join(', ');
 
           setState(() {
-            _alamat = alamatLengkap.isNotEmpty ? alamatLengkap : 'Alamat tidak ditemukan';
+            _alamat = alamatLengkap.isNotEmpty
+                ? alamatLengkap
+                : 'Alamat tidak ditemukan';
           });
         } else {
           setState(() {
@@ -124,9 +128,9 @@ class _PilihLokasiMapScreenState extends State<PilihLokasiMapScreen> {
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Izin lokasi ditolak.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Izin lokasi ditolak.')));
         return;
       }
     }
@@ -193,8 +197,10 @@ class _PilihLokasiMapScreenState extends State<PilihLokasiMapScreen> {
           ),
 
           Positioned(
-            right: 16,
-            top: 16,
+            right: ResponsiveHelper.wp(context, 4),
+            top:
+                ResponsiveHelper.topSafeAreaPadding(context) +
+                ResponsiveHelper.hp(context, 2),
             child: Material(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
@@ -212,15 +218,17 @@ class _PilihLokasiMapScreenState extends State<PilihLokasiMapScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        _isSatelliteView ? Icons.map_rounded : Icons.satellite_alt_rounded,
-                        size: 18,
+                        _isSatelliteView
+                            ? Icons.map_rounded
+                            : Icons.satellite_alt_rounded,
+                        size: ResponsiveHelper.wp(context, 4.8),
                         color: const Color(0xFF2A8A26),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         _isSatelliteView ? 'Peta' : 'Satelit',
-                        style: const TextStyle(
-                          fontSize: 12,
+                        style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 12),
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF1E1E1E),
                         ),
@@ -238,10 +246,10 @@ class _PilihLokasiMapScreenState extends State<PilihLokasiMapScreen> {
               child: Center(
                 child: Transform.translate(
                   offset: const Offset(0, -20),
-                  child: const Icon(
+                  child: Icon(
                     Icons.location_on,
                     color: Colors.red,
-                    size: 40,
+                    size: ResponsiveHelper.wp(context, 10.67),
                   ),
                 ),
               ),
@@ -250,12 +258,16 @@ class _PilihLokasiMapScreenState extends State<PilihLokasiMapScreen> {
 
           // Tombol auto-center ke lokasi user.
           Positioned(
-            right: 16,
-            bottom: 170,
+            right: ResponsiveHelper.wp(context, 4),
+            bottom: ResponsiveHelper.hp(context, 20),
             child: FloatingActionButton.small(
               backgroundColor: const Color(0xFF2A8A26),
               onPressed: _autoCenterKeLokasiUser,
-              child: const Icon(Icons.my_location, color: Colors.white),
+              child: Icon(
+                Icons.my_location,
+                color: Colors.white,
+                size: ResponsiveHelper.wp(context, 6.4),
+              ),
             ),
           ),
 
@@ -272,67 +284,95 @@ class _PilihLokasiMapScreenState extends State<PilihLokasiMapScreen> {
                   topRight: Radius.circular(20),
                 ),
               ),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              padding: EdgeInsets.fromLTRB(
+                ResponsiveHelper.wp(context, 4.3),
+                ResponsiveHelper.hp(context, 2),
+                ResponsiveHelper.wp(context, 4.3),
+                ResponsiveHelper.navigationBarHeight(context) +
+                    ResponsiveHelper.hp(context, 2),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: ResponsiveHelper.maxContentWidth(context),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.location_on, color: Color(0xFF2A8A26)),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'Lokasi yang dipilih',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on,
+                            color: const Color(0xFF2A8A26),
+                            size: ResponsiveHelper.wp(context, 6.4),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Lokasi yang dipilih',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: ResponsiveHelper.sp(context, 16),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          if (_isLoadingAlamat)
+                            SizedBox(
+                              width: ResponsiveHelper.wp(context, 4.27),
+                              height: ResponsiveHelper.wp(context, 4.27),
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          else
+                            Icon(
+                              Icons.map,
+                              size: ResponsiveHelper.wp(context, 4.27),
+                              color: Colors.grey,
+                            ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _alamat,
+                              style: TextStyle(
+                                fontSize: ResponsiveHelper.sp(context, 14),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        height: ResponsiveHelper.hp(context, 6),
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(context, {
+                              'latitude': _currentCenter.latitude,
+                              'longitude': _currentCenter.longitude,
+                              'alamat': _alamat,
+                            });
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF2A8A26),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(
+                            'Gunakan Lokasi Ini',
+                            style: TextStyle(
+                              fontSize: ResponsiveHelper.sp(context, 14),
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      if (_isLoadingAlamat)
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        const Icon(Icons.map, size: 16, color: Colors.grey),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _alamat,
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context, {
-                          'latitude': _currentCenter.latitude,
-                          'longitude': _currentCenter.longitude,
-                          'alamat': _alamat,
-                        });
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2A8A26),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text('Gunakan Lokasi Ini'),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
