@@ -76,8 +76,10 @@ class PesananService {
     double? longitude,
     String metodePengiriman = 'delivery',
     String? kodeVoucher,
+    String? metodePembayaran,
   }) async {
     try {
+      final normalizedMetodePembayaran = metodePembayaran?.trim().toLowerCase();
       final response = await http.post(
         Uri.parse('${Constants.baseUrl}/pesanan'),
         headers: {
@@ -89,12 +91,15 @@ class PesananService {
           'catatan': catatan,
           'ongkir': ongkir,
           'metode_pengiriman': metodePengiriman,
+          'metode': normalizedMetodePembayaran == 'cash' ? 'cash' : null,
+          'metode_pembayaran':
+              normalizedMetodePembayaran == 'cash' ? 'cash' : null,
           'latitude': latitude,
           'longitude': longitude,
           'items': items,
           if (kodeVoucher != null && kodeVoucher.isNotEmpty)
             'kode_voucher': kodeVoucher,
-        }),
+        }..removeWhere((key, value) => value == null)),
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
@@ -308,7 +313,7 @@ class PesananService {
       },
       body: json.encode({
         'pesanan_id': pesananId,
-        'metode': 'cash',
+        'metode': 'cod',
         'jumlah': jumlah,
       }),
     );
@@ -318,6 +323,46 @@ class PesananService {
       final body = json.decode(response.body);
       throw Exception(
         body['message'] ?? 'Gagal konfirmasi COD: ${response.statusCode}',
+      );
+    }
+  }
+
+  /// Submit pembayaran Cash Tunai Langsung (dengan upload bukti nota)
+  static Future<Map<String, dynamic>> submitPembayaranCash(
+    String token,
+    int pesananId,
+    double jumlah,
+    File buktiPembayaran,
+  ) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('${Constants.baseUrl}/pembayaran'),
+    );
+
+    request.headers.addAll({
+      'Authorization': 'Bearer $token',
+      'Accept': 'application/json',
+    });
+
+    request.fields['pesanan_id'] = pesananId.toString();
+    request.fields['metode'] = 'cash';
+    request.fields['metode_pembayaran'] = 'cash';
+    request.fields['jumlah'] = jumlah.toString();
+
+    request.files.add(
+      await http.MultipartFile.fromPath('bukti_transfer', buktiPembayaran.path),
+    );
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return json.decode(response.body) as Map<String, dynamic>;
+    } else {
+      final body = json.decode(response.body);
+      throw Exception(
+        body['message'] ??
+            'Gagal upload bukti pembayaran cash: ${response.statusCode}',
       );
     }
   }

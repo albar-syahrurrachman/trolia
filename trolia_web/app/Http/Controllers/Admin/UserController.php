@@ -43,6 +43,7 @@ class UserController extends Controller
                     'status_pernikahan' => $user->status_pernikahan,
                     'created_at' => $user->created_at->toIso8601String(),
                     'roles' => $user->roles->map(fn($r) => ['name' => $r->name]),
+                    'member_tier' => $user->member_tier ?? 'bronze',
                     'free_ongkir' => (bool) $user->free_ongkir,
                 ];
             })
@@ -64,6 +65,7 @@ class UserController extends Controller
                 'email'    => 'required|email|regex:/@gmail\\.com$/|unique:users,email',
                 'password' => 'required|min:6',
                 'role'     => 'required|in:pelanggan,mitra,kurir',
+                'member_tier' => ['nullable', 'in:bronze,silver,gold'],
                 'jenis_kelamin' => 'nullable|in:Laki-laki,Perempuan',
             ], [
                 'name.regex' => 'Nama hanya boleh berisi huruf dan spasi.',
@@ -89,6 +91,7 @@ class UserController extends Controller
                 'email'    => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'jenis_kelamin' => $validated['jenis_kelamin'] ?? null,
+                'member_tier' => $validated['member_tier'] ?? 'bronze',
             ]);
 
             $role = Role::where('name', $validated['role'])
@@ -110,7 +113,8 @@ class UserController extends Controller
                 'whatsapp' => ['required', 'regex:/^[0-9]+$/', 'max:15', Rule::unique('users', 'whatsapp')->ignore($user->id)],
                 'email'    => ['required', 'email', 'regex:/@gmail\\.com$/', Rule::unique('users', 'email')->ignore($user->id)],
                 'password' => 'nullable|min:6',
-'tanggal_lahir' => 'nullable|date',
+                'tanggal_lahir' => 'nullable|date',
+                'member_tier' => ['nullable', 'in:bronze,silver,gold'],
                 'jenis_kelamin' => 'nullable|in:Laki-laki,Perempuan',
                 'status_pernikahan' => 'nullable|in:Belum menikah,Sudah menikah,Cerai',
                 'nama_toko' => 'nullable|string|max:255',
@@ -148,6 +152,7 @@ class UserController extends Controller
             $user->tanggal_lahir = $validated['tanggal_lahir'] ?? $user->tanggal_lahir;
             $user->jenis_kelamin = $validated['jenis_kelamin'] ?? $user->jenis_kelamin;
             $user->status_pernikahan = $validated['status_pernikahan'] ?? $user->status_pernikahan;
+            $user->member_tier = $validated['member_tier'] ?? ($user->member_tier ?? 'bronze');
             $user->nama_toko = $validated['nama_toko'] ?? $user->nama_toko;
             $user->lokasi_mitra = $validated['lokasi_mitra'] ?? $user->lokasi_mitra;
 

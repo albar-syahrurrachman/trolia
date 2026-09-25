@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import '../../helpers/responsive_helper.dart';
 import 'customer_home_screen.dart';
@@ -11,10 +12,11 @@ import 'rating_ulasan_page.dart';
 import '../ulasan_screen.dart';
 import '../../widgets/alasan_pembatalan_sheet.dart';
 import '../../services/storage_service.dart';
+import '../../providers/user_provider.dart';
 import '../../services/pesanan_service.dart';
 import '../../services/ulasan_service.dart';
 import '../../services/barang_service.dart';
-import '../../helpers/pesanan_format_helper.dart';     
+import '../../helpers/pesanan_format_helper.dart';
 import '../../models/pesanan_model.dart';
 import '../../helpers/notification_helper.dart';
 import '../../models/barang_model.dart';
@@ -217,22 +219,26 @@ class _PesananScreenState extends State<PesananScreen> {
   String _formatId(int id) => id.toString().padLeft(4, '0');
 
   String _getMetodePembayaranLabel(String? metode) {
-    switch (metode) {
+    switch ((metode ?? '').toLowerCase()) {
+      case 'cash':
+        return 'Cash (Tunai Langsung)';
+      case 'cod':
+        return 'COD (Bayar di Tempat)';
       case 'transfer':
         return 'Transfer Manual';
-      case 'cash':
-        return 'COD (Bayar di Tempat)';
       default:
-        return '-';
+        return metode?.isNotEmpty == true ? metode!.toUpperCase() : '-';
     }
   }
 
   IconData _getMetodePembayaranIcon(String? metode) {
-    switch (metode) {
-      case 'transfer':
-        return Icons.account_balance_rounded;
+    switch ((metode ?? '').toLowerCase()) {
       case 'cash':
         return Icons.money_rounded;
+      case 'cod':
+        return Icons.local_shipping_rounded;
+      case 'transfer':
+        return Icons.account_balance_rounded;
       default:
         return Icons.payment_rounded;
     }
@@ -1221,7 +1227,7 @@ class _PesananScreenState extends State<PesananScreen> {
 
                     if (belumDiulas.length == 1) {
                       // Cuma 1 item belum diulas -> langsung ke halaman Tulis Ulasan.
-                      final user = await StorageService().getUser();
+                      final user = context.read<UserProvider>().user;
                       final userId =
                           int.tryParse(user?['id']?.toString() ?? '0') ?? 0;
                       final item = belumDiulas.first;

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../services/profile_service.dart';
 import '../../services/storage_service.dart';
+import '../../providers/user_provider.dart';
 import '../auth/login_screen.dart';
 import '../customer/customer_service_page.dart';
 import '../customer/perizinan_aplikasi_page.dart';
@@ -134,7 +136,7 @@ class _AkunKurirScreenState extends State<AkunKurirScreen> {
     );
 
     if (confirm == true) {
-      await _storageService.clearAll();
+      await context.read<UserProvider>().clearUser();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -145,18 +147,22 @@ class _AkunKurirScreenState extends State<AkunKurirScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ));
-
     // Header dibuat proporsional terhadap tinggi layar (bukan angka fixed),
     // supaya tetap enak dilihat di HP kecil maupun tablet.
     final headerHeight = ResponsiveHelper.hp(context, 13).clamp(90.0, 140.0);
 
-    return Scaffold(
-      backgroundColor: kBgGrey,
-      body: CustomScrollView(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: kBgGrey,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: kBgGrey,
+        body: CustomScrollView(
         // FIX: sebelumnya NeverScrollableScrollPhysics() mengunci scroll.
         // Di HP kecil / dengan system font besar, konten (profile card +
         // 4 menu item + tombol keluar) bisa lebih tinggi dari layar dan
@@ -225,6 +231,7 @@ class _AkunKurirScreenState extends State<AkunKurirScreen> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

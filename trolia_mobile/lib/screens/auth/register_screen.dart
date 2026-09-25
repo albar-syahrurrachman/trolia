@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../helpers/notification_helper.dart';
 import '../../services/auth_service.dart';
 import '../../services/storage_service.dart';
+import '../../providers/user_provider.dart';
 import '../auth/login_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_conditions_screen.dart';
@@ -52,9 +54,6 @@ class _RegisterScreenState extends State<RegisterScreen>
   @override
   void initState() {
     super.initState();
-    // FIX: konsisten dengan splash/login/privacy — pastikan mode edge-to-edge
-    // aktif supaya warna status bar / nav bar sistem bisa dikontrol penuh.
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
     _passwordController.addListener(_checkStrength);
     _slideController = AnimationController(
@@ -184,7 +183,9 @@ class _RegisterScreenState extends State<RegisterScreen>
       } else if (response.containsKey('access_token')) {
         await _storageService.saveToken(response['access_token']);
         if (response.containsKey('user')) {
-          await _storageService.saveUser(response['user']);
+          await context.read<UserProvider>().setUser(
+                Map<String, dynamic>.from(response['user'] as Map),
+              );
         }
         await _storageService.clearRegisterDraft();
         if (mounted) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Barang;
+use App\Models\Expense;
 use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\User;
@@ -11,7 +12,7 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    private function getPendapatanQuery(?string $metode = null)
+    private function getPendapatanQuery(array|string|null $metode = null, bool $includePickup = false)
     {
         $query = Pembayaran::where('status', 'sudah_bayar')
             ->whereHas('pesanan', function ($q) {
@@ -19,7 +20,23 @@ class DashboardController extends Controller
             });
 
         if ($metode !== null) {
-            $query->where('metode', $metode);
+            $methods = is_array($metode) ? $metode : [$metode];
+
+            $query->where(function ($paymentQuery) use ($methods, $includePickup) {
+                $paymentQuery->whereIn('metode', $methods);
+
+                if ($includePickup) {
+                    $paymentQuery->orWhereHas('pesanan', function ($q) {
+                        $q->where('metode_pengiriman', 'pickup');
+                    });
+                }
+            });
+
+            if (! $includePickup) {
+                $query->whereHas('pesanan', function ($q) {
+                    $q->where('metode_pengiriman', '!=', 'pickup');
+                });
+            }
         }
 
         return $query;
@@ -42,8 +59,14 @@ class DashboardController extends Controller
         $totalBarang = Barang::where('is_aktif', true)->count();
         $totalPesanan = Pesanan::whereNotIn('status', ['dibatalkan'])->count();
         $totalPendapatan = $this->getPendapatanQuery()->sum('jumlah');
-        $totalPendapatanCod = $this->getPendapatanQuery('cash')->sum('jumlah');
-        $totalPendapatanTransfer = $this->getPendapatanQuery('transfer')->sum('jumlah');
+        $totalPendapatanCod = $this->getPendapatanQuery(
+            ['cod', 'COD', 'bayar_ditempat', 'bayar di tempat'],
+            true
+        )->sum('jumlah');
+        $totalCash = $this->getPendapatanQuery(['cash', 'tunai', 'direct'])->sum('jumlah');
+        $totalPendapatanTransfer = $this->getPendapatanQuery(['transfer', 'bank_transfer', 'manual'])->sum('jumlah');
+        $totalPengeluaran = Expense::sum('total_pengeluaran');
+        $labaBersih = $totalPendapatan - $totalPengeluaran;
         $totalKurir = User::role('kurir', 'api')->count();
         $totalMitra = User::role('mitra', 'api')->count();
         $pesananPending = Pesanan::where('status', 'pending')->count();
@@ -87,6 +110,10 @@ class DashboardController extends Controller
                 $q->where('status', '!=', 'dibatalkan');
             })
             ->sum('jumlah');
+
+        $pesananHariIni = Pesanan::whereDate('created_at', $today)
+            ->where('status', '!=', 'dibatalkan')
+            ->count();
 
         $pendapatanKemarin = Pembayaran::whereDate('created_at', $yesterday)
             ->where('status', 'sudah_bayar')
@@ -171,11 +198,15 @@ class DashboardController extends Controller
             'totalPesanan' => $totalPesanan,
             'totalPendapatan' => $totalPendapatan,
             'totalPendapatanCod' => $totalPendapatanCod,
+            'totalCash' => $totalCash,
             'totalPendapatanTransfer' => $totalPendapatanTransfer,
+            'totalPengeluaran' => $totalPengeluaran,
+            'labaBersih' => $labaBersih,
             'totalKurir' => $totalKurir,
             'totalMitra' => $totalMitra,
             'pesananPending' => $pesananPending,
             'pendapatanHariIni' => $pendapatanHariIni,
+            'pesananHariIni' => $pesananHariIni,
             'increasePercentages' => $increasePercentages,
             'chartLabels' => $chartLabels,
             'chartData' => $chartData,
@@ -195,8 +226,14 @@ class DashboardController extends Controller
         $totalUsers = User::role('pelanggan', 'api')->count();
         $totalBarang = Barang::where('is_aktif', true)->count();
         $totalPendapatan = $this->getPendapatanQuery()->sum('jumlah');
-        $totalPendapatanCod = $this->getPendapatanQuery('cash')->sum('jumlah');
-        $totalPendapatanTransfer = $this->getPendapatanQuery('transfer')->sum('jumlah');
+        $totalPendapatanCod = $this->getPendapatanQuery(
+            ['cod', 'COD', 'bayar_ditempat', 'bayar di tempat'],
+            true
+        )->sum('jumlah');
+        $totalCash = $this->getPendapatanQuery(['cash', 'tunai', 'direct'])->sum('jumlah');
+        $totalPendapatanTransfer = $this->getPendapatanQuery(['transfer', 'bank_transfer', 'manual'])->sum('jumlah');
+        $totalPengeluaran = Expense::sum('total_pengeluaran');
+        $labaBersih = $totalPendapatan - $totalPengeluaran;
         $totalKurir = User::role('kurir', 'api')->count();
         $totalMitra = User::role('mitra', 'api')->count();
 
@@ -206,6 +243,10 @@ class DashboardController extends Controller
                 $q->where('status', '!=', 'dibatalkan');
             })
             ->sum('jumlah');
+
+        $pesananHariIni = Pesanan::whereDate('created_at', $today)
+            ->where('status', '!=', 'dibatalkan')
+            ->count();
 
         $topProducts = Barang::select('barangs.id', 'barangs.nama', 'barangs.satuan')
             ->selectRaw('COALESCE(SUM(CASE WHEN pesanans.status != "dibatalkan" THEN detail_pesanans.jumlah ELSE 0 END), 0) as jumlah_terjual')
@@ -238,10 +279,14 @@ class DashboardController extends Controller
             'totalBarang' => $totalBarang,
             'totalPendapatan' => $totalPendapatan,
             'totalPendapatanCod' => $totalPendapatanCod,
+            'totalCash' => $totalCash,
             'totalPendapatanTransfer' => $totalPendapatanTransfer,
+            'totalPengeluaran' => $totalPengeluaran,
+            'labaBersih' => $labaBersih,
             'totalKurir' => $totalKurir,
             'totalMitra' => $totalMitra,
             'pendapatanHariIni' => $pendapatanHariIni,
+            'pesananHariIni' => $pesananHariIni,
             'topProducts' => $topProductsFormatted,
         ]);
     }

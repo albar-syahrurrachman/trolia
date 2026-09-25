@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -16,6 +17,7 @@ import 'package:trolia_mobile/models/pesanan_model.dart';
 import 'package:trolia_mobile/providers/alamat_provider.dart';
 import 'package:trolia_mobile/providers/cart_provider.dart';
 import 'package:trolia_mobile/providers/review_provider.dart';
+import 'package:trolia_mobile/providers/user_provider.dart';
 import 'package:trolia_mobile/screens/customer/customer_home_screen.dart';
 import 'package:trolia_mobile/screens/customer/pemberitahuan_screen.dart';
 import 'package:trolia_mobile/screens/customer/detail_barang_screen.dart';
@@ -40,6 +42,11 @@ void main() async {
   
   // Initialize deep link listener
   DeepLinkHelper().setupDeepLinkListener();
+
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+
+  final userProvider = UserProvider();
+  await userProvider.loadFromStorage();
   
   runApp(
     MultiProvider(
@@ -47,6 +54,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => AlamatProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ReviewProvider()),
+        ChangeNotifierProvider.value(value: userProvider),
       ],
       child: const TroliaApp(),
     ),
@@ -105,8 +113,7 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
           return;
         }
 
-        final storageService = StorageService();
-        final user = await storageService.getUser();
+        final user = context.read<UserProvider>().user;
         print('=== FCM DEBUG: user data = $user ===');
         String? role;
         if (user != null) {

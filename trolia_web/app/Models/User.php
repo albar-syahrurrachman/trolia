@@ -36,6 +36,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'lokasi_mitra',
         'foto_toko',
         'free_ongkir',
+        'member_tier',
     ];
 
     protected function casts(): array
@@ -45,6 +46,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'password'          => 'hashed',
             'tanggal_lahir'     => 'date',
             'free_ongkir'      => 'boolean',
+            'member_tier'      => 'string',
         ];
     }
 

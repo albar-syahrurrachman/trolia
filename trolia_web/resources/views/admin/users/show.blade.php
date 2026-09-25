@@ -9,6 +9,7 @@
     $createdAt = $created->format('d') . ' ' . $months[$created->format('M')] . ' ' . $created->format('Y') . ', ' . $created->format('H:i') . ' WIB';
     $birth = $user->tanggal_lahir ? \Carbon\Carbon::parse($user->tanggal_lahir)->setTimezone('Asia/Jakarta') : null;
     $birthAt = $birth ? $birth->format('d') . ' ' . $months[$birth->format('M')] . ' ' . $birth->format('Y') : null;
+    $verifiedAt = $user->email_verified_at ? $user->email_verified_at->setTimezone('Asia/Jakarta') : null;
 @endphp
 
 <div class="d-flex align-items-center justify-content-between mb-4">
@@ -62,7 +63,19 @@
                 </tr>
                 <tr>
                     <td style="padding:12px 0;font-size:13px;color:#888;">Email</td>
-                    <td style="padding:12px 0;font-size:13.5px;color:#333;">{{ $user->email }}</td>
+                    <td style="padding:12px 0;font-size:13.5px;color:#333;">
+                        <div>
+                            {{ $user->email }}
+                            @if($user->email_verified_at)
+                                <span title="Email sudah diverifikasi" style="display:inline-block;background:#2DB523;color:#fff;border-radius:20px;padding:4px 10px;margin-left:6px;font-size:11px;font-weight:600;vertical-align:middle;">Terverifikasi</span>
+                            @else
+                                <span title="Email belum diverifikasi" style="display:inline-block;background:#FFB800;color:#333;border-radius:20px;padding:4px 10px;margin-left:6px;font-size:11px;font-weight:600;vertical-align:middle;">Belum Verifikasi</span>
+                            @endif
+                        </div>
+                        @if($user->email_verified_at)
+                            <small style="display:block;margin-top:4px;color:#888;font-size:11px;">Diverifikasi pada {{ $verifiedAt->format('d') }} {{ $months[$verifiedAt->format('M')] }} {{ $verifiedAt->format('Y') }}</small>
+                        @endif
+                    </td>
                 </tr>
             </table>
         </div>

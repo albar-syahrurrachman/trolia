@@ -58,11 +58,16 @@ class PesananModel {
 
   /// Create PesananModel from JSON
   factory PesananModel.fromJson(Map<String, dynamic> json) {
+    final metode = (json['metode'] ?? json['metode_pembayaran'] ?? '')
+        .toString()
+        .toLowerCase();
+
     return PesananModel(
       id: json['id'] as int? ?? 0,
       userId: json['user_id'] as int? ?? 0,
       status: json['status'] as String? ?? '',
-      totalHarga: double.tryParse(json['total_harga']?.toString() ?? '0') ?? 0.0,
+      totalHarga:
+          double.tryParse(json['total_harga']?.toString() ?? '0') ?? 0.0,
       alamatPengiriman: json['alamat_pengiriman'] as String? ?? '',
       catatan: json['catatan'] as String?,
       createdAt: json['created_at'] as String? ?? '',
@@ -71,20 +76,30 @@ class PesananModel {
       firstProductFoto: json['first_product_foto'] as String?,
       firstProductQty: json['first_product_qty'] as int? ?? 0,
       totalProducts: json['total_products'] as int? ?? 0,
-      metodePembayaran: json['metode_pembayaran'] as String?,
+      metodePembayaran: metode,
       ongkir: double.tryParse(json['ongkir']?.toString() ?? '0') ?? 0.0,
-      latitude: json['latitude'] != null ? double.tryParse(json['latitude'].toString()) : null,
-      longitude: json['longitude'] != null ? double.tryParse(json['longitude'].toString()) : null,
+      latitude: json['latitude'] != null
+          ? double.tryParse(json['latitude'].toString())
+          : null,
+      longitude: json['longitude'] != null
+          ? double.tryParse(json['longitude'].toString())
+          : null,
       kodePengambilan: json['kode_pengambilan'] as String?,
       siapDiambilAt: json['siap_diambil_at'] as String?,
       alasanPembatalan: json['alasan_pembatalan'] as String?,
       dibatalkanOleh: json['dibatalkan_oleh'] as String?,
       dibatalkanAt: json['dibatalkan_at'] as String?,
       metodePengiriman: json['metode_pengiriman'] as String?,
-      toko: json['toko'] != null ? TokoModel.fromJson(Map<String, dynamic>.from(json['toko'] as Map)) : null,
-      luarJamOperasional: json['luar_jam_operasional'] == true || json['luar_jam_operasional'] == 1,
+      toko: json['toko'] != null
+          ? TokoModel.fromJson(Map<String, dynamic>.from(json['toko'] as Map))
+          : null,
+      luarJamOperasional:
+          json['luar_jam_operasional'] == true ||
+          json['luar_jam_operasional'] == 1,
       detailPesanan: (json['detail_pesanan'] as List<dynamic>? ?? [])
-          .map((item) => DetailPesananModel.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) => DetailPesananModel.fromJson(item as Map<String, dynamic>),
+          )
           .toList(),
     );
   }
@@ -115,16 +130,18 @@ class PesananModel {
       'dibatalkan_at': dibatalkanAt,
       'metode_pengiriman': metodePengiriman,
       'luar_jam_operasional': luarJamOperasional,
-      'toko': toko != null ? {
-          'id': toko!.id,
-          'nama': toko!.nama,
-          'alamat': toko!.alamat,
-          'telepon': toko!.telepon,
-          'latitude': toko!.latitude,
-          'longitude': toko!.longitude,
-          'jam_buka': toko!.jamBuka,
-          'jam_tutup': toko!.jamTutup,
-        } : null,
+      'toko': toko != null
+          ? {
+              'id': toko!.id,
+              'nama': toko!.nama,
+              'alamat': toko!.alamat,
+              'telepon': toko!.telepon,
+              'latitude': toko!.latitude,
+              'longitude': toko!.longitude,
+              'jam_buka': toko!.jamBuka,
+              'jam_tutup': toko!.jamTutup,
+            }
+          : null,
     };
   }
 }

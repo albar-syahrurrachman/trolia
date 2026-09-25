@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../helpers/notification_helper.dart';
 import '../../services/profile_service.dart';
 import '../../services/storage_service.dart';
+import '../../providers/user_provider.dart';
 
 class ProfilSayaKurirScreen extends StatefulWidget {
   const ProfilSayaKurirScreen({Key? key}) : super(key: key);
@@ -190,6 +192,11 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
       final result = await ProfileService().uploadFotoProfil(token, imageFile);
       if (mounted) {
         if (result['statusCode'] == 200) {
+          if (result['data'] != null) {
+            await context.read<UserProvider>().setUser(
+                  Map<String, dynamic>.from(result['data'] as Map),
+                );
+          }
           setState(() {
             if (result['data'] != null) _profileData = result['data'] as Map;
             _isUploadingPhoto = false;
@@ -240,12 +247,18 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
           }
 
           if (emailResult['data'] != null) {
-            await _storageService.saveUser(emailResult['data'] as Map);
+            await context.read<UserProvider>().setUser(
+                  Map<String, dynamic>.from(emailResult['data'] as Map),
+                );
           } else {
-            await _storageService.saveUser(result['data'] as Map);
+            await context.read<UserProvider>().setUser(
+                  Map<String, dynamic>.from(result['data'] as Map),
+                );
           }
         } else {
-          await _storageService.saveUser(result['data'] as Map);
+          await context.read<UserProvider>().setUser(
+                Map<String, dynamic>.from(result['data'] as Map),
+              );
         }
 
         await _loadUserData();
@@ -282,15 +295,19 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ));
-
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      backgroundColor: kBgGrey,
-      appBar: AppBar(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: kBgGrey,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        backgroundColor: kBgGrey,
+        appBar: AppBar(
         backgroundColor: primaryGreen,
         elevation: 0,
         leading: IconButton(
@@ -305,8 +322,8 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
             fontSize: 18,
           ),
         ),
-      ),
-      body: Stack(
+        ),
+        body: Stack(
         children: [
           _isLoading
               ? SizedBox(
@@ -489,6 +506,7 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
               child: _buildEditProfilPanel(),
             ),
         ],
+        ),
       ),
     );
   }

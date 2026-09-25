@@ -24,22 +24,22 @@
                     <input type="text" name="nama" id="nama" class="form-control" required>
                 </div>
                 <div class="mb-3">
-                    <label for="harga" class="form-label">Harga Pelanggan</label>
+                    <label for="harga" class="form-label">Harga Member Bronze (Pelanggan Biasa)</label>
                     <input type="number" name="harga" id="harga" class="form-control" required>
                 </div>
                 <div class="mb-3">
-                    <label for="harga_mitra" class="form-label">Harga Mitra</label>
-                    <input type="number" name="harga_mitra" id="harga_mitra" class="form-control" required>
-                    <small class="text-muted">Harga khusus untuk role mitra; harus diisi.</small>
-                    @error('harga_mitra')
+                    <label for="harga_silver" class="form-label">Harga Member Silver (Mitra)</label>
+                    <input type="number" name="harga_silver" id="harga_silver" class="form-control" required>
+                    <small class="text-muted">Harga khusus untuk member Silver; harus diisi.</small>
+                    @error('harga_silver')
                         <div class="text-danger small mt-1">{{ $message }}</div>
                     @enderror
                 </div>
                 <div class="mb-3">
-                    <label for="harga_karyawan" class="form-label">Harga Karyawan (Opsional)</label>
-                    <input type="number" name="harga_karyawan" id="harga_karyawan" class="form-control" step="0.01" min="0" placeholder="Kosongkan jika memakai harga normal">
-                    <small class="text-muted">Opsional. Jika dikosongkan, sistem otomatis memakai harga pelanggan normal.</small>
-                    @error('harga_karyawan')
+                    <label for="harga_gold" class="form-label">Harga Member Gold (Karyawan)</label>
+                    <input type="number" name="harga_gold" id="harga_gold" class="form-control" step="0.01" min="0" placeholder="Kosongkan jika memakai harga Bronze">
+                    <small class="text-muted">Opsional. Jika dikosongkan, sistem otomatis memakai harga Bronze.</small>
+                    @error('harga_gold')
                         <div class="text-danger small mt-1">{{ $message }}</div>
                     @enderror
                 </div>

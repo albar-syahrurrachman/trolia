@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\DetailPesanan;
+use App\Models\Expense;
 use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\Toko;
+use App\Services\PendapatanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -19,35 +21,24 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class LaporanController extends Controller
 {
-    private function getPendapatanQuery(?string $bulanAktif = null, ?string $metode = null)
+    protected ?string $kategoriLaporan = null;
+
+    public function __construct(private PendapatanService $pendapatanService)
     {
-        $query = Pembayaran::where('status', 'sudah_bayar')
-            ->whereHas('pesanan', function ($q) {
-                $q->where('status', '!=', 'dibatalkan');
-            });
-
-        if ($metode !== null) {
-            $query->where('metode', $metode);
-        }
-
-        if ($bulanAktif) {
-            $query->whereRaw("DATE_FORMAT(created_at, '%Y-%m') = ?", [$bulanAktif]);
-        }
-
-        return $query;
     }
 
-    private function getDaftarTransaksi(string $bulanAktif)
+    protected function getDaftarTransaksi(string $bulanAktif, ?string $kategori = null)
     {
-        $pesanans = Pesanan::with(['user'])
+        $pesanans = Pesanan::with(['user', 'detailPesanan.barang.kategori'])
             ->where('status', '!=', 'dibatalkan')
+            ->when($kategori, fn ($query) => $query->whereHas('detailPesanan.barang.kategori', fn ($categoryQuery) => $categoryQuery->where('nama', $kategori)))
             ->whereRaw("DATE_FORMAT(created_at, '%Y-%m') = ?", [$bulanAktif])
             ->orderByDesc('created_at')
             ->get();
 
         $toko = Toko::where('is_aktif', true)->first();
 
-        return $pesanans->map(function ($p) use ($toko) {
+        return $pesanans->map(function ($p) use ($toko, $kategori) {
             $isPickup = $p->metode_pengiriman === 'pickup';
 
             $nama = $p->user?->name ?? $p->nama_pembeli_manual ?? '-';
@@ -56,13 +47,19 @@ class LaporanController extends Controller
                 ? ($toko->alamat ?? 'Ambil di Toko')
                 : ($p->alamat_pengiriman ?: ($p->user?->alamat ?? '-'));
 
+            $total = $kategori === null
+                ? $p->total_harga
+                : $p->detailPesanan
+                    ->filter(fn ($detail) => $detail->barang?->kategori?->nama === $kategori)
+                    ->sum('subtotal');
+
             return [
                 'nomor_transaksi' => $p->nomor_transaksi,
                 'tanggal' => $p->created_at->format('d M Y, H:i'),
                 'nama' => $nama,
                 'telepon' => $telepon,
                 'alamat' => $alamat,
-                'total' => $p->total_harga,
+                'total' => $total,
             ];
         });
     }
@@ -73,8 +70,9 @@ class LaporanController extends Controller
      *
      * @param string|null $bulanTerpilih Format Y-m (misal "2026-07"). Default: bulan berjalan.
      */
-    private function getLaporanData(?string $bulanTerpilih = null)
+    protected function getLaporanData(?string $bulanTerpilih = null, ?string $kategori = null)
     {
+        $kategori ??= $this->kategoriLaporan;
         // Validasi & fallback ke bulan berjalan jika format tidak valid / kosong
         if ($bulanTerpilih && preg_match('/^\d{4}-\d{2}$/', $bulanTerpilih)) {
             $bulanAktif = $bulanTerpilih;
@@ -84,11 +82,26 @@ class LaporanController extends Controller
 
         // ==== DATA BULAN TERPILIH ====
 
-        $pendapatanBulanIni = $this->getPendapatanQuery($bulanAktif)->sum('jumlah');
-        $totalPendapatanCod = $this->getPendapatanQuery(null, 'cash')->sum('jumlah');
-        $totalPendapatanTransfer = $this->getPendapatanQuery(null, 'transfer')->sum('jumlah');
+        $awalBulan = Carbon::parse($bulanAktif . '-01')->startOfMonth()->toDateString();
+        $akhirBulan = Carbon::parse($bulanAktif . '-01')->endOfMonth()->toDateString();
+
+        $pendapatanBulanIni = $this->pendapatanService->getTotalPendapatan($awalBulan, $akhirBulan, null, $kategori);
+        $totalCOD = $this->pendapatanService->getTotalPendapatan(null, null, [
+            'cod',
+            'COD',
+            'bayar_ditempat',
+            'bayar di tempat',
+            'pickup',
+        ], $kategori);
+        $totalCash = $this->pendapatanService->getTotalPendapatan(null, null, ['cash', 'tunai', 'direct'], $kategori);
+        $totalTransfer = $this->pendapatanService->getTotalPendapatan(null, null, ['transfer', 'bank_transfer', 'manual'], $kategori);
+        $expenseQuery = Expense::query()->whereRaw("DATE_FORMAT(tanggal, '%Y-%m') = ?", [$bulanAktif]);
+        $expenseQuery->when($kategori, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('nama', $kategori)));
+        $totalPengeluaranBulanIni = $expenseQuery->sum('total_pengeluaran');
+        $labaBersihBulanIni = $pendapatanBulanIni - $totalPengeluaranBulanIni;
 
         $totalPesananBulanIni = Pesanan::where('status', '!=', 'dibatalkan')
+            ->when($kategori, fn ($query) => $query->whereHas('detailPesanan.barang.kategori', fn ($categoryQuery) => $categoryQuery->where('nama', $kategori)))
             ->whereRaw("DATE_FORMAT(created_at, '%Y-%m') = ?", [$bulanAktif])
             ->count();
 
@@ -97,22 +110,25 @@ class LaporanController extends Controller
                 $q->where('status', '!=', 'dibatalkan')
                   ->whereRaw("DATE_FORMAT(created_at, '%Y-%m') = ?", [$bulanAktif]);
             })
+            ->when($kategori, fn ($query) => $query->whereHas('barang.kategori', fn ($categoryQuery) => $categoryQuery->where('nama', $kategori)))
             ->groupBy('barang_id')
             ->orderByDesc('total_terjual')
             ->with('barang')
             ->first();
 
-        $barangTerlarisBulanIni = $topBarangBulanIni->barang->nama ?? '-';
+        $barangTerlarisBulanIni = $topBarangBulanIni?->barang?->nama ?? '-';
 
         // ==== DATA TOTAL KESELURUHAN (ALL-TIME) ====
 
-        $totalPendapatanKeseluruhan = Pembayaran::where('status', 'sudah_bayar')
-            ->whereHas('pesanan', function ($q) {
-                $q->where('status', '!=', 'dibatalkan');
-            })
-            ->sum('jumlah');
+        $totalPendapatanKeseluruhan = $this->pendapatanService->getTotalPendapatan(null, null, null, $kategori);
+        $totalPengeluaranQuery = Expense::query();
+        $totalPengeluaranQuery->when($kategori, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('nama', $kategori)));
+        $totalPengeluaranKeseluruhan = $totalPengeluaranQuery->sum('total_pengeluaran');
+        $totalLabaBersihAllTime = $totalPendapatanKeseluruhan - $totalPengeluaranKeseluruhan;
+        $labaBersihKeseluruhan = $totalLabaBersihAllTime;
 
         $totalPesananKeseluruhan = Pesanan::where('status', '!=', 'dibatalkan')
+            ->when($kategori, fn ($query) => $query->whereHas('detailPesanan.barang.kategori', fn ($categoryQuery) => $categoryQuery->where('nama', $kategori)))
             ->count();
 
         // Top 5 Barang Terlaris ALL-TIME (dipakai untuk KPI "Barang Terlaris" di section Total Keseluruhan)
@@ -120,13 +136,14 @@ class LaporanController extends Controller
             ->whereHas('pesanan', function ($q) {
                 $q->where('status', '!=', 'dibatalkan');
             })
+            ->when($kategori, fn ($query) => $query->whereHas('barang.kategori', fn ($categoryQuery) => $categoryQuery->where('nama', $kategori)))
             ->groupBy('barang_id')
             ->orderByDesc('total_terjual')
             ->limit(5)
             ->with('barang')
             ->get();
 
-        $barangTerlarisKeseluruhan = $topBarangKeseluruhan->first()->barang->nama ?? '-';
+        $barangTerlarisKeseluruhan = $topBarangKeseluruhan->first()?->barang?->nama ?? '-';
 
         // Top 5 Barang Terlaris KHUSUS BULAN/TAHUN TERPILIH (dipakai untuk tabel, ikut filter)
         $topBarang = DetailPesanan::selectRaw('barang_id, SUM(jumlah) as total_terjual')
@@ -134,6 +151,7 @@ class LaporanController extends Controller
                 $q->where('status', '!=', 'dibatalkan')
                   ->whereRaw("DATE_FORMAT(created_at, '%Y-%m') = ?", [$bulanAktif]);
             })
+            ->when($kategori, fn ($query) => $query->whereHas('barang.kategori', fn ($categoryQuery) => $categoryQuery->where('nama', $kategori)))
             ->groupBy('barang_id')
             ->orderByDesc('total_terjual')
             ->limit(5)
@@ -143,7 +161,15 @@ class LaporanController extends Controller
         // Untuk progress bar di Top 5: nilai tertinggi jadi patokan 100%
         $maxTerjual = $topBarang->max('total_terjual') ?: 1;
 
-        $daftarTransaksi = $this->getDaftarTransaksi($bulanAktif);
+        $daftarTransaksi = $this->getDaftarTransaksi($bulanAktif, $kategori);
+
+        $pengeluaranPerKategori = Expense::selectRaw('expense_category_id, SUM(total_pengeluaran) as total')
+            ->whereRaw("DATE_FORMAT(tanggal, '%Y-%m') = ?", [$bulanAktif])
+            ->when($kategori, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('nama', $kategori)))
+            ->with('category')
+            ->groupBy('expense_category_id')
+            ->orderByDesc('total')
+            ->get();
 
         // ==== DAFTAR TAHUN UNTUK DROPDOWN FILTER ====
         // Rentang tahun bebas dipilih: dari tahun transaksi paling lama (atau 4 tahun
@@ -170,6 +196,7 @@ class LaporanController extends Controller
         ]);
 
         return [
+            'kategoriLaporan'            => $kategori,
             'bulanIni'                    => $bulanAktif,
             'tahunAktif'                  => $tahunAktif,
             'bulanAktifAngka'             => substr($bulanAktif, 5, 2),
@@ -178,15 +205,24 @@ class LaporanController extends Controller
 
             // Bulan terpilih
             'pendapatanBulanIni'          => $pendapatanBulanIni,
+            'totalPengeluaranBulanIni'    => $totalPengeluaranBulanIni,
+            'labaBersihBulanIni'          => $labaBersihBulanIni,
             'totalPesananBulanIni'        => $totalPesananBulanIni,
             'barangTerlarisBulanIni'      => $barangTerlarisBulanIni,
 
             // Total keseluruhan
             'totalPendapatanKeseluruhan'  => $totalPendapatanKeseluruhan,
-            'totalPendapatanCod'          => $totalPendapatanCod,
-            'totalPendapatanTransfer'     => $totalPendapatanTransfer,
+            'totalCOD'                    => $totalCOD,
+            'totalPendapatanCod'          => $totalCOD,
+            'totalCash'                   => $totalCash,
+            'totalTransfer'               => $totalTransfer,
+            'totalPendapatanTransfer'    => $totalTransfer,
+            'totalPengeluaranKeseluruhan' => $totalPengeluaranKeseluruhan,
+            'totalLabaBersihAllTime'      => $totalLabaBersihAllTime,
+            'labaBersihKeseluruhan'       => $labaBersihKeseluruhan,
             'totalPesananKeseluruhan'     => $totalPesananKeseluruhan,
             'barangTerlarisKeseluruhan'   => $barangTerlarisKeseluruhan,
+            'pengeluaranPerKategori'      => $pengeluaranPerKategori,
 
             // Tabel
             'topBarang'                   => $topBarang,
@@ -209,13 +245,25 @@ class LaporanController extends Controller
 
         return response()->json([
             'pendapatanBulanIni' => $data['pendapatanBulanIni'],
+            'totalPengeluaranBulanIni' => $data['totalPengeluaranBulanIni'],
+            'labaBersihBulanIni' => $data['labaBersihBulanIni'],
             'totalPesananBulanIni' => $data['totalPesananBulanIni'],
             'barangTerlarisBulanIni' => $data['barangTerlarisBulanIni'],
             'totalPendapatanKeseluruhan' => $data['totalPendapatanKeseluruhan'],
-            'totalPendapatanCod' => $data['totalPendapatanCod'],
-            'totalPendapatanTransfer' => $data['totalPendapatanTransfer'],
+            'totalCOD' => $data['totalCOD'],
+            'totalCash' => $data['totalCash'],
+            'totalTransfer' => $data['totalTransfer'],
+            'totalPengeluaranKeseluruhan' => $data['totalPengeluaranKeseluruhan'],
+            'totalLabaBersihAllTime' => $data['totalLabaBersihAllTime'],
+            'labaBersihKeseluruhan' => $data['labaBersihKeseluruhan'],
             'totalPesananKeseluruhan' => $data['totalPesananKeseluruhan'],
             'barangTerlarisKeseluruhan' => $data['barangTerlarisKeseluruhan'],
+            'pengeluaranPerKategori' => $data['pengeluaranPerKategori']->map(function ($item) {
+                return [
+                    'nama' => $item->category->nama ?? 'Lainnya',
+                    'total' => (float) $item->total,
+                ];
+            }),
             'maxTerjual' => $data['maxTerjual'],
             'topBarang' => $data['topBarang']->map(function ($item, $index) use ($data) {
                 $persentase = $data['maxTerjual'] > 0 ? round(($item->total_terjual / $data['maxTerjual']) * 100) : 0;
@@ -246,7 +294,7 @@ class LaporanController extends Controller
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Laporan Bisnis');
+        $sheet->setTitle($this->kategoriLaporan ? 'Laporan Kantin' : 'Laporan Bisnis');
 
         // Lebar kolom
         $sheet->getColumnDimension('A')->setWidth(16);
@@ -255,12 +303,13 @@ class LaporanController extends Controller
         $sheet->getColumnDimension('D')->setWidth(18);
         $sheet->getColumnDimension('E')->setWidth(36);
         $sheet->getColumnDimension('F')->setWidth(18);
+        $sheet->getColumnDimension('G')->setWidth(18);
 
         $row = 1;
 
         // ==== JUDUL ====
         $sheet->mergeCells("A{$row}:C{$row}");
-        $sheet->setCellValue("A{$row}", 'LAPORAN BISNIS TROLIA');
+        $sheet->setCellValue("A{$row}", $this->kategoriLaporan ? 'LAPORAN KANTIN TROLIA' : 'LAPORAN BISNIS TROLIA');
         $sheet->getStyle("A{$row}")->getFont()->setBold(true)->setSize(16)->getColor()->setRGB($putih);
         $sheet->getStyle("A{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($hijau);
         $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
@@ -321,8 +370,9 @@ class LaporanController extends Controller
         // ==== RINGKASAN TOTAL KESELURUHAN ====
         $tulisSection('Ringkasan Total Keseluruhan (Sepanjang Waktu)');
         $tulisMetrik('Total Pendapatan', $data['totalPendapatanKeseluruhan'], 'rupiah');
-        $tulisMetrik('Total Pendapatan COD', $data['totalPendapatanCod'], 'rupiah');
-        $tulisMetrik('Total Pendapatan Transfer Manual', $data['totalPendapatanTransfer'], 'rupiah');
+        $tulisMetrik('Total Pendapatan COD', $data['totalCOD'], 'rupiah');
+        $tulisMetrik('Total Pendapatan Cash (Tunai Langsung)', $data['totalCash'], 'rupiah');
+        $tulisMetrik('Total Pendapatan Transfer Manual', $data['totalTransfer'], 'rupiah');
         $tulisMetrik('Total Pesanan', $data['totalPesananKeseluruhan'], 'angka');
         $tulisMetrik('Barang Terlaris', $data['barangTerlarisKeseluruhan'], 'teks');
         $row++;
@@ -363,36 +413,38 @@ class LaporanController extends Controller
 
         $tulisSection('Daftar Transaksi - ' . $namaBulan);
 
-        $sheet->setCellValue("A{$row}", 'No. Transaksi');
-        $sheet->setCellValue("B{$row}", 'Tanggal');
-        $sheet->setCellValue("C{$row}", 'Nama');
-        $sheet->setCellValue("D{$row}", 'No. Telepon');
-        $sheet->setCellValue("E{$row}", 'Alamat');
-        $sheet->setCellValue("F{$row}", 'Total');
-        $sheet->getStyle("A{$row}:F{$row}")->getFont()->setBold(true)->getColor()->setRGB($putih);
-        $sheet->getStyle("A{$row}:F{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($hijau);
-        $sheet->getStyle("A{$row}:F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->setCellValue("A{$row}", 'No');
+        $sheet->setCellValue("B{$row}", 'No. Transaksi');
+        $sheet->setCellValue("C{$row}", 'Tanggal');
+        $sheet->setCellValue("D{$row}", 'Nama');
+        $sheet->setCellValue("E{$row}", 'No. Telepon');
+        $sheet->setCellValue("F{$row}", 'Alamat');
+        $sheet->setCellValue("G{$row}", 'Total');
+        $sheet->getStyle("A{$row}:G{$row}")->getFont()->setBold(true)->getColor()->setRGB($putih);
+        $sheet->getStyle("A{$row}:G{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($hijau);
+        $sheet->getStyle("A{$row}:G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
         $row++;
 
         if ($data['daftarTransaksi']->isEmpty()) {
-            $sheet->mergeCells("A{$row}:F{$row}");
+            $sheet->mergeCells("A{$row}:G{$row}");
             $sheet->setCellValue("A{$row}", 'Tidak ada transaksi pada periode ini.');
             $sheet->getStyle("A{$row}")->getFont()->setItalic(true)->getColor()->setRGB('999999');
             $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $row++;
         } else {
             foreach ($data['daftarTransaksi'] as $i => $item) {
-                $sheet->setCellValue("A{$row}", $item['nomor_transaksi']);
-                $sheet->setCellValue("B{$row}", $item['tanggal']);
-                $sheet->setCellValue("C{$row}", $item['nama']);
-                $sheet->setCellValue("D{$row}", $item['telepon']);
-                $sheet->setCellValue("E{$row}", $item['alamat']);
-                $sheet->setCellValue("F{$row}", $item['total']);
-                $sheet->getStyle("F{$row}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
-                $sheet->getStyle("A{$row}:F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-                $sheet->getStyle("A{$row}:F{$row}")->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
+                $sheet->setCellValue("A{$row}", $i + 1);
+                $sheet->setCellValue("B{$row}", $item['nomor_transaksi']);
+                $sheet->setCellValue("C{$row}", $item['tanggal']);
+                $sheet->setCellValue("D{$row}", $item['nama']);
+                $sheet->setCellValue("E{$row}", $item['telepon']);
+                $sheet->setCellValue("F{$row}", $item['alamat']);
+                $sheet->setCellValue("G{$row}", $item['total']);
+                $sheet->getStyle("G{$row}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+                $sheet->getStyle("A{$row}:G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+                $sheet->getStyle("A{$row}:G{$row}")->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
                 if ($i % 2 === 1) {
-                    $sheet->getStyle("A{$row}:F{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($abuTerang);
+                    $sheet->getStyle("A{$row}:G{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($abuTerang);
                 }
                 $row++;
             }
@@ -409,10 +461,11 @@ class LaporanController extends Controller
         $row++;
 
         // Border tipis untuk seluruh area yang terisi (tidak termasuk baris footer)
-        $sheet->getStyle("A1:F" . ($row - 2))->getBorders()->getAllBorders()
+        $sheet->getStyle("A1:G" . ($row - 2))->getBorders()->getAllBorders()
             ->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('E0E0E6');
 
-        $filename = 'Laporan-Bisnis-Trolia-' . Carbon::parse($data['bulanIni'] . '-01')->translatedFormat('F-Y') . '.xlsx';
+        $jenisLaporan = $this->kategoriLaporan ? 'Kantin' : 'Bisnis';
+        $filename = 'Laporan-' . $jenisLaporan . '-Trolia-' . Carbon::parse($data['bulanIni'] . '-01')->translatedFormat('F-Y') . '.xlsx';
         $tempPath = storage_path('app/' . $filename);
 
         $writer = new Xlsx($spreadsheet);
@@ -433,6 +486,7 @@ class LaporanController extends Controller
 
         $namaBulan = \Carbon\Carbon::parse($data['bulanIni'] . '-01')->translatedFormat('F-Y');
 
-        return $pdf->download('Laporan-Bisnis-Trolia-' . $namaBulan . '.pdf');
+        $jenisLaporan = $this->kategoriLaporan ? 'Kantin' : 'Bisnis';
+        return $pdf->download('Laporan-' . $jenisLaporan . '-Trolia-' . $namaBulan . '.pdf');
     }
 }

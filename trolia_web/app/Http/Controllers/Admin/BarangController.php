@@ -3,13 +3,23 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exports\BarangTemplateExport;
+use App\Imports\BarangImport;
 use App\Models\Barang;
 use App\Models\BarangFoto;
 use App\Models\KategoriBarang;
 use App\Models\StokBarang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Throwable;
 
 class BarangController extends Controller
 {
@@ -31,8 +41,8 @@ class BarangController extends Controller
                     'foto' => $barang->foto ? asset('storage/' . $barang->foto) : null,
                     'kategori_nama' => $barang->kategori->nama ?? '-',
                     'harga' => $barang->harga,
-                    'harga_mitra' => $barang->harga_mitra,
-                    'harga_karyawan' => $barang->harga_karyawan,
+                    'harga_silver' => $barang->harga_silver,
+                    'harga_gold' => $barang->harga_gold,
                     'satuan' => $barang->satuan,
                     'stok' => $barang->stokBarang->jumlah ?? 0,
                     'is_aktif' => (bool) $barang->is_aktif,
@@ -47,14 +57,144 @@ class BarangController extends Controller
         return view('admin.barang.create', compact('kategoris'));
     }
 
+    public function showImport()
+    {
+        return view('admin.barang.import', ['failures' => []]);
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx|max:10240',
+        ]);
+
+        $barangImport = new BarangImport();
+
+        try {
+            Excel::import($barangImport, $request->file('file'));
+        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
+            $failureMessages = collect($e->failures())
+                ->map(function ($failure): string {
+                    return 'Baris ' . $failure->row() . ' (' . $failure->attribute() . '): '
+                        . implode(', ', $failure->errors());
+                })
+                ->implode(' | ');
+            $message = $failureMessages !== ''
+                ? 'Validasi gagal: ' . $failureMessages
+                : $e->getMessage();
+
+            $this->logImportError($message);
+
+            return redirect()->back()
+                ->withInput()
+                ->with('error', $message);
+        } catch (Throwable $e) {
+            $this->logImportError($e->getMessage(), $e);
+
+            return redirect()->back()
+                ->withInput()
+                ->with('error', $e->getMessage());
+        }
+
+        $failures = $barangImport->failures();
+
+        if (count($failures) > 0) {
+            $failureMessages = collect($failures)
+                ->map(function ($failure): string {
+                    return 'Baris ' . $failure->row() . ' (' . $failure->attribute() . '): '
+                        . implode(', ', $failure->errors());
+                })
+                ->implode(' | ');
+
+            $this->logImportError($failureMessages);
+
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Validasi gagal: ' . $failureMessages);
+        }
+
+        return redirect()->route('admin.barang.index')
+            ->with('success', 'Produk berhasil diimport dari Excel.');
+    }
+
+    private function logImportError(string $message, ?Throwable $exception = null): void
+    {
+        $logMessage = 'Barang import error: ' . ($message !== '' ? $message : 'Unknown error');
+
+        try {
+            Log::error($logMessage, $exception ? ['exception' => $exception] : []);
+            return;
+        } catch (Throwable $loggingException) {
+            $logMessage .= ' | Logging error: ' . $loggingException->getMessage();
+        }
+
+        $logPath = storage_path('logs/laravel.log');
+        @file_put_contents(
+            $logPath,
+            '[' . date('Y-m-d H:i:s') . '] local.ERROR: ' . $logMessage . PHP_EOL,
+            FILE_APPEND | LOCK_EX
+        );
+    }
+
+    public function downloadTemplate()
+    {
+        $filename = 'Template Import Produk Trolia.xlsx';
+
+        try {
+            return Excel::download(new BarangTemplateExport(), $filename);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->streamDownload(function () {
+                $spreadsheet = new Spreadsheet();
+                $sheet = $spreadsheet->getActiveSheet();
+                $rows = [
+                    ['Nama Produk', 'Kategori', 'Harga Bronze', 'Harga Silver', 'Harga Gold', 'Satuan', 'Merek', 'Berat', 'Stok', 'Deskripsi', 'is_aktif'],
+                    ['Contoh Produk', 'Nama Kategori', 10000, 9500, 9000, 'pcs', 'Merek', '1 kg', 10, 'Deskripsi produk', 1],
+                ];
+                $sheet->fromArray($rows);
+                $sheet->getStyle('A1:K1')->applyFromArray([
+                    'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '22C55E']],
+                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+                ]);
+                $sheet->getStyle('A1:K2')->applyFromArray([
+                    'borders' => [
+                        'allBorders' => [
+                            'borderStyle' => Border::BORDER_THIN,
+                            'color' => ['rgb' => 'B7B7B7'],
+                        ],
+                    ],
+                ]);
+                $sheet->getRowDimension(1)->setRowHeight(24);
+                $sheet->getStyle('A2:K2')->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
+                $sheet->getStyle('C2:E2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->getStyle('I2:K2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+                foreach (range('A', 'K') as $index => $column) {
+                    $length = max(array_map(
+                        static fn (array $row): int => mb_strlen((string) ($row[$index] ?? '')),
+                        $rows
+                    ));
+                    $sheet->getColumnDimension($column)->setAutoSize(false);
+                    $sheet->getColumnDimension($column)->setWidth(min(max($length + 3, 12), 32));
+                }
+
+                (new Xlsx($spreadsheet))->save('php://output');
+            }, $filename, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        }
+    }
+
     public function store(Request $request)
     {
         $request->validate([
             'kategori_barang_id' => 'required|exists:kategori_barangs,id',
             'nama' => 'required|string|max:255',
             'harga' => 'required|numeric',
-            'harga_mitra' => 'required|numeric|min:0.01',
-            'harga_karyawan' => 'nullable|numeric|min:0',
+            'harga_silver' => 'required|numeric|min:0.01',
+            'harga_gold' => 'nullable|numeric|min:0',
             'diskon_persen' => 'nullable|integer|min:1|max:99',
             'diskon_aktif' => 'nullable',
             'satuan' => 'required|string|max:100',
@@ -69,10 +209,10 @@ class BarangController extends Controller
 
         DB::transaction(function () use ($request) {
             $data = $request->only([
-                'kategori_barang_id', 'nama', 'harga', 'harga_mitra', 'harga_karyawan', 'diskon_persen',
+                'kategori_barang_id', 'nama', 'harga', 'harga_silver', 'harga_gold', 'diskon_persen',
                 'satuan', 'deskripsi', 'is_aktif', 'merek', 'berat'
             ]);
-            $data['harga_karyawan'] = $request->filled('harga_karyawan') ? (float) $request->input('harga_karyawan') : null;
+            $data['harga_gold'] = $request->filled('harga_gold') ? (float) $request->input('harga_gold') : null;
             $data['diskon_aktif'] = $request->has('diskon_aktif') ? 1 : 0;
             $data['is_aktif'] = $request->has('is_aktif') ? 1 : 0;
 
@@ -126,8 +266,8 @@ class BarangController extends Controller
             'kategori_barang_id' => 'required|exists:kategori_barangs,id',
             'nama' => 'required|string|max:255',
             'harga' => 'required|numeric',
-            'harga_mitra' => 'required|numeric|min:0.01',
-            'harga_karyawan' => 'nullable|numeric|min:0',
+            'harga_silver' => 'required|numeric|min:0.01',
+            'harga_gold' => 'nullable|numeric|min:0',
             'diskon_persen' => 'nullable|integer|min:1|max:99',
             'diskon_aktif' => 'nullable',
             'satuan' => 'required|string|max:100',
@@ -142,10 +282,10 @@ class BarangController extends Controller
 
         DB::transaction(function () use ($request, $barang) {
             $data = $request->only([
-                'kategori_barang_id', 'nama', 'harga', 'harga_mitra', 'harga_karyawan', 'diskon_persen',
+                'kategori_barang_id', 'nama', 'harga', 'harga_silver', 'harga_gold', 'diskon_persen',
                 'satuan', 'deskripsi', 'is_aktif', 'merek', 'berat'
             ]);
-            $data['harga_karyawan'] = $request->filled('harga_karyawan') ? (float) $request->input('harga_karyawan') : null;
+            $data['harga_gold'] = $request->filled('harga_gold') ? (float) $request->input('harga_gold') : null;
             $data['diskon_aktif'] = $request->has('diskon_aktif') ? 1 : 0;
             $data['is_aktif'] = $request->has('is_aktif') ? 1 : 0;
 

@@ -1,5 +1,13 @@
 @extends('admin.layouts.app')
-@section('title', 'Laporan Bisnis')
+@php
+    $isKantin = ($kategoriLaporan ?? null) === 'Kantin';
+    $laporanTitle = $isKantin ? 'Laporan Kantin' : 'Laporan Bisnis';
+    $laporanRoute = $isKantin ? 'admin.laporan-kantin' : 'admin.laporan';
+    $laporanDataRoute = $isKantin ? 'admin.laporan-kantin.data' : 'admin.laporan.data';
+    $laporanExcelRoute = $isKantin ? 'admin.laporan-kantin.export.excel' : 'admin.laporan.export.excel';
+    $laporanPdfRoute = $isKantin ? 'admin.laporan-kantin.export.pdf' : 'admin.laporan.export.pdf';
+@endphp
+@section('title', $laporanTitle)
 @section('content')
 
 <style>
@@ -259,14 +267,14 @@
 {{-- Header --}}
 <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
     <div>
-        <h4 class="fw-bold mb-1" style="color:#1a1a2e;">Laporan Bisnis</h4>
-        <p class="text-muted mb-0" style="font-size:13px;">Analisis penjualan dan pendapatan Trolia</p>
+        <h4 class="fw-bold mb-1" style="color:#1a1a2e;">{{ $laporanTitle }}</h4>
+        <p class="text-muted mb-0" style="font-size:13px;">Analisis penjualan dan pendapatan {{ $isKantin ? 'produk Kantin' : 'Trolia' }}</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ route('admin.laporan.export.excel', ['bulan' => $bulanIni]) }}" class="btn-export btn-export-excel">
+        <a href="{{ route($laporanExcelRoute, ['bulan' => $bulanIni]) }}" class="btn-export btn-export-excel">
             <i class="bi bi-file-earmark-excel"></i> Export Excel
         </a>
-        <a href="{{ route('admin.laporan.export.pdf', ['bulan' => $bulanIni]) }}" class="btn-export btn-export-pdf">
+        <a href="{{ route($laporanPdfRoute, ['bulan' => $bulanIni]) }}" class="btn-export btn-export-pdf">
             <i class="bi bi-file-earmark-pdf"></i> Export PDF
         </a>
     </div>
@@ -277,7 +285,7 @@
     <label style="font-size:12.5px;color:#888;font-weight:600;margin-right:2px;">
         <i class="bi bi-calendar3" style="color:#2DB523;margin-right:4px;"></i>Lihat data periode:
     </label>
-    <form method="GET" action="{{ route('admin.laporan') }}" id="formFilterBulan" class="d-flex gap-2">
+    <form method="GET" action="{{ route($laporanRoute) }}" id="formFilterBulan" class="d-flex gap-2">
         <select name="filterBulan" id="filterBulan" onchange="submitFilterBulan()">
             @foreach($daftarBulan as $angka => $nama)
                 <option value="{{ $angka }}" {{ $angka === $bulanAktifAngka ? 'selected' : '' }}>
@@ -315,26 +323,26 @@
         <div class="kpi-card">
             <div class="kpi-icon" style="background:#2DB523;"><i class="bi bi-cash-stack"></i></div>
             <div>
-                <p class="kpi-label">Pendapatan</p>
+                <p class="kpi-label">Pemasukan</p>
                 <p class="kpi-value" id="js-pendapatan-bulan-ini">Rp {{ number_format($pendapatanBulanIni, 0, ',', '.') }}</p>
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-4">
         <div class="kpi-card">
-            <div class="kpi-icon" style="background:#007BFF;"><i class="bi bi-bag-check"></i></div>
+            <div class="kpi-icon" style="background:#D93025;"><i class="bi bi-wallet2"></i></div>
             <div>
-                <p class="kpi-label">Total Pesanan</p>
-                <p class="kpi-value" id="js-total-pesanan-bulan-ini">{{ number_format($totalPesananBulanIni, 0, ',', '.') }}</p>
+                <p class="kpi-label">Pengeluaran</p>
+                <p class="kpi-value" id="js-total-pengeluaran-bulan-ini">Rp {{ number_format($totalPengeluaranBulanIni ?? 0, 0, ',', '.') }}</p>
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-4">
         <div class="kpi-card">
-            <div class="kpi-icon" style="background:#DC3545;"><i class="bi bi-fire"></i></div>
+            <div class="kpi-icon" style="background:#4B9BFF;"><i class="bi bi-graph-up-arrow"></i></div>
             <div>
-                <p class="kpi-label">Barang Terlaris</p>
-                <p class="kpi-value" style="font-size:15px;" id="js-barang-terlaris-bulan-ini">{{ $barangTerlarisBulanIni }}</p>
+                <p class="kpi-label">Laba Bersih</p>
+                <p class="kpi-value" id="js-laba-bersih-bulan-ini">Rp {{ number_format($labaBersihBulanIni ?? 0, 0, ',', '.') }}</p>
             </div>
         </div>
     </div>
@@ -344,51 +352,60 @@
 <div class="kpi-section-label">
     <span class="dot" style="background:#999;"></span> Total Keseluruhan (Sepanjang Waktu)
 </div>
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-4">
+<div style="display: flex; gap: 1rem; margin-bottom: 1rem; width: 100%;">
+    <div style="flex: 1; min-width: 0;">
         <div class="kpi-card kpi-total">
             <div class="kpi-icon" style="background:#6c757d;"><i class="bi bi-cash-stack"></i></div>
             <div>
-                <p class="kpi-label">Total Pendapatan</p>
+                <p class="kpi-label">Total Pemasukan</p>
                 <p class="kpi-value" id="js-total-pendapatan-keseluruhan">Rp {{ number_format($totalPendapatanKeseluruhan, 0, ',', '.') }}</p>
             </div>
         </div>
     </div>
-    <div class="col-6 col-lg-4">
+    <div style="flex: 1; min-width: 0;">
         <div class="kpi-card kpi-total">
-            <div class="kpi-icon" style="background:#6c757d;"><i class="bi bi-bag-check"></i></div>
+            <div class="kpi-icon" style="background:#6c757d;"><i class="bi bi-wallet2"></i></div>
             <div>
-                <p class="kpi-label">Total Pesanan</p>
-                <p class="kpi-value" id="js-total-pesanan-keseluruhan">{{ number_format($totalPesananKeseluruhan, 0, ',', '.') }}</p>
+                <p class="kpi-label">Total Pengeluaran</p>
+                <p class="kpi-value" id="js-total-pengeluaran-keseluruhan">Rp {{ number_format($totalPengeluaranKeseluruhan, 0, ',', '.') }}</p>
             </div>
         </div>
     </div>
-    <div class="col-6 col-lg-4">
+    <div style="flex: 1; min-width: 0;">
         <div class="kpi-card kpi-total">
-            <div class="kpi-icon" style="background:#6c757d;"><i class="bi bi-fire"></i></div>
+            <div class="kpi-icon" style="background:#198754;"><i class="bi bi-graph-up-arrow"></i></div>
             <div>
-                <p class="kpi-label">Barang Terlaris</p>
-                <p class="kpi-value" style="font-size:15px;" id="js-barang-terlaris-keseluruhan">{{ $barangTerlarisKeseluruhan }}</p>
+                <p class="kpi-label">Total Laba Bersih</p>
+                <p class="kpi-value" id="js-total-laba-bersih-all-time">Rp {{ number_format($totalLabaBersihAllTime, 0, ',', '.') }}</p>
             </div>
         </div>
     </div>
 </div>
-<div class="row g-3 mb-4">
-    <div class="col-12 col-lg-6">
+<div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; width: 100%;">
+    <div style="flex: 1; min-width: 0;">
         <div class="kpi-card kpi-total">
             <div class="kpi-icon" style="background:#0d6efd;"><i class="bi bi-wallet2"></i></div>
             <div>
                 <p class="kpi-label">Total Pendapatan COD</p>
-                <p class="kpi-value" id="js-total-pendapatan-keseluruhan-cod">Rp {{ number_format($totalPendapatanCod ?? 0, 0, ',', '.') }}</p>
+                <p class="kpi-value" id="js-total-pendapatan-keseluruhan-cod">Rp {{ number_format($totalCOD ?? 0, 0, ',', '.') }}</p>
             </div>
         </div>
     </div>
-    <div class="col-12 col-lg-6">
+    <div style="flex: 1; min-width: 0;">
+        <div class="kpi-card kpi-total">
+            <div class="kpi-icon" style="background:#198754;"><i class="bi bi-cash-stack"></i></div>
+            <div>
+                <p class="kpi-label">Total Pendapatan Cash (Tunai Langsung)</p>
+                <p class="kpi-value" id="js-total-pendapatan-keseluruhan-cash">Rp {{ number_format($totalCash ?? 0, 0, ',', '.') }}</p>
+            </div>
+        </div>
+    </div>
+    <div style="flex: 1; min-width: 0;">
         <div class="kpi-card kpi-total">
             <div class="kpi-icon" style="background:#fd7e14;"><i class="bi bi-bank"></i></div>
             <div>
                 <p class="kpi-label">Total Pendapatan Transfer Manual</p>
-                <p class="kpi-value" id="js-total-pendapatan-keseluruhan-transfer">Rp {{ number_format($totalPendapatanTransfer ?? 0, 0, ',', '.') }}</p>
+                <p class="kpi-value" id="js-total-pendapatan-keseluruhan-transfer">Rp {{ number_format($totalTransfer ?? 0, 0, ',', '.') }}</p>
             </div>
         </div>
     </div>
@@ -447,6 +464,7 @@
     </div>
 </div>
 
+{{--
 <div class="card" style="border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.07);border:none;margin-top:24px;">
     <div class="card-header-custom">
         <h5><i class="bi bi-receipt" style="margin-right:8px;"></i>Daftar Transaksi</h5>
@@ -489,6 +507,7 @@
         </div>
     </div>
 </div>
+--}}
 
 <script>
 (function() {
@@ -564,7 +583,7 @@
 
         try {
             const bulanAktif = document.getElementById('bulanGabungan').value;
-            const response = await fetch(`{{ route('admin.laporan.data') }}?bulan=${bulanAktif}`, {
+            const response = await fetch(`{{ route($laporanDataRoute) }}?bulan=${bulanAktif}`, {
                 headers: { 'Accept': 'application/json' }
             });
             if (!response.ok) return;
@@ -590,10 +609,16 @@
                 if (elTotalPendapatanKeseluruhan) elTotalPendapatanKeseluruhan.textContent = formatRupiah(data.totalPendapatanKeseluruhan);
 
                 const elTotalPendapatanCod = document.getElementById('js-total-pendapatan-keseluruhan-cod');
-                if (elTotalPendapatanCod) elTotalPendapatanCod.textContent = formatRupiah(data.totalPendapatanCod || 0);
+                if (elTotalPendapatanCod) elTotalPendapatanCod.textContent = formatRupiah(data.totalCOD || 0);
+
+                    const elTotalLabaBersihAllTime = document.getElementById('js-total-laba-bersih-all-time');
+                    if (elTotalLabaBersihAllTime) elTotalLabaBersihAllTime.textContent = formatRupiah(data.totalLabaBersihAllTime || 0);
+
+                const elTotalPendapatanCash = document.getElementById('js-total-pendapatan-keseluruhan-cash');
+                if (elTotalPendapatanCash) elTotalPendapatanCash.textContent = formatRupiah(data.totalCash || 0);
 
                 const elTotalPendapatanTransfer = document.getElementById('js-total-pendapatan-keseluruhan-transfer');
-                if (elTotalPendapatanTransfer) elTotalPendapatanTransfer.textContent = formatRupiah(data.totalPendapatanTransfer || 0);
+                if (elTotalPendapatanTransfer) elTotalPendapatanTransfer.textContent = formatRupiah(data.totalTransfer || 0);
 
                 const elTotalPesananKeseluruhan = document.getElementById('js-total-pesanan-keseluruhan');
                 if (elTotalPesananKeseluruhan) elTotalPesananKeseluruhan.textContent = formatNumber(data.totalPesananKeseluruhan);

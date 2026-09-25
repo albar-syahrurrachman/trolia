@@ -65,6 +65,9 @@
         <a href="/admin/barang/create" class="btn-tambah">
             <i class="bi bi-plus-lg"></i> Tambah Produk
         </a>
+        <a href="{{ route('admin.barang.import') }}" class="btn-tambah" style="background:#198754;">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Import Excel
+        </a>
     </div>
 </div>
 
@@ -87,8 +90,7 @@
                         <th>Kategori</th>
                         <th>Satuan</th>
                         <th>Stok</th>
-                        <th>Harga Pelanggan</th>
-                        <th>Harga Mitra</th>
+                        <th>Harga Member Bronze (Pelanggan Biasa)</th>
                         <th>Status</th>
                         <th style="width:90px;">Aksi</th>
                     </tr>
@@ -120,13 +122,6 @@
                             </td>
                             <td style="font-weight:600;color:#2DB523;">
                                 Rp {{ number_format($barang->harga, 0, ',', '.') }}
-                            </td>
-                            <td style="font-weight:600;color:#0f766e;">
-                                @if($barang->harga_mitra !== null)
-                                    Rp {{ number_format($barang->harga_mitra, 0, ',', '.') }}
-                                @else
-                                    -
-                                @endif
                             </td>
                             <td>
                                 @if($barang->is_aktif)
@@ -205,7 +200,6 @@
                     <td style="color:#888;">${escapeHtml(barang.satuan)}</td>
                     <td style="font-weight:600;color:#2DB523;">${barang.stok} pcs</td>
                     <td style="font-weight:600;color:#2DB523;">${formatRupiah(barang.harga)}</td>
-                    <td style="font-weight:600;color:#0f766e;">${barang.harga_mitra !== null ? formatRupiah(barang.harga_mitra) : '-'}</td>
                     <td>${statusHtml}</td>
                     <td>
                         <div style="display:flex;align-items:center;gap:6px;">

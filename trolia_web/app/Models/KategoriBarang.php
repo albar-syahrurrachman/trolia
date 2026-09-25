@@ -6,7 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class KategoriBarang extends Model
 {
-    protected $fillable = ['nama', 'gambar'];
+    // Mengizinkan semua atribut diisi secara otomatis oleh Mass-Assignment
+    protected $guarded = [];
 
     public function getGambarUrlAttribute(): ?string
     {

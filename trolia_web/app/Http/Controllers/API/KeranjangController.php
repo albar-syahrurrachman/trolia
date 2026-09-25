@@ -28,7 +28,7 @@ class KeranjangController extends Controller
             'subtotal' => $harga * $item->qty,
             'barang' => array_merge($barang->toArray(), [
                 'harga' => $harga,
-                'harga_mitra' => $barang->harga_mitra,
+                'harga_silver' => $barang->harga_silver,
             ]),
         ];
     }

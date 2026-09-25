@@ -18,9 +18,6 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
   @override
   void initState() {
     super.initState();
-    // FIX: konsisten dengan splash & login — pastikan mode edge-to-edge
-    // aktif supaya warna status bar / nav bar sistem bisa dikontrol penuh.
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
   final List<Map<String, dynamic>> _sections = [

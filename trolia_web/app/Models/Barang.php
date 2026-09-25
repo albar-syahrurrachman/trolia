@@ -8,7 +8,7 @@ use App\Models\KategoriBarang;
 class Barang extends Model
 {
     protected $fillable = [
-        'kategori_barang_id', 'nama', 'deskripsi', 'harga', 'harga_mitra', 'harga_karyawan', 'diskon_persen',
+        'kategori_barang_id', 'nama', 'deskripsi', 'harga', 'harga_silver', 'harga_gold', 'diskon_persen',
         'diskon_aktif', 'satuan', 'stok', 'foto', 'is_aktif',
         'merek', 'berat'
     ];
@@ -50,24 +50,47 @@ class Barang extends Model
 
     public function hargaUntukUser($user = null)
     {
-        if ($user && method_exists($user, 'hasRole') && $user->hasRole('mitra')) {
-            return $this->harga_mitra !== null ? $this->harga_mitra : $this->harga;
+        $memberTier = 'bronze';
+
+        if ($user && isset($user->member_tier)) {
+            $memberTier = in_array($user->member_tier, ['bronze', 'silver', 'gold'], true)
+                ? $user->member_tier
+                : 'bronze';
         }
 
-        return $this->harga;
+        return $this->hargaBerdasarkanTier($memberTier);
+    }
+
+    public function hargaBerdasarkanTier(?string $memberTier = 'bronze')
+    {
+        $tier = in_array($memberTier, ['bronze', 'silver', 'gold'], true) ? $memberTier : 'bronze';
+
+        return match ($tier) {
+            'silver' => $this->harga_silver ?? $this->harga,
+            'gold' => $this->harga_gold ?? $this->harga,
+            default => $this->harga,
+        };
     }
 
     public function hargaBerdasarkanRole(string $role, ?string $tipeHarga = null)
     {
+        if ($role === 'karyawan') {
+            return $this->hargaBerdasarkanTier('gold');
+        }
+
         if ($role === 'mitra') {
-            return $this->harga_mitra ?? $this->harga;
+            return $this->hargaBerdasarkanTier('silver');
         }
 
         if ($role === 'pelanggan' && $tipeHarga === 'karyawan') {
-            return $this->harga_karyawan ?? $this->harga;
+            return $this->hargaBerdasarkanTier('gold');
         }
 
-        return $this->harga;
+        if ($role === 'pelanggan' && $tipeHarga === 'silver') {
+            return $this->hargaBerdasarkanTier('silver');
+        }
+
+        return $this->hargaBerdasarkanTier('bronze');
     }
 
     public function hargaDiskonUntukUser($user = null)

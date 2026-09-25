@@ -126,6 +126,8 @@
                                 Role: 
                                 @if($pesanan->role_pembeli_manual === 'mitra')
                                     <span class="role-badge-mitra" style="display:inline-block;vertical-align:middle;">Mitra</span>
+                                @elseif($pesanan->role_pembeli_manual === 'karyawan')
+                                    <span class="role-badge-pelanggan" style="display:inline-block;vertical-align:middle;">Karyawan</span>
                                 @else
                                     <span class="role-badge-pelanggan" style="display:inline-block;vertical-align:middle;">Pelanggan</span>
                                 @endif
@@ -253,11 +255,12 @@
                 <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid #F0F0F0;">
                     <span class="text-muted" style="font-size:13px;">Metode</span>
                     @php
-                        $metodeRaw = strtolower($pesanan->pembayaran->metode ?? '');
+                        $metodeRaw = strtolower((string) ($pesanan->pembayaran->metode ?? $pesanan->metode_pembayaran ?? ''));
                         $metodeLabel = match($metodeRaw) {
-                            'cash' => 'COD',
+                            'cash' => 'Cash (Tunai Langsung)',
+                            'cod' => 'COD',
                             'transfer' => 'Transfer Manual',
-                            default => $pesanan->pembayaran->metode ? ucfirst($pesanan->pembayaran->metode) : '-',
+                            default => strtoupper((string) ($pesanan->pembayaran->metode ?? $pesanan->metode_pembayaran ?? '-')),
                         };
                     @endphp
                     <span class="fw-600">{{ $metodeLabel }}</span>

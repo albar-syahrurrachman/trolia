@@ -78,6 +78,7 @@ class _KurirHomeScreenState extends State<KurirHomeScreen> {
       ),
       child: SafeArea(
         top: false,
+        bottom: true,
         child: SizedBox(
           height: 60,
           child: Row(

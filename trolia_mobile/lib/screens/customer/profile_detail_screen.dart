@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import '../../helpers/responsive_helper.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:io';
 import '../../services/profile_service.dart';
 import '../../services/storage_service.dart';
+import '../../providers/user_provider.dart';
 import '../../helpers/notification_helper.dart';
 import '../../helpers/deep_link_helper.dart';
 
@@ -234,6 +236,11 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       final result = await _profileService.uploadFotoProfil(token, imageFile);
       if (mounted) {
         if (result['statusCode'] == 200) {
+          if (result['data'] != null) {
+            await context.read<UserProvider>().setUser(
+                  Map<String, dynamic>.from(result['data'] as Map),
+                );
+          }
           setState(() {
             if (result['data'] != null) _profileData = result['data'] as Map;
             _isUploadingPhoto = false;
@@ -306,6 +313,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         fotoToko: _fotoTokoFile,
       );
       if (result['statusCode'] == 200) {
+        await context.read<UserProvider>().setUser(
+              Map<String, dynamic>.from(result['data'] as Map),
+            );
         setState(() { _profileData = result['data'] as Map; _isLoading = false; });
         if (mounted) NotificationHelper.showSuccess('Profil berhasil diperbarui');
       } else {
@@ -327,7 +337,17 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       if (token == null) return;
       final result = await _profileService.updateEmail(token, email);
       if (result['statusCode'] == 200) {
-        await _loadProfile();
+        if (result['data'] != null) {
+          await context.read<UserProvider>().setUser(
+                Map<String, dynamic>.from(result['data'] as Map),
+              );
+          setState(() {
+            _profileData = context.read<UserProvider>().user;
+            _isLoading = false;
+          });
+        } else {
+          await _loadProfile();
+        }
         if (mounted) NotificationHelper.showSuccess('Email berhasil diperbarui. Silakan verifikasi email baru kamu.');
       } else {
         setState(() => _isLoading = false);

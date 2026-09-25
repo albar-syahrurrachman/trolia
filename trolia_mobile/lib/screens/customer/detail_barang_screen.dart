@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:video_player/video_player.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
+import '../../utils/member_tier.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../helpers/notification_helper.dart';
 import '../../helpers/cart_helper.dart';
@@ -17,6 +19,7 @@ import '../../services/favorit_service.dart';
 import '../../services/barang_service.dart';
 import '../../services/review_service.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/user_provider.dart';
 import '../all_reviews_screen.dart';
 import '../../utils/constants.dart';
 import 'checkout_screen.dart';
@@ -68,6 +71,7 @@ class _DetailBarangScreenState extends State<DetailBarangScreen> with WidgetsBin
   Timer? _autoScrollTimer;
 
   String _token = '';
+  String _memberTier = 'bronze';
   bool _isLoading = false;
   bool _isFavorit = false;
   bool _isLoadingFavorit = false;
@@ -143,7 +147,11 @@ class _DetailBarangScreenState extends State<DetailBarangScreen> with WidgetsBin
   Future<void> _loadToken() async {
     try {
       final token = await _storageService.getToken();
-      setState(() => _token = token ?? '');
+      final savedUser = context.read<UserProvider>().user;
+      setState(() {
+        _token = token ?? '';
+        _memberTier = normalizeMemberTier(savedUser?['member_tier'] ?? savedUser?['memberTier'] ?? 'bronze');
+      });
       print('DEBUG _loadToken(): token loaded = $_token');
       _checkFavorit();
       _fetchDetailBarang();
@@ -1049,6 +1057,11 @@ class _DetailBarangScreenState extends State<DetailBarangScreen> with WidgetsBin
     final tersedia = stok > 0;
     final jumlahUlasan = _barang.jumlahUlasan;
     final jumlahTerjual = _barang.jumlahTerjual;
+    final memberTier = normalizeMemberTier(_memberTier);
+    final hasDasarPrice = _barang.hargaDasar > 0 && _barang.hargaDasar != _barang.harga;
+    final theme = getMemberTierTheme(memberTier);
+    final badgeLabel = 'Harga khusus Member ${getMemberTierLabel(memberTier)}';
+    final brandGreen = getMemberTierBrandGreen();
 
     return Container(
       width: double.infinity,
@@ -1133,9 +1146,66 @@ class _DetailBarangScreenState extends State<DetailBarangScreen> with WidgetsBin
           const SizedBox(height: 12),
 
           // Harga
-          Text(
-            _formatRupiah(_barang.harga),
-            style: TextStyle(fontSize: ResponsiveHelper.sp(context, 26), fontWeight: FontWeight.w900, color: primaryGreen),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    _formatRupiah(_barang.harga),
+                    style: TextStyle(
+                      fontSize: ResponsiveHelper.sp(context, 26),
+                      fontWeight: FontWeight.w900,
+                      color: brandGreen,
+                    ),
+                  ),
+                  if (hasDasarPrice) ...[
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        _formatRupiah(_barang.hargaDasar),
+                        style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 14),
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade500,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [theme['bgStart'] as Color, theme['bgEnd'] as Color],
+                    transform: const GradientRotation(135 * 3.141592653589793 / 180),
+                  ),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.emoji_events_rounded, size: 14, color: theme['text'] as Color),
+                    const SizedBox(width: 5),
+                    Text(
+                      badgeLabel,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: theme['text'] as Color,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 10),

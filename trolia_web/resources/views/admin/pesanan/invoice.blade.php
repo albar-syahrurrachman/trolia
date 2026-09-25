@@ -269,11 +269,12 @@
                     <span class="meta-label">Metode Bayar</span>
                     <span class="meta-value">
                         @php
-                            $metodeBayar = strtolower($pesanan->pembayaran->metode ?? '');
+                            $metodeBayar = strtolower((string) ($pesanan->pembayaran->metode ?? $pesanan->metode_pembayaran ?? ''));
                             $labelBayar = match ($metodeBayar) {
-                                'cash' => 'COD',
+                                'cash' => 'Cash (Tunai Langsung)',
+                                'cod' => 'COD',
                                 'transfer' => 'Transfer Manual',
-                                default => $pesanan->pembayaran->metode ?? '-',
+                                default => strtoupper((string) ($pesanan->pembayaran->metode ?? $pesanan->metode_pembayaran ?? '-')),
                             };
                         @endphp
                         {{ $labelBayar }}

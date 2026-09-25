@@ -25,58 +25,119 @@ class PembayaranController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'pesanan_id' => ['required', 'exists:pesanans,id'],
-            'metode' => ['required', 'in:cash,transfer'],
-            'jumlah' => ['required', 'numeric'],
-            'bukti_transfer' => ['required_if:metode,transfer', 'nullable', 'image', 'max:2048'],
-        ]);
+        try {
+            $metode = strtolower(trim((string) ($request->input('metode') ?? $request->input('metode_pembayaran') ?? '')));
 
-        $pesanan = Pesanan::findOrFail($validated['pesanan_id']);
+            if ($metode === 'cash') {
+                $request->merge([
+                    'metode' => 'cash',
+                    'metode_pembayaran' => 'cash',
+                ]);
+            } elseif ($metode === 'cod') {
+                $request->merge([
+                    'metode' => 'cod',
+                    'metode_pembayaran' => 'cod',
+                ]);
+            } elseif ($metode === 'transfer') {
+                $request->merge([
+                    'metode' => 'transfer',
+                    'metode_pembayaran' => 'transfer',
+                ]);
+            }
 
-        if ($pesanan->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+            $metode = strtolower(trim((string) ($request->input('metode') ?? $request->input('metode_pembayaran') ?? '')));
 
-        $existing = Pembayaran::where('pesanan_id', $pesanan->id)->first();
-        if ($existing) {
-            return response()->json(['message' => 'Pesanan ini sudah memiliki data pembayaran'], 422);
-        }
+            $rules = [
+                'pesanan_id' => ['required', 'exists:pesanans,id'],
+                'metode' => ['required', 'in:cod,cash,transfer'],
+                'metode_pembayaran' => ['nullable', 'in:cod,cash,transfer'],
+                'jumlah' => ['required', 'numeric'],
+                'bukti_transfer' => ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
+                'bukti_pembayaran' => ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
+            ];
 
-        $buktiPath = null;
-        if ($request->hasFile('bukti_transfer')) {
-            $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer', 'public');
-        }
+            $request->validate($rules);
 
-        $pembayaran = Pembayaran::create([
-            'pesanan_id' => $validated['pesanan_id'],
-            'metode' => $validated['metode'],
-            'status' => $buktiPath ? 'sudah_bayar' : 'belum_bayar',
-            'jumlah' => $validated['jumlah'],
-            'bukti_transfer' => $buktiPath,
-        ]);
+            $validated = $request->all();
+            $metode = strtolower(trim((string) ($validated['metode'] ?? $validated['metode_pembayaran'] ?? $metode)));
+            $validated['metode'] = $metode;
 
-        if ($buktiPath) {
-            $pesanan->update(['status' => 'diproses']);
-            PesananTracking::create([
-                'pesanan_id' => $pesanan->id,
-                'status' => 'diproses',
-                'keterangan' => 'Bukti transfer telah diupload, pesanan sedang diproses',
+            $pesanan = Pesanan::findOrFail($validated['pesanan_id']);
+
+            if ($pesanan->user_id !== $request->user()->id) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+
+            $existing = Pembayaran::where('pesanan_id', $pesanan->id)->first();
+            if ($existing) {
+                return response()->json(['message' => 'Pesanan ini sudah memiliki data pembayaran'], 422);
+            }
+
+            $paymentProofFile = $request->file('bukti_transfer') ?? $request->file('bukti_pembayaran');
+            $buktiPath = null;
+            if ($paymentProofFile) {
+                $buktiPath = $paymentProofFile->store('bukti_transfer', 'public');
+            }
+
+            $pembayaran = Pembayaran::create([
+                'pesanan_id' => $validated['pesanan_id'],
+                'metode' => strtolower($validated['metode']),
+                'status' => $buktiPath ? 'sudah_bayar' : 'belum_bayar',
+                'jumlah' => $validated['jumlah'],
+                'bukti_transfer' => $buktiPath,
             ]);
+
+            if ($buktiPath) {
+                $pesanan->update(['status' => 'diproses']);
+                PesananTracking::create([
+                    'pesanan_id' => $pesanan->id,
+                    'status' => 'diproses',
+                    'keterangan' => 'Bukti pembayaran telah diupload, pesanan sedang diproses',
+                ]);
+            }
+
+            if ($metode === 'cash') {
+                $pesanan->metode = 'cash';
+                $pesanan->metode_pembayaran = 'cash';
+                $pesanan->status = 'selesai';
+                $pesanan->metode_pengiriman = 'pickup';
+                $pesanan->save();
+
+                PesananTracking::create([
+                    'pesanan_id' => $pesanan->id,
+                    'status' => 'selesai',
+                    'keterangan' => 'Pembayaran cash diterima dan pesanan selesai diproses secara pickup',
+                ]);
+            } elseif ($metode === 'cod') {
+                $pesanan->metode = 'cod';
+                $pesanan->metode_pembayaran = 'cod';
+                $pesanan->status = 'diproses';
+                $pesanan->save();
+
+                PesananTracking::create([
+                    'pesanan_id' => $pesanan->id,
+                    'status' => 'diproses',
+                    'keterangan' => 'Pesanan dikonfirmasi pembayaran dan sedang diproses oleh penjual',
+                ]);
+            } elseif ($metode === 'transfer') {
+                $pesanan->metode = 'transfer';
+                $pesanan->metode_pembayaran = 'transfer';
+                $pesanan->status = 'diproses';
+                $pesanan->save();
+
+                PesananTracking::create([
+                    'pesanan_id' => $pesanan->id,
+                    'status' => 'diproses',
+                    'keterangan' => 'Bukti transfer diterima, pesanan sedang diproses',
+                ]);
+            }
+
+            return response()->json($pembayaran->load('pesanan'), 201);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 500);
         }
-
-        if ($validated['metode'] === 'cash') {
-            $pesanan->status = 'diproses';
-            $pesanan->save();
-
-            PesananTracking::create([
-                'pesanan_id' => $pesanan->id,
-                'status' => 'diproses',
-                'keterangan' => 'Pesanan dikonfirmasi COD dan sedang diproses oleh penjual',
-            ]);
-        }
-
-        return response()->json($pembayaran->load('pesanan'), 201);
     }
 
     public function show(string $id)

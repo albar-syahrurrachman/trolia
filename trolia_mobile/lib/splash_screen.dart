@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart'; // FIX: dibutuhkan untuk SystemUiOverlayStyle
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:trolia_mobile/helpers/responsive_helper.dart';
@@ -10,6 +11,7 @@ import 'package:trolia_mobile/screens/customer/customer_home_screen.dart';
 import 'package:trolia_mobile/screens/force_update_screen.dart';
 import 'package:trolia_mobile/screens/kurir/kurir_home_screen.dart';
 import 'package:trolia_mobile/services/storage_service.dart';
+import 'package:trolia_mobile/providers/user_provider.dart';
 import 'package:trolia_mobile/services/update_info_service.dart';
 import 'package:trolia_mobile/utils/force_update_state.dart';
 import 'package:trolia_mobile/utils/version_helper.dart';
@@ -41,12 +43,6 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-
-    // FIX: pastikan mode edge-to-edge aktif, supaya background app bisa
-    // benar-benar full-bleed sampai ke belakang status bar & nav bar sistem
-    // di semua versi Android (termasuk Android 15+ yang mewajibkan
-    // edge-to-edge).
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
     // ── Animasi fade & scale masuk
     _fadeController = AnimationController(
@@ -119,7 +115,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     FcmHelper.sendTokenToBackend();
 
-    final user = await _storageService.getUser();
+    final user = context.read<UserProvider>().user;
     String? role;
     if (user != null) {
       if (user['role'] is String) {

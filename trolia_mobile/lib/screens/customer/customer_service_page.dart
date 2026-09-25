@@ -1,12 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../helpers/responsive_helper.dart';
+import '../../services/storage_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'faq_page.dart';
 import 'email_customer_service_page.dart';
 
-class CustomerServicePage extends StatelessWidget {
+class CustomerServicePage extends StatefulWidget {
   const CustomerServicePage({Key? key}) : super(key: key);
+
+  @override
+  State<CustomerServicePage> createState() => _CustomerServicePageState();
+}
+
+class _CustomerServicePageState extends State<CustomerServicePage> {
+  String _displayName = 'Sahabat';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUsername();
+  }
+
+  Future<void> _loadUsername() async {
+    final username = await StorageService().getUsername();
+    if (username != null && username.isNotEmpty && mounted) {
+      setState(() {
+        _displayName = username.split(' ').first;
+      });
+    }
+  }
 
   static Color primaryGreen = Color(0xFF2A8A26);
   static Color lightGreenBg = Color(0xFFE8F5E9);
@@ -102,7 +125,7 @@ class CustomerServicePage extends StatelessWidget {
                   ),
                   SizedBox(height: ResponsiveHelper.hp(context, 1.7)),
                   Text(
-                    'Hai Sahabat, ada yang bisa kami bantu?',
+                    'Hai $_displayName, ada yang bisa kami bantu?',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: ResponsiveHelper.sp(context, 15),

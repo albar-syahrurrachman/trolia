@@ -16,6 +16,12 @@ use Picqer\Barcode\BarcodeGeneratorPNG;
 
 class PesananController extends Controller
 {
+    private const MANUAL_ROLE_BY_TIER = [
+        'bronze' => 'pelanggan',
+        'silver' => 'mitra',
+        'gold' => 'karyawan',
+    ];
+
     public function index()
     {
         $pesanans = Pesanan::with(['user.roles', 'detailPesanan', 'pembayaran'])
@@ -58,7 +64,9 @@ class PesananController extends Controller
             });
         }
 
-        $users = $users->limit($selectedRole !== null ? 20 : 10)->get(['id', 'name', 'whatsapp', 'email']);
+        $users = $users->limit($selectedRole !== null ? 20 : 10)->get([
+            'id', 'name', 'whatsapp', 'email', 'member_tier',
+        ]);
 
         $result = $users->map(function ($user) {
             $role = $user->roles->first(fn ($role) => in_array($role->name, ['pelanggan', 'mitra'], true))?->name ?? 'pelanggan';
@@ -69,6 +77,7 @@ class PesananController extends Controller
                 'whatsapp' => $user->whatsapp,
                 'email' => $user->email,
                 'role' => $role,
+                'member_tier' => $user->member_tier ?? 'bronze',
             ];
         })->values()->all();
 
@@ -81,8 +90,7 @@ class PesananController extends Controller
             'mode' => ['required', 'in:akun_terdaftar,manual'],
             'user_id' => ['required_if:mode,akun_terdaftar', 'nullable', 'exists:users,id'],
             'nama_pembeli_manual' => ['required_if:mode,manual', 'nullable', 'string', 'max:255'],
-            'role_pembeli_manual' => ['required', 'in:pelanggan,mitra'],
-            'tipe_harga' => ['nullable', 'in:karyawan,pelanggan_biasa'],
+            'member_tier_manual' => ['required', 'in:bronze,silver,gold'],
             'whatsapp_pembeli_manual' => ['nullable', 'string', 'max:20'],
             'email_pembeli_manual' => ['nullable', 'email', 'max:255'],
             'metode_pembayaran' => ['required', 'in:cash,transfer'],
@@ -108,7 +116,7 @@ class PesananController extends Controller
 
         $mode = $validated['mode'];
         $userId = null;
-        $roleUntukHarga = $validated['role_pembeli_manual'];
+        $memberTierUntukHarga = $validated['member_tier_manual'];
         $namaPembeli = $validated['nama_pembeli_manual'] ?? null;
         $whatsapp = $validated['whatsapp_pembeli_manual'] ?? null;
         $email = $validated['email_pembeli_manual'] ?? null;
@@ -119,14 +127,18 @@ class PesananController extends Controller
             $namaPembeli = $user->name;
             $whatsapp = $user->whatsapp;
             $email = $user->email;
-            $roleUntukHarga = $user->hasRole('mitra') ? 'mitra' : 'pelanggan';
+            $memberTierUntukHarga = in_array($user->member_tier ?? 'bronze', ['bronze', 'silver', 'gold'], true)
+                ? $user->member_tier
+                : 'bronze';
         } elseif ($mode === 'manual') {
             $userId = null;
             $namaPembeli = $validated['nama_pembeli_manual'];
             $whatsapp = $validated['whatsapp_pembeli_manual'] ?? null;
             $email = $validated['email_pembeli_manual'] ?? null;
-            $roleUntukHarga = $validated['role_pembeli_manual'];
+            $memberTierUntukHarga = $validated['member_tier_manual'];
         }
+
+        $rolePembeliManual = self::MANUAL_ROLE_BY_TIER[$memberTierUntukHarga];
 
         DB::beginTransaction();
         try {
@@ -149,7 +161,7 @@ class PesananController extends Controller
 
                 $hargaSatuan = !empty($item['harga_satuan'])
                     ? (float) $item['harga_satuan']
-                    : $barang->hargaBerdasarkanRole($roleUntukHarga, $validated['tipe_harga'] ?? null);
+                    : $barang->hargaBerdasarkanTier($memberTierUntukHarga);
                 $subtotal = $hargaSatuan * $item['jumlah'];
                 $totalHarga += $subtotal;
 
@@ -167,8 +179,8 @@ class PesananController extends Controller
             $pesanan = (new \App\Models\Pesanan())->forceFill([
                 'user_id' => $userId,
                 'nama_pembeli_manual' => $namaPembeli,
-                'role_pembeli_manual' => $roleUntukHarga,
-                'tipe_harga' => $validated['tipe_harga'] ?? null,
+                'role_pembeli_manual' => $rolePembeliManual,
+                'tipe_harga' => $memberTierUntukHarga,
                 'whatsapp_pembeli_manual' => $whatsapp,
                 'email_pembeli_manual' => $email,
                 'dibuat_oleh_admin_id' => auth()->id(),

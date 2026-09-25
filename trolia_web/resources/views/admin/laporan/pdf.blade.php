@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Laporan Bisnis Trolia</title>
+    <title>Laporan {{ ($kategoriLaporan ?? null) === 'Kantin' ? 'Kantin' : 'Bisnis' }} Trolia</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -132,7 +132,7 @@
     {{-- ===== COVER HEADER ===== --}}
     <div class="cover">
         <p class="brand">TROLIA</p>
-        <p class="subbrand">LAPORAN BISNIS</p>
+            <p class="subbrand">LAPORAN {{ strtoupper($kategoriLaporan ?? 'BISNIS') }}</p>
         <table class="meta">
             <tr>
                 <td>Periode Laporan: {{ \Carbon\Carbon::parse($bulanIni . '-01')->translatedFormat('F Y') }}</td>
@@ -248,6 +248,7 @@
         <table class="transaksi">
             <thead>
                 <tr>
+                    <th style="width:35px;">No</th>
                     <th style="width:110px;">No. Transaksi</th>
                     <th style="width:120px;">Tanggal</th>
                     <th style="width:120px;">Nama</th>
@@ -259,6 +260,7 @@
             <tbody>
                 @forelse($daftarTransaksi as $index => $item)
                     <tr class="{{ $index % 2 === 1 ? 'zebra' : '' }}">
+                        <td>{{ $index + 1 }}</td>
                         <td>{{ $item['nomor_transaksi'] }}</td>
                         <td>{{ $item['tanggal'] }}</td>
                         <td>{{ $item['nama'] }}</td>
@@ -267,7 +269,7 @@
                         <td>Rp {{ number_format($item['total'], 0, ',', '.') }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="kosong">Tidak ada transaksi pada periode ini.</td></tr>
+                    <tr><td colspan="7" class="kosong">Tidak ada transaksi pada periode ini.</td></tr>
                 @endforelse
             </tbody>
         </table>

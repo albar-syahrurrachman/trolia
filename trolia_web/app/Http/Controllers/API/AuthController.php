@@ -4,9 +4,11 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\HubAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -35,28 +37,59 @@ class AuthController extends Controller
             'role'     => ['required', 'string', 'in:pelanggan,mitra'],
         ]);
 
-        $user = User::create([
-            'name'     => $validated['nama'],
-            'whatsapp' => $validated['whatsapp'],
-            'email'    => $validated['email'],
-            'password' => Hash::make($validated['password']),
+        $hubAuthService = app(HubAuthService::class);
+        $hubResult = $hubAuthService->register([
+            'name' => $validated['nama'],
+            'email' => $validated['email'],
+            'phone' => $validated['whatsapp'],
+            'password' => $validated['password'],
+            'password_confirmation' => $validated['password'],
         ]);
 
-        $user->assignRole(
-            \Spatie\Permission\Models\Role::where('name', $validated['role'])
-                ->where('guard_name', 'api')
-                ->firstOrFail()
-        );
+        if ($hubResult['success'] ?? false) {
+            $memberTier = match ($validated['role']) {
+                'mitra' => 'silver',
+                'pelanggan' => 'bronze',
+                default => 'bronze',
+            };
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+            $user = User::create([
+                'name' => $validated['nama'],
+                'whatsapp' => $validated['whatsapp'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'member_tier' => $memberTier,
+                'uuid' => $hubResult['uuid'] ?? null,
+            ]);
+
+            $user->assignRole(
+                \Spatie\Permission\Models\Role::where('name', $validated['role'])
+                    ->where('guard_name', 'api')
+                    ->firstOrFail()
+            );
+
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return response()->json([
+                'message'      => 'Register successful',
+                'access_token' => $token,
+                'token_type'   => 'Bearer',
+                'user'         => array_merge($user->toArray(), [
+                    'member_tier' => $user->member_tier ?? 'bronze',
+                ]),
+                'roles'        => $user->getRoleNames(),
+            ]);
+        }
+
+        if (($hubResult['already_registered'] ?? false) === true) {
+            return response()->json([
+                'message' => $hubResult['message'] ?? 'Email atau nomor WhatsApp sudah terdaftar di layanan autentikasi terpusat',
+            ], 409);
+        }
 
         return response()->json([
-            'message'      => 'Register successful',
-            'access_token' => $token,
-            'token_type'   => 'Bearer',
-            'user'         => $user,
-            'roles'        => $user->getRoleNames(),
-        ]);
+            'message' => 'Layanan autentikasi terpusat sedang tidak tersedia, silakan coba lagi nanti',
+        ], 503);
     }
 
     public function login(Request $request)
@@ -74,10 +107,49 @@ class AuthController extends Controller
             ], 404);
         }
 
-        if (!Hash::check($validated['password'], $user->password)) {
-            return response()->json([
-                'message' => 'Kata sandi salah',
-            ], 401);
+        $hubAuthService = app(HubAuthService::class);
+
+        if (empty($user->uuid)) {
+            if (!Hash::check($validated['password'], $user->password)) {
+                return response()->json([
+                    'message' => 'Kata sandi salah',
+                ], 401);
+            }
+
+            $hubResult = $hubAuthService->registerExisting([
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->whatsapp,
+                'password' => $user->password,
+            ]);
+
+            if (($hubResult['success'] ?? false) === true) {
+                $user->uuid = $hubResult['uuid'] ?? null;
+                $user->save();
+            } else {
+                Log::error('AuthController@login registerExisting failed for local user', [
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'result' => $hubResult,
+                ]);
+            }
+        } else {
+            $hubResult = $hubAuthService->login($validated['email'], $validated['password']);
+
+            if (($hubResult['success'] ?? false) !== true) {
+                if (($hubResult['reason'] ?? null) === 'invalid_credentials') {
+                    return response()->json([
+                        'message' => 'Kata sandi salah',
+                    ], 401);
+                }
+
+                return response()->json([
+                    'message' => 'Layanan autentikasi terpusat sedang tidak tersedia, silakan coba lagi nanti',
+                ], 503);
+            }
+
+            $user->password = Hash::make($validated['password']);
+            $user->save();
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -86,7 +158,9 @@ class AuthController extends Controller
             'message'      => 'Login successful',
             'access_token' => $token,
             'token_type'   => 'Bearer',
-            'user'         => $user,
+            'user'         => array_merge($user->toArray(), [
+                'member_tier' => $user->member_tier ?? 'bronze',
+            ]),
             'roles'        => $user->getRoleNames(),
         ]);
     }

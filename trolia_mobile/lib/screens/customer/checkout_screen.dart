@@ -370,7 +370,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 80,
+        imageQuality: 50,
       );
       if (picked != null) {
         setState(() {
@@ -380,6 +380,81 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } catch (e) {
       NotificationHelper.showError('Gagal memilih gambar: $e');
     }
+  }
+
+  Future<void> _pickPaymentProofImage(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        imageQuality: 50,
+      );
+      if (picked != null) {
+        setState(() {
+          _selectedImage = File(picked.path);
+        });
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
+      }
+    } catch (e) {
+      NotificationHelper.showError('Gagal mengambil gambar: $e');
+    }
+  }
+
+  void _showPaymentProofPickerSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: EdgeInsets.all(ResponsiveHelper.wp(context, 4.3)),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+              Text(
+                'Pilih Sumber Foto',
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 15),
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E1E1E),
+                ),
+              ),
+              SizedBox(height: ResponsiveHelper.hp(context, 1.8)),
+              ListTile(
+                leading: Icon(Icons.camera_alt_rounded, color: primaryGreen),
+                title: Text('Ambil dari Kamera'),
+                onTap: () => _pickPaymentProofImage(ImageSource.camera),
+              ),
+              ListTile(
+                leading: Icon(Icons.photo_library_rounded, color: primaryGreen),
+                title: Text('Pilih dari Galeri'),
+                onTap: () => _pickPaymentProofImage(ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _clearPaymentProof() {
+    setState(() {
+      _selectedImage = null;
+    });
   }
 
   void _copyToClipboard(String text) {
@@ -514,70 +589,91 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     required String value,
   }) {
     final isActive = _metodePengiriman == value;
+    final isDeliveryLocked = _metodePembayaran == 'cash' && value == 'delivery';
+
     return Expanded(
       child: GestureDetector(
-        onTap: () async {
-          setState(() {
-            _metodePengiriman = value;
-            if (value == 'pickup' && _metodePembayaran == 'cash') {
-              _metodePembayaran = '';
-            }
-            if (value == 'pickup') {
-              _ongkir = 0.0;
-              _ongkirError = null;
-              _isLoadingOngkir = false;
-            }
-          });
+        onTap: isDeliveryLocked
+            ? null
+            : () async {
+                setState(() {
+                  _metodePengiriman = value;
 
-          if (value == 'delivery' && _selectedAlamat != null) {
-            await _hitungOngkirUntukAlamat(_selectedAlamat);
-          }
+                  if (value == 'delivery' && _metodePembayaran == 'cash') {
+                    _metodePembayaran = '';
+                  }
 
-          if (_kodeVoucherTerpasang != null) {
-            await _terapkanVoucher(
-              kodeOverride: _kodeVoucherTerpasang,
-              isAutoRevalidate: true,
-            );
-          }
-        },
+                  if (value == 'pickup' && _metodePembayaran == 'cash') {
+                    _metodePembayaran = '';
+                  }
+
+                  if (value == 'pickup') {
+                    _ongkir = 0.0;
+                    _ongkirError = null;
+                    _isLoadingOngkir = false;
+                  }
+                });
+
+                if (value == 'delivery' && _selectedAlamat != null) {
+                  await _hitungOngkirUntukAlamat(_selectedAlamat);
+                }
+
+                if (_kodeVoucherTerpasang != null) {
+                  await _terapkanVoucher(
+                    kodeOverride: _kodeVoucherTerpasang,
+                    isAutoRevalidate: true,
+                  );
+                }
+              },
         child: AnimatedContainer(
           duration: Duration(milliseconds: 150),
-          padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 2.7), vertical: ResponsiveHelper.hp(context, 1.5)),
+          padding: EdgeInsets.symmetric(
+            horizontal: ResponsiveHelper.wp(context, 2.7),
+            vertical: ResponsiveHelper.hp(context, 1.5),
+          ),
           decoration: BoxDecoration(
-            color: isActive
-                ? primaryGreen.withOpacity(0.07)
-                : Colors.grey.shade50,
+            color: isDeliveryLocked
+                ? Colors.grey.shade100
+                : (isActive ? primaryGreen.withOpacity(0.07) : Colors.grey.shade50),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: isActive ? primaryGreen : Colors.grey.shade200,
+              color: isDeliveryLocked
+                  ? Colors.grey.shade300
+                  : (isActive ? primaryGreen : Colors.grey.shade200),
               width: isActive ? 1.5 : 1,
             ),
           ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: ResponsiveHelper.sp(context, 20),
-                color: isActive ? primaryGreen : Colors.grey.shade400,
-              ),
-              SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: ResponsiveHelper.sp(context, 12),
-                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                    color: isActive ? primaryGreen : Colors.grey.shade600,
+          child: IgnorePointer(
+            ignoring: isDeliveryLocked,
+            child: Opacity(
+              opacity: isDeliveryLocked ? 0.5 : 1,
+              child: Row(
+                children: [
+                  Icon(
+                    icon,
+                    size: ResponsiveHelper.sp(context, 20),
+                    color: isActive ? primaryGreen : Colors.grey.shade400,
                   ),
-                ),
+                  SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 12),
+                        fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                        color: isActive ? primaryGreen : Colors.grey.shade600,
+                      ),
+                    ),
+                  ),
+                  if (isActive)
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: ResponsiveHelper.sp(context, 16),
+                      color: primaryGreen,
+                    ),
+                ],
               ),
-              if (isActive)
-                Icon(
-                  Icons.check_circle_rounded,
-                  size: ResponsiveHelper.sp(context, 16),
-                  color: primaryGreen,
-                ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1146,7 +1242,38 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   // ── Metode Pembayaran Section (accordion, digabung dari BayarSekarangScreen) ──
+  List<Map<String, dynamic>> get _paymentOptions {
+    final options = [
+      {
+        'value': 'transfer',
+        'icon': Icons.account_balance_rounded,
+        'label': 'Transfer Manual',
+        'subtitle': 'Upload bukti transfer setelah transaksi manual',
+      },
+      {
+        'value': 'cod',
+        'icon': Icons.payments_outlined,
+        'label': 'COD (Bayar di Tempat)',
+        'subtitle': 'Bayar tunai saat pesanan tiba',
+      },
+      {
+        'value': 'cash',
+        'icon': Icons.point_of_sale_rounded,
+        'label': 'Cash (Tunai Langsung)',
+        'subtitle': 'Bayar di kasir/outlet & wajib lampirkan Bukti pembayaran',
+      },
+    ];
+
+    if (_metodePengiriman == 'delivery') {
+      return options.where((option) => option['value'] != 'cash').toList();
+    }
+
+    return options;
+  }
+
   Widget _buildMetodePembayaranSection() {
+    final paymentOptions = _paymentOptions;
+
     return Container(
       padding: EdgeInsets.all(ResponsiveHelper.wp(context, 3.7)),
       decoration: BoxDecoration(
@@ -1183,21 +1310,35 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ],
           ),
           SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-          _metodeBayarCard(
-            value: 'transfer',
-            icon: Icons.account_balance_rounded,
-            label: 'Transfer Manual',
-            subtitle: 'Upload bukti transfer setelah transaksi manual',
-          ),
-          if (_metodePengiriman == 'delivery') ...[
-            SizedBox(height: ResponsiveHelper.hp(context, 1.0)),
-            _metodeBayarCard(
-              value: 'cash',
-              icon: Icons.money_rounded,
-              label: 'COD (Bayar di Tempat)',
-              subtitle: 'Bayar tunai saat pesanan tiba',
-            ),
-          ],
+          ...List.generate(paymentOptions.length, (index) {
+            final option = paymentOptions[index];
+            final value = option['value'] as String;
+            final card = _metodeBayarCard(
+              value: value,
+              icon: option['icon'] as IconData,
+              label: option['label'] as String,
+              subtitle: option['subtitle'] as String,
+              onTap: value == 'cash'
+                  ? () {
+                      setState(() {
+                        _metodePembayaran = 'cash';
+                        _metodePengiriman = 'pickup';
+                        _ongkir = 0.0;
+                        _ongkirError = null;
+                        _isLoadingOngkir = false;
+                      });
+                    }
+                  : null,
+            );
+
+            if (index < paymentOptions.length - 1) {
+              return Column(
+                children: [card, SizedBox(height: ResponsiveHelper.hp(context, 1.0))],
+              );
+            }
+
+            return card;
+          }),
           AnimatedSize(
             duration: Duration(milliseconds: 200),
             child: _metodePembayaran.isEmpty
@@ -1217,10 +1358,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     required IconData icon,
     required String label,
     required String subtitle,
+    VoidCallback? onTap,
   }) {
     final isSelected = _metodePembayaran == value;
     return GestureDetector(
-      onTap: () => setState(() => _metodePembayaran = value),
+      onTap: onTap ?? () => setState(() => _metodePembayaran = value),
       child: AnimatedContainer(
         duration: Duration(milliseconds: 150),
         margin: EdgeInsets.only(bottom: ResponsiveHelper.hp(context, 0.0)),
@@ -1301,7 +1443,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Widget _buildDetailPembayaran() {
     if (_metodePembayaran == 'transfer') return _buildTransferManualDetail();
-    if (_metodePembayaran == 'cash') return _buildCodInfo();
+    if (_metodePembayaran == 'cod') return _buildCodInfo();
+    if (_metodePembayaran == 'cash') return _buildCashInfo();
     return SizedBox.shrink();
   }
 
@@ -1433,13 +1576,38 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 border: Border.all(color: Colors.grey.shade300),
               ),
               child: _selectedImage != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.file(
-                        _selectedImage!,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                      ),
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(
+                            _selectedImage!,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Material(
+                            color: Colors.black54,
+                            shape: CircleBorder(),
+                            child: InkWell(
+                              onTap: _clearPaymentProof,
+                              customBorder: CircleBorder(),
+                              child: Padding(
+                                padding: EdgeInsets.all(6),
+                                child: Icon(
+                                  Icons.delete_outline,
+                                  size: 18,
+                                  color: Colors.red,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     )
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1619,6 +1787,105 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           _buildInfoRow(
             Icons.check_circle_rounded,
             'Pastikan kamu berada di alamat pengiriman saat pesanan datang',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCashInfo() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(ResponsiveHelper.wp(context, 3.7)),
+      decoration: BoxDecoration(
+        color: kBgGrey,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildInfoRow(
+            Icons.check_circle_rounded,
+            'Pembayaran dilakukan langsung di kasir/outlet saat barang diterima',
+          ),
+          _buildInfoRow(
+            Icons.check_circle_rounded,
+            'Harap lampirkan bukti pembayaran agar pesanan bisa diproses lebih cepat',
+          ),
+          SizedBox(height: ResponsiveHelper.hp(context, 0.8)),
+          Text(
+            'Upload Bukti Bayar',
+            style: TextStyle(
+              fontSize: ResponsiveHelper.sp(context, 12.5),
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1E1E1E),
+            ),
+          ),
+          SizedBox(height: ResponsiveHelper.hp(context, 1.0)),
+          GestureDetector(
+            onTap: _showPaymentProofPickerSheet,
+            child: Container(
+              width: double.infinity,
+              height: ResponsiveHelper.hp(context, 18.5).clamp(120.0, 200.0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: _selectedImage != null
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(
+                            _selectedImage!,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Material(
+                            color: Colors.black54,
+                            shape: CircleBorder(),
+                            child: InkWell(
+                              onTap: _clearPaymentProof,
+                              customBorder: CircleBorder(),
+                              child: Padding(
+                                padding: EdgeInsets.all(6),
+                                child: Icon(
+                                  Icons.delete_outline,
+                                  size: 18,
+                                  color: Colors.red,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.cloud_upload_rounded,
+                          size: ResponsiveHelper.sp(context, 34),
+                          color: Colors.grey.shade500,
+                        ),
+                        SizedBox(height: ResponsiveHelper.hp(context, 1.0)),
+                        Text(
+                          'Ketuk untuk upload bukti pembayaran',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: ResponsiveHelper.sp(context, 11.5),
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
           ),
         ],
       ),
@@ -1844,12 +2111,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   // ── Bottom Bar ────────────────────────────────────────────────────────────
   String get _tombolLabel {
     if (_metodePembayaran == 'transfer') return 'Buat Pesanan';
+    if (_metodePembayaran == 'cod') return 'Buat Pesanan';
     if (_metodePembayaran == 'cash') return 'Buat Pesanan';
     return 'Pilih Metode Pembayaran';
   }
 
   Widget _buildBottomBar() {
-    final bool canSubmit = _metodePembayaran.isNotEmpty;
+    final bool requirePaymentProof =
+        (_metodePembayaran == 'cash' || _metodePembayaran == 'transfer') &&
+        _selectedImage == null;
+    final bool canSubmit = _metodePembayaran.isNotEmpty && !requirePaymentProof;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -2174,9 +2445,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
-    if (_metodePembayaran == 'transfer' && _selectedImage == null) {
+    if ((_metodePembayaran == 'transfer' || _metodePembayaran == 'cash') &&
+        _selectedImage == null) {
       NotificationHelper.showWarning(
-        'Silakan pilih gambar bukti transfer terlebih dahulu',
+        'Harap unggah bukti pembayaran/nota terlebih dahulu',
       );
       return;
     }
@@ -2207,6 +2479,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         latitude: _selectedAlamat?.latitude,
         longitude: _selectedAlamat?.longitude,
         kodeVoucher: _kodeVoucherTerpasang,
+        metodePembayaran: _metodePembayaran,
       );
 
       if (!result.containsKey('id')) {
@@ -2229,12 +2502,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           pesanan.totalHarga,
           _selectedImage!,
         );
-      } else {
+      } else if (_metodePembayaran == 'cash') {
+        await PesananService.submitPembayaranCash(
+          token,
+          pesanan.id,
+          pesanan.totalHarga,
+          _selectedImage!,
+        );
+      } else if (_metodePembayaran == 'cod') {
         await PesananService.submitPembayaranCod(
           token,
           pesanan.id,
           pesanan.totalHarga,
         );
+      } else {
+        NotificationHelper.showWarning('Pilih metode pembayaran terlebih dahulu');
+        return;
       }
 
       // 3) Hapus item yang sudah di-checkout dari keranjang

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart'; // FIX: dibutuhkan untuk SystemUiOverlayStyle
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:math' as math;
@@ -7,6 +8,7 @@ import '../../helpers/notification_helper.dart';
 import '../../helpers/fcm_helper.dart';
 import '../../services/auth_service.dart';
 import '../../services/storage_service.dart';
+import '../../providers/user_provider.dart';
 import '../customer/customer_home_screen.dart';
 import '../kurir/kurir_home_screen.dart';
 import 'register_screen.dart';
@@ -43,10 +45,6 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void initState() {
     super.initState();
-
-    // FIX: pastikan mode edge-to-edge aktif, konsisten dengan splash screen,
-    // supaya kita bisa kontrol penuh warna status bar & nav bar sistem.
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
     _animController = AnimationController(
       vsync: this,
@@ -114,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen>
               .map((r) => {'name': r.toString()})
               .toList();
         }
-        await _storageService.saveUser(user);
+        await context.read<UserProvider>().setUser(user);
       }
       String? role;
       if (response['roles'] is List && (response['roles'] as List).isNotEmpty) {

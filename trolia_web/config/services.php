@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'hub_auth' => [
+        'base_url' => env('HUB_AUTH_BASE_URL', 'https://hubauth.cgn.my.id'),
+    ],
+
 ];

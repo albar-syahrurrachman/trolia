@@ -212,6 +212,7 @@
                                 <label class="btn btn-outline-success" for="mode_akun_terdaftar">Akun Terdaftar</label>
                             </div>
                             <input type="hidden" name="user_id" id="selected_user_id" value="">
+                            <input type="hidden" id="selected_user_tier" value="bronze">
                         </div>
                     </div>
 
@@ -246,17 +247,11 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label for="role_pembeli_manual" class="form-label">Role Pembeli</label>
-                            <select id="role_pembeli_manual" name="role_pembeli_manual" class="form-select" required>
-                                <option value="pelanggan">Pelanggan</option>
-                                <option value="mitra">Mitra</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4" id="tipe_harga_wrapper" style="display:none;">
-                            <label for="tipe_harga_manual" class="form-label">Tipe Harga</label>
-                            <select id="tipe_harga_manual" name="tipe_harga" class="form-select">
-                                <option value="pelanggan_biasa">Pelanggan Biasa</option>
-                                <option value="karyawan">Karyawan</option>
+                            <label for="member_tier_manual" class="form-label">Tier Member</label>
+                            <select id="member_tier_manual" name="member_tier_manual" class="form-select" required>
+                                <option value="bronze">Bronze (Pelanggan Biasa)</option>
+                                <option value="silver">Silver (Mitra)</option>
+                                <option value="gold">Gold (Karyawan)</option>
                             </select>
                         </div>
                         <div class="col-md-4">
@@ -502,9 +497,18 @@
         return Number(digits) || 0;
     }
 
-    function getActiveRole() {
-        const select = document.getElementById('role_pembeli_manual');
-        return select ? select.value : 'pelanggan';
+    function getActiveTier() {
+        const mode = document.querySelector('input[name="mode"]:checked')?.value || 'manual';
+        const tierSelect = document.getElementById('member_tier_manual');
+
+        if (mode === 'akun_terdaftar') {
+            const selectedUserTier = (document.getElementById('selected_user_tier')?.value || 'bronze').toLowerCase();
+            return ['bronze', 'silver', 'gold'].includes(selectedUserTier) ? selectedUserTier : 'bronze';
+        }
+
+        return tierSelect && ['bronze', 'silver', 'gold'].includes(tierSelect.value)
+            ? tierSelect.value
+            : 'bronze';
     }
 
     function getSelectedProductPrice(productOrOption) {
@@ -512,39 +516,22 @@
             return 0;
         }
 
-        const role = getActiveRole();
-        const tipeHarga = document.getElementById('tipe_harga_manual')?.value || 'pelanggan_biasa';
+        const tier = getActiveTier();
+        const basePrice = Number(productOrOption.harga ?? productOrOption.dataset?.harga ?? 0);
 
-        if (role === 'mitra') {
-            return Number(productOrOption.harga_mitra ?? productOrOption.dataset?.hargaMitra ?? productOrOption.harga ?? productOrOption.dataset?.harga ?? 0);
+        if (tier === 'silver') {
+            return Number(productOrOption.harga_silver ?? productOrOption.dataset?.hargaSilver ?? basePrice);
         }
 
-        if (role === 'pelanggan' && tipeHarga === 'karyawan') {
-            return Number(productOrOption.harga_karyawan ?? productOrOption.dataset?.hargaKaryawan ?? productOrOption.harga ?? productOrOption.dataset?.harga ?? 0);
+        if (tier === 'gold') {
+            return Number(productOrOption.harga_gold ?? productOrOption.dataset?.hargaGold ?? basePrice);
         }
 
-        return Number(productOrOption.harga ?? productOrOption.dataset?.harga ?? 0);
-    }
-
-    function toggleTipeHargaVisibility() {
-        const select = document.getElementById('role_pembeli_manual');
-        const wrapper = document.getElementById('tipe_harga_wrapper');
-        if (!wrapper || !select) return;
-
-        const show = select.value === 'pelanggan';
-        wrapper.style.display = show ? 'block' : 'none';
-
-        if (!show) {
-            const tipe = document.getElementById('tipe_harga_manual');
-            if (tipe) {
-                tipe.value = 'pelanggan_biasa';
-            }
-        }
-
-        syncManualOrderRowPrices();
+        return basePrice;
     }
 
     function syncManualOrderRowPrices() {
+        refreshProductDropdownLabels();
         if (!manualOrderState.rows.length) return;
 
         manualOrderState.rows.forEach((row, index) => {
@@ -576,28 +563,38 @@
     }
 
     function getRegisteredUserRole() {
-        const roleSelect = document.getElementById('role_pembeli_manual');
-        return roleSelect && ['pelanggan', 'mitra'].includes(roleSelect.value) ? roleSelect.value : 'pelanggan';
+        return '';
     }
 
     function updateRegisteredUserPlaceholder() {
         const input = document.getElementById('cari_akun_input');
         if (!input) return;
-        const role = getRegisteredUserRole();
-        input.placeholder = role === 'mitra'
-            ? 'Klik untuk pilih akun Mitra'
-            : 'Klik untuk pilih akun Pelanggan';
+        input.placeholder = 'Cari akun Pelanggan atau Mitra';
     }
 
-    function clearSelectedRegisteredUser() {
+    function clearSelectedRegisteredUser(resetPrices = false) {
         const selectedUserId = document.getElementById('selected_user_id');
+        const selectedUserTier = document.getElementById('selected_user_tier');
         const namaInput = document.getElementById('nama_pembeli_manual');
         const whatsappInput = document.getElementById('whatsapp_pembeli_manual');
         const emailInput = document.getElementById('email_pembeli_manual');
+        const tierSelect = document.getElementById('member_tier_manual');
         if (selectedUserId) selectedUserId.value = '';
+        if (selectedUserTier) selectedUserTier.value = 'bronze';
         if (namaInput) namaInput.value = '';
         if (whatsappInput) whatsappInput.value = '';
         if (emailInput) emailInput.value = '';
+        if (tierSelect) {
+            tierSelect.disabled = true;
+            tierSelect.value = 'bronze';
+        }
+
+        if (resetPrices) {
+            manualOrderState.rows.forEach((row) => {
+                row.is_manual_price = false;
+            });
+            syncManualOrderRowPrices();
+        }
     }
 
     function toggleModePembeli() {
@@ -607,8 +604,8 @@
         const namaInput = document.getElementById('nama_pembeli_manual');
         const whatsappInput = document.getElementById('whatsapp_pembeli_manual');
         const emailInput = document.getElementById('email_pembeli_manual');
-        const roleSelect = document.getElementById('role_pembeli_manual');
-        const selectedUserId = document.getElementById('selected_user_id');
+        const selectedUserTier = document.getElementById('selected_user_tier');
+        const tierSelect = document.getElementById('member_tier_manual');
 
         if (mode === 'akun_terdaftar') {
             if (manualBuyerNameWrap) manualBuyerNameWrap.style.display = 'none';
@@ -617,10 +614,10 @@
             if (whatsappInput) whatsappInput.readOnly = true;
             if (emailInput) emailInput.readOnly = true;
 
-            if (roleSelect) {
-                roleSelect.disabled = false;
-                if (!selectedUserId || !selectedUserId.value) {
-                    roleSelect.value = getRegisteredUserRole();
+            if (tierSelect) {
+                tierSelect.disabled = true;
+                if (selectedUserTier && selectedUserTier.value) {
+                    tierSelect.value = selectedUserTier.value;
                 }
             }
             updateRegisteredUserPlaceholder();
@@ -631,23 +628,23 @@
             if (namaInput) namaInput.required = true;
             if (whatsappInput) whatsappInput.readOnly = false;
             if (emailInput) emailInput.readOnly = false;
-            if (roleSelect) {
-                roleSelect.disabled = false;
+            if (tierSelect) {
+                tierSelect.disabled = false;
             }
         }
 
-        toggleTipeHargaVisibility();
+        syncManualOrderRowPrices();
     }
 
     function resetManualOrderForm() {
         manualOrderState.rows = [];
         document.getElementById('selected_user_id').value = '';
+        document.getElementById('selected_user_tier').value = 'bronze';
         document.getElementById('nama_pembeli_manual').value = '';
-        document.getElementById('role_pembeli_manual').value = 'pelanggan';
         document.getElementById('whatsapp_pembeli_manual').value = '';
         document.getElementById('email_pembeli_manual').value = '';
         document.getElementById('metode_pembayaran').value = 'cash';
-        document.getElementById('tipe_harga_manual').value = 'pelanggan_biasa';
+        document.getElementById('member_tier_manual').value = 'bronze';
         document.getElementById('cari_akun_input').value = '';
         document.getElementById('searchUserResults').innerHTML = '';
         document.getElementById('searchUserResults').style.display = 'none';
@@ -735,7 +732,7 @@
                     <select class="form-select form-select-sm" data-row-index="${index}" name="barang_id" style="border-radius:10px;" required>
                         <option value="">Pilih produk</option>
                         ${manualOrderState.products.map((product) => `
-                            <option value="${product.id}" data-harga="${product.harga}" data-harga-mitra="${product.harga_mitra ?? product.harga}" data-harga-karyawan="${product.harga_karyawan ?? product.harga}" data-stok="${product.stok}">
+                            <option value="${product.id}" data-harga="${product.harga}" data-harga-silver="${product.harga_silver ?? product.harga}" data-harga-gold="${product.harga_gold ?? product.harga}" data-stok="${product.stok}">
                                 ${product.nama} - ${formatCurrency(getSelectedProductPrice(product))} (Stok: ${product.stok})
                             </option>
                         `).join('')}
@@ -875,7 +872,7 @@
             }
 
             resultsWrap.innerHTML = results.map((user) => `
-                <button type="button" class="list-group-item list-group-item-action" data-user-id="${user.id}" data-user-name="${user.name}" data-user-whatsapp="${user.whatsapp || ''}" data-user-email="${user.email || ''}" data-user-role="${user.role}">
+                <button type="button" class="list-group-item list-group-item-action" data-user-id="${user.id}" data-user-name="${user.name}" data-user-whatsapp="${user.whatsapp || ''}" data-user-email="${user.email || ''}" data-user-tier="${user.member_tier || 'bronze'}">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="fw-semibold">${user.name}</div>
@@ -891,15 +888,17 @@
             resultsWrap.querySelectorAll('[data-user-id]').forEach((button) => {
                 button.addEventListener('click', () => {
                     document.getElementById('selected_user_id').value = button.dataset.userId;
+                    document.getElementById('selected_user_tier').value = button.dataset.userTier || 'bronze';
                     document.getElementById('nama_pembeli_manual').value = button.dataset.userName;
                     document.getElementById('whatsapp_pembeli_manual').value = button.dataset.userWhatsapp || '';
                     document.getElementById('email_pembeli_manual').value = button.dataset.userEmail || '';
-                    const roleSelect = document.getElementById('role_pembeli_manual');
-                    if (roleSelect) {
-                        roleSelect.value = button.dataset.userRole || 'pelanggan';
-                        roleSelect.disabled = true;
+                    const tierSelect = document.getElementById('member_tier_manual');
+                    if (tierSelect) {
+                        const memberTier = (button.dataset.userTier || 'bronze').toLowerCase();
+                        tierSelect.value = ['bronze', 'silver', 'gold'].includes(memberTier) ? memberTier : 'bronze';
+                        tierSelect.disabled = true;
                     }
-                    toggleTipeHargaVisibility();
+                    syncManualOrderRowPrices();
                     document.getElementById('cari_akun_input').value = button.dataset.userName;
                     resultsWrap.innerHTML = '';
                     resultsWrap.style.display = 'none';
@@ -917,14 +916,11 @@
         if (!input || !resultsWrap) return;
 
         const query = input.value.trim();
+        const mode = document.querySelector('input[name="mode"]:checked')?.value || 'manual';
 
         const selectedUserId = document.getElementById('selected_user_id');
-        if (query === '' && selectedUserId && selectedUserId.value) {
-            clearSelectedRegisteredUser();
-            const roleSelect = document.getElementById('role_pembeli_manual');
-            if (roleSelect) {
-                roleSelect.disabled = false;
-            }
+        if (mode === 'akun_terdaftar' && selectedUserId && selectedUserId.value) {
+            clearSelectedRegisteredUser(true);
         }
 
         const role = getRegisteredUserRole();
@@ -952,22 +948,11 @@
         toggleBuktiTransferWrapper();
     });
 
-    document.getElementById('role_pembeli_manual').addEventListener('change', function () {
+    document.getElementById('member_tier_manual').addEventListener('change', function () {
         const mode = document.querySelector('input[name="mode"]:checked')?.value || 'manual';
-        const roleSelect = document.getElementById('role_pembeli_manual');
-
         if (mode === 'akun_terdaftar') {
-            clearSelectedRegisteredUser();
-            roleSelect.disabled = false;
-            updateRegisteredUserPlaceholder();
-            fetchRegisteredUsers('', getRegisteredUserRole());
+            return;
         }
-
-        toggleTipeHargaVisibility();
-        refreshProductDropdownLabels();
-    });
-
-    document.getElementById('tipe_harga_manual').addEventListener('change', function () {
         syncManualOrderRowPrices();
         refreshProductDropdownLabels();
     });
@@ -1013,7 +998,6 @@
         const mode = document.querySelector('input[name="mode"]:checked')?.value || 'manual';
         const selectedUserId = document.getElementById('selected_user_id').value;
         const nama = document.getElementById('nama_pembeli_manual').value.trim();
-        const role = document.getElementById('role_pembeli_manual').value;
         const whatsapp = document.getElementById('whatsapp_pembeli_manual').value.trim();
         const email = document.getElementById('email_pembeli_manual').value.trim();
         const tanggalTransaksi = document.getElementById('tanggal_transaksi').value;
@@ -1026,11 +1010,6 @@
 
         if (mode === 'manual' && !nama) {
             showToast('Nama pembeli wajib diisi.', 'error');
-            return;
-        }
-
-        if (!role) {
-            showToast('Role pembeli wajib dipilih.', 'error');
             return;
         }
 
@@ -1070,8 +1049,7 @@
             const formData = new FormData(form);
             formData.set('mode', mode);
             formData.set('user_id', selectedUserId || '');
-            formData.set('role_pembeli_manual', role);
-            formData.set('tipe_harga', document.getElementById('tipe_harga_manual').value);
+            formData.set('member_tier_manual', document.getElementById('member_tier_manual').value || 'bronze');
             formData.set('items_json', JSON.stringify(items));
 
             if (mode === 'manual') {

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../helpers/location_helper.dart';
@@ -23,9 +24,12 @@ import 'pilih_cara_belanja_sheet.dart';
 import 'belanja_screen.dart';
 import 'promo_screen.dart';
 import 'keranjang_screen.dart';
+import 'member_detail_screen.dart';
 import '../../helpers/cart_helper.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/alamat_provider.dart';
+import '../../providers/user_provider.dart';
+import '../../utils/member_tier.dart';
 
 class CustomerHomeScreen extends StatefulWidget {
   const CustomerHomeScreen({Key? key}) : super(key: key);
@@ -37,27 +41,29 @@ class CustomerHomeScreen extends StatefulWidget {
   State<CustomerHomeScreen> createState() => _CustomerHomeScreenState();
 }
 
-class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBindingObserver {
+class _CustomerHomeScreenState extends State<CustomerHomeScreen>
+    with WidgetsBindingObserver {
   static const Color primaryGreen = Color(0xFF2A8A26);
-  static const Color darkGreen    = Color(0xFF1A6B17);
-  static const Color lightGreen   = Color(0xFF3DAA35);
+  static const Color darkGreen = Color(0xFF1A6B17);
+  static const Color lightGreen = Color(0xFF3DAA35);
 
   final StorageService _storageService = StorageService();
   final _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
 
   int _selectedIndex = CustomerHomeScreen.bottomNavIndex.value;
-  String _userName      = '';
-  String _token         = '';
-  String _locationName  = 'Mencari lokasi...';
+  String _userName = '';
+  String _token = '';
+  dynamic _memberSince;
+  String _locationName = 'Mencari lokasi...';
 
-  List<BarangModel>   _barangs   = [];
+  List<BarangModel> _barangs = [];
   List<KategoriModel> _kategoris = [];
   int? _selectedKategoriId;
 
-  bool _isLoading       = true;
+  bool _isLoading = true;
   bool _isLoadingLokasi = true;
-  bool _searchFocused   = false;
+  bool _searchFocused = false;
 
   int _unreadNotifCount = 0;
 
@@ -77,7 +83,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
     _loadUserData().then((_) => _startDataPolling());
 
     CustomerHomeScreen.bottomNavIndex.addListener(_handleBottomNavIndexChanged);
-    CustomerHomeScreen.notifRefreshTrigger.addListener(_onNotifRefreshTriggered);
+    CustomerHomeScreen.notifRefreshTrigger.addListener(
+      _onNotifRefreshTriggered,
+    );
 
     _searchFocus.addListener(() {
       setState(() => _searchFocused = _searchFocus.hasFocus);
@@ -108,8 +116,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
   void dispose() {
     _bannerAutoSlideTimer?.cancel();
     _dataPollingTimer?.cancel();
-    CustomerHomeScreen.bottomNavIndex.removeListener(_handleBottomNavIndexChanged);
-    CustomerHomeScreen.notifRefreshTrigger.removeListener(_onNotifRefreshTriggered);
+    CustomerHomeScreen.bottomNavIndex.removeListener(
+      _handleBottomNavIndexChanged,
+    );
+    CustomerHomeScreen.notifRefreshTrigger.removeListener(
+      _onNotifRefreshTriggered,
+    );
     _searchController.dispose();
     _bannerController.dispose();
     _searchFocus.dispose();
@@ -148,14 +160,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
 
   Future<void> _loadUserData() async {
     try {
-      final token    = await _storageService.getToken();
+      final token = await _storageService.getToken();
       final userName = await _storageService.getUsername();
-      final userEmail = await _storageService.getEmail(); // pakai email sebagai userId unik
-      final userId   = userEmail ?? token ?? 'guest';
+      final userEmail = await _storageService
+          .getEmail(); // pakai email sebagai userId unik
+      final userId = userEmail ?? token ?? 'guest';
+      final savedUser = context.read<UserProvider>().user;
 
       setState(() {
-        _token    = token ?? '';
+        _token = token ?? '';
         _userName = userName ?? 'User';
+        _memberSince = savedUser?['created_at'];
       });
 
       // Set user aktif di CartProvider agar keranjang tidak bocor antar akun
@@ -177,7 +192,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
 
   Future<void> _fetchUnreadNotifCount() async {
     try {
-      final token = _token.isNotEmpty ? _token : (await _storageService.getToken() ?? '');
+      final token = _token.isNotEmpty
+          ? _token
+          : (await _storageService.getToken() ?? '');
 
       final results = await Future.wait([
         NotifikasiPromoService.getNotifikasiPromo(token),
@@ -200,9 +217,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
   }
 
   Future<void> _navigateToPemberitahuan() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PemberitahuanScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const PemberitahuanScreen()));
     _fetchUnreadNotifCount();
   }
 
@@ -231,14 +248,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
             );
           }
 
-          final alamatLengkap = alamatDipilih['alamat_lengkap'] as String? ?? '';
+          final alamatLengkap =
+              alamatDipilih['alamat_lengkap'] as String? ?? '';
           final displayAlamat = alamatLengkap.contains(',')
               ? alamatLengkap.split(',').first.trim()
               : alamatLengkap;
 
           if (!mounted) return;
           setState(() {
-            _locationName = displayAlamat.isNotEmpty ? displayAlamat : 'Alamat Saya';
+            _locationName = displayAlamat.isNotEmpty
+                ? displayAlamat
+                : 'Alamat Saya';
             _isLoadingLokasi = false;
           });
           return;
@@ -282,8 +302,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
 
   Future<void> _fetchKategoris() async {
     try {
-      final List<dynamic> kategoriList =
-          await KategoriService.getKategoris(_token);
+      final List<dynamic> kategoriList = await KategoriService.getKategoris(
+        _token,
+      );
       setState(() {
         _kategoris = kategoriList
             .map((item) => KategoriModel.fromJson(item as Map<String, dynamic>))
@@ -296,7 +317,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
 
   Future<void> _fetchBanners() async {
     try {
-      final token = _token.isNotEmpty ? _token : (await _storageService.getToken() ?? '');
+      final token = _token.isNotEmpty
+          ? _token
+          : (await _storageService.getToken() ?? '');
       final results = await BannerService.getBanners(token);
       if (!mounted) return;
 
@@ -380,7 +403,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
   List<BarangModel> get _filteredBarangs {
     final keyword = _searchController.text.trim().toLowerCase();
     return _barangs.where((b) {
-      final matchKategori = _selectedKategoriId == null ||
+      final matchKategori =
+          _selectedKategoriId == null ||
           b.kategoriBarangId == _selectedKategoriId;
       final matchSearch =
           keyword.isEmpty || b.nama.toLowerCase().contains(keyword);
@@ -390,10 +414,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
-      body: _buildBody(),
-      bottomNavigationBar: _buildBottomNav(),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: Color(0xFFF5F5F5),
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F5F5),
+        body: _buildBody(),
+        bottomNavigationBar: _buildBottomNav(),
+      ),
     );
   }
 
@@ -453,6 +487,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
         physics: const ClampingScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: _buildHeader()),
+          SliverToBoxAdapter(child: _buildMemberTierBanner()),
           SliverToBoxAdapter(child: _buildBannerCarousel()),
           SliverToBoxAdapter(child: _buildKategoriSection()),
           SliverToBoxAdapter(child: _buildProdukSectionHeader()),
@@ -467,48 +502,51 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                   ),
                 )
               : _filteredBarangs.isEmpty
-                  ? SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 40, bottom: 80),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.inventory_2_outlined,
-                                  size: 56, color: Colors.grey.shade300),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Tidak ada produk ditemukan',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.grey.shade500,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    )
-                  : SliverToBoxAdapter(
+              ? SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 40, bottom: 80),
                       child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SizedBox(
-                            height: _productCardHeight(context),
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              physics: const ClampingScrollPhysics(),
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              itemCount: _filteredBarangs.length,
-                              itemBuilder: (context, index) =>
-                                  _buildBarangCard(_filteredBarangs[index]),
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            size: 56,
+                            color: Colors.grey.shade300,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Tidak ada produk ditemukan',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey.shade500,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 32),
                         ],
                       ),
                     ),
+                  ),
+                )
+              : SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: _productCardHeight(context),
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: _filteredBarangs.length,
+                          itemBuilder: (context, index) =>
+                              _buildBarangCard(_filteredBarangs[index]),
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                    ],
+                  ),
+                ),
         ],
       ),
     );
@@ -551,16 +589,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                     Expanded(
                       child: GestureDetector(
                         onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const CaraBelanjaScreen(),
-                            ),
-                          ).then((_) => _loadLocation());
+                          Navigator.of(context)
+                              .push(
+                                MaterialPageRoute(
+                                  builder: (_) => const CaraBelanjaScreen(),
+                                ),
+                              )
+                              .then((_) => _loadLocation());
                         },
                         child: Row(
                           children: [
-                            const Icon(Icons.location_on_rounded,
-                                color: Colors.white, size: 18),
+                            const Icon(
+                              Icons.location_on_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                             const SizedBox(width: 4),
                             Flexible(
                               child: _isLoadingLokasi
@@ -584,18 +627,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                                     ),
                             ),
                             const SizedBox(width: 2),
-                            const Icon(Icons.keyboard_arrow_down_rounded,
-                                color: Colors.white, size: 18),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                           ],
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    _headerIcon(Icons.favorite_border_rounded, onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const FavoritScreen()),
-                      );
-                    }),
+                    _headerIcon(
+                      Icons.favorite_border_rounded,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FavoritScreen(),
+                          ),
+                        );
+                      },
+                    ),
                     const SizedBox(width: 16),
                     _headerIconBadge(
                       Icons.notifications_none_rounded,
@@ -765,6 +816,85 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
     );
   }
 
+  Widget _buildMemberTierBanner() {
+    final tier = context.watch<UserProvider>().memberTier;
+    final theme = getMemberTierTheme(tier);
+    final themeText = theme['text'] as Color;
+    final themeStart = theme['bgStart'] as Color;
+    final themeEnd = theme['bgEnd'] as Color;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MemberDetailScreen(
+              memberTier: tier,
+              userName: _userName,
+              memberSince: _memberSince,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [themeStart, themeEnd],
+            transform: const GradientRotation(135 * 3.141592653589793 / 180),
+          ),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                Icons.emoji_events_rounded,
+                color: themeText,
+                size: 15,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Member ${getMemberTierLabel(tier)}',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: themeText,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Harga spesial di setiap produk',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      color: themeText.withOpacity(0.82),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded, color: themeText, size: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ══════════════════════════════════════
   // BANNER CAROUSEL
   // ══════════════════════════════════════
@@ -779,7 +909,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
   Widget _buildBannerCarousel() {
     if (_isLoadingBanners) {
       return Container(
-        margin: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4)),
+        margin: EdgeInsets.symmetric(
+          horizontal: ResponsiveHelper.wp(context, 4),
+        ),
         decoration: BoxDecoration(
           color: Colors.grey.shade200,
           borderRadius: BorderRadius.circular(16),
@@ -790,7 +922,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
         child: AspectRatio(
           aspectRatio: _kBannerAspectRatio,
           child: const Center(
-            child: CircularProgressIndicator(color: primaryGreen, strokeWidth: 2),
+            child: CircularProgressIndicator(
+              color: primaryGreen,
+              strokeWidth: 2,
+            ),
           ),
         ),
       );
@@ -808,7 +943,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
             aspectRatio: _kBannerAspectRatio,
             child: PageView.builder(
               controller: _bannerController,
-              itemCount: _dynamicBanners.isEmpty ? 0 : 100000 * _dynamicBanners.length,
+              itemCount: _dynamicBanners.isEmpty
+                  ? 0
+                  : 100000 * _dynamicBanners.length,
               onPageChanged: (i) {
                 _bannerPageIndex = i;
                 setState(() => _currentBanner = i % _dynamicBanners.length);
@@ -816,11 +953,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
               },
               itemBuilder: (context, index) {
                 final realIndex = index % _dynamicBanners.length;
-                final banner = _dynamicBanners[realIndex] as Map<String, dynamic>;
+                final banner =
+                    _dynamicBanners[realIndex] as Map<String, dynamic>;
                 final gambar = banner['gambar'] as String?;
                 return Container(
                   margin: EdgeInsets.symmetric(
-                      horizontal: ResponsiveHelper.wp(context, 4)),
+                    horizontal: ResponsiveHelper.wp(context, 4),
+                  ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
                     color: Colors.white,
@@ -842,17 +981,25 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                             if (progress == null) return child;
                             return const Center(
                               child: CircularProgressIndicator(
-                                  color: primaryGreen, strokeWidth: 2),
+                                color: primaryGreen,
+                                strokeWidth: 2,
+                              ),
                             );
                           },
                           errorBuilder: (_, __, ___) => Center(
-                            child: Icon(Icons.image_not_supported_outlined,
-                                size: 32, color: Colors.grey.shade400),
+                            child: Icon(
+                              Icons.image_not_supported_outlined,
+                              size: 32,
+                              color: Colors.grey.shade400,
+                            ),
                           ),
                         )
                       : Center(
-                          child: Icon(Icons.image_outlined,
-                              size: 32, color: Colors.grey.shade400),
+                          child: Icon(
+                            Icons.image_outlined,
+                            size: 32,
+                            color: Colors.grey.shade400,
+                          ),
                         ),
                 );
               },
@@ -896,8 +1043,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
       final String? gambarUrl = kategori.gambar;
 
       return GestureDetector(
-        onTap: () => setState(() =>
-            _selectedKategoriId = isSelected ? null : kategori.id),
+        onTap: () => setState(
+          () => _selectedKategoriId = isSelected ? null : kategori.id,
+        ),
         child: SizedBox(
           width: 80,
           height: 95,
@@ -907,7 +1055,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: isSelected ? primaryGreen.withOpacity(0.1) : Colors.white,
+                  color: isSelected
+                      ? primaryGreen.withOpacity(0.1)
+                      : Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: isSelected ? primaryGreen : const Color(0xFFE0EFE0),
@@ -958,7 +1108,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
         children: [
           Padding(
             padding: EdgeInsets.symmetric(
-                horizontal: ResponsiveHelper.wp(context, 4)),
+              horizontal: ResponsiveHelper.wp(context, 4),
+            ),
             child: const Text(
               'Kategori',
               style: TextStyle(
@@ -972,22 +1123,31 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(
-                horizontal: ResponsiveHelper.wp(context, 4)),
+              horizontal: ResponsiveHelper.wp(context, 4),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  children: row1.map((k) => Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: buildItem(k),
-                  )).toList(),
+                  children: row1
+                      .map(
+                        (k) => Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: buildItem(k),
+                        ),
+                      )
+                      .toList(),
                 ),
                 const SizedBox(height: 12),
                 Row(
-                  children: row2.map((k) => Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: buildItem(k),
-                  )).toList(),
+                  children: row2
+                      .map(
+                        (k) => Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: buildItem(k),
+                        ),
+                      )
+                      .toList(),
                 ),
               ],
             ),
@@ -1018,7 +1178,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
       child: Row(
         children: [
           Text(
-            selectedKategori != null ? selectedKategori.nama : 'Pilihan Untukmu',
+            selectedKategori != null
+                ? selectedKategori.nama
+                : 'Pilihan Untukmu',
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -1068,10 +1230,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
   }
 
   double _productCardHeight(BuildContext context) {
-    // Tinggi gambar + tinggi konten (nama, satuan, harga, tombol) + padding.
+    // Tinggi gambar + tinggi konten (nama, stok, harga, tombol) + padding.
     // Ada buffer ekstra supaya tetap aman kalau font sedikit membesar akibat
     // pengaturan ukuran teks sistem (aksesibilitas) di device user.
-    return _productImageHeight(context) + 112;
+    return _productImageHeight(context) + 124;
   }
 
   double _productButtonHeight(BuildContext context) {
@@ -1081,6 +1243,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
   Widget _buildBarangCard(BarangModel barang) {
     final punya_diskon = barang.diskonAktif && barang.hargaDiskon != null;
     final tersedia = barang.stok > 0;
+    final hasDasarPrice =
+        barang.hargaDasar > 0 && barang.hargaDasar != barang.harga;
     final cardWidth = _productCardWidth(context);
     final imageHeight = _productImageHeight(context);
     final buttonHeight = _productButtonHeight(context);
@@ -1119,7 +1283,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(12),
+                  ),
                   child: SizedBox(
                     height: imageHeight,
                     width: double.infinity,
@@ -1130,12 +1296,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                               barang.foto!,
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) {
-                                return Icon(Icons.image_not_supported_outlined,
-                                    size: 28, color: Colors.grey.shade300);
+                                return Icon(
+                                  Icons.image_not_supported_outlined,
+                                  size: 28,
+                                  color: Colors.grey.shade300,
+                                );
                               },
                             )
-                          : Icon(Icons.inventory_2_outlined,
-                              size: 28, color: Colors.grey.shade300),
+                          : Icon(
+                              Icons.inventory_2_outlined,
+                              size: 28,
+                              color: Colors.grey.shade300,
+                            ),
                     ),
                   ),
                 ),
@@ -1144,7 +1316,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                     top: 6,
                     right: 6,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFE53935),
                         borderRadius: BorderRadius.circular(8),
@@ -1178,40 +1353,59 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                       ),
                     ),
                     const SizedBox(height: 1),
-                    Text(
-                      'per ${barang.satuan}',
-                      style: TextStyle(
-                        fontSize: ResponsiveHelper.sp(context, 9.5),
-                        color: Colors.grey.shade500,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tersedia
+                            ? primaryGreen.withOpacity(0.1)
+                            : Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        tersedia ? 'Tersedia' : 'Stok habis',
+                        style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 9),
+                          fontWeight: FontWeight.w700,
+                          color: tersedia ? primaryGreen : Colors.red.shade400,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
-                    if (punya_diskon) ...[
-                      Text(
-                        _formatRupiah(barang.hargaDiskon!),
-                        style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 12.5),
-                          fontWeight: FontWeight.w800,
-                          color: primaryGreen,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _formatRupiah(barang.harga),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: ResponsiveHelper.sp(context, 12.5),
+                              fontWeight: FontWeight.w800,
+                              color: primaryGreen,
+                            ),
+                          ),
                         ),
-                      ),
-                      Text(
-                        _formatRupiah(barang.harga),
-                        style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 10),
-                          color: Colors.grey,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ] else
-                      Text(
-                        _formatRupiah(barang.harga),
-                        style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 12.5),
-                          fontWeight: FontWeight.w800,
-                          color: primaryGreen,
-                        ),
-                      ),
+                        if (hasDasarPrice) ...[
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              _formatRupiah(barang.hargaDasar),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: ResponsiveHelper.sp(context, 9),
+                                color: Colors.grey,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     const Spacer(),
                     SizedBox(
                       width: double.infinity,
@@ -1219,7 +1413,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                       child: ElevatedButton(
                         onPressed: tersedia ? () => _addToCart(barang) : null,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: tersedia ? primaryGreen : Colors.grey.shade400,
+                          backgroundColor: tersedia
+                              ? primaryGreen
+                              : Colors.grey.shade400,
                           disabledBackgroundColor: Colors.grey.shade400,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(7),
@@ -1261,16 +1457,37 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
       ),
       child: SafeArea(
         top: false,
+        bottom: true,
         child: SizedBox(
           height: 60,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _navItem(0, Icons.storefront_outlined, Icons.storefront_rounded, 'Belanja'),
-              _navItem(1, Icons.local_offer_outlined, Icons.local_offer_rounded, 'Promo'),
+              _navItem(
+                0,
+                Icons.storefront_outlined,
+                Icons.storefront_rounded,
+                'Belanja',
+              ),
+              _navItem(
+                1,
+                Icons.local_offer_outlined,
+                Icons.local_offer_rounded,
+                'Promo',
+              ),
               _navItem(2, Icons.home_outlined, Icons.home_rounded, 'Beranda'),
-              _navItem(3, Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Pesanan'),
-              _navItem(4, Icons.person_outline_rounded, Icons.person_rounded, 'Akun'),
+              _navItem(
+                3,
+                Icons.receipt_long_outlined,
+                Icons.receipt_long_rounded,
+                'Pesanan',
+              ),
+              _navItem(
+                4,
+                Icons.person_outline_rounded,
+                Icons.person_rounded,
+                'Akun',
+              ),
             ],
           ),
         ),
@@ -1279,7 +1496,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
   }
 
   Widget _navItem(
-      int index, IconData iconOutline, IconData iconFilled, String label) {
+    int index,
+    IconData iconOutline,
+    IconData iconFilled,
+    String label,
+  ) {
     final isActive = _selectedIndex == index;
     return Expanded(
       child: GestureDetector(

@@ -23,6 +23,7 @@ class BarangModel {
   final String nama;
   final String? deskripsi;
   final double harga;
+  final double hargaDasar;
   final double? hargaDiskon;
   final bool diskonAktif;
   final int? diskonPersen;
@@ -45,6 +46,7 @@ class BarangModel {
     required this.nama,
     this.deskripsi,
     required this.harga,
+    this.hargaDasar = 0,
     this.hargaDiskon,
     this.diskonAktif = false,
     this.diskonPersen,
@@ -86,6 +88,7 @@ class BarangModel {
       nama: json['nama'] as String? ?? '',
       deskripsi: json['deskripsi'] as String?,
       harga: double.tryParse(json['harga']?.toString() ?? '0') ?? 0.0,
+      hargaDasar: double.tryParse(json['harga_dasar']?.toString() ?? json['harga']?.toString() ?? '0') ?? 0.0,
       hargaDiskon: json['harga_diskon'] != null
           ? double.tryParse(json['harga_diskon'].toString())
           : null,
@@ -117,6 +120,7 @@ class BarangModel {
       'nama': nama,
       'deskripsi': deskripsi,
       'harga': harga,
+      'harga_dasar': hargaDasar,
       'harga_diskon': hargaDiskon,
       'diskon_aktif': diskonAktif,
       'diskon_persen': diskonPersen,

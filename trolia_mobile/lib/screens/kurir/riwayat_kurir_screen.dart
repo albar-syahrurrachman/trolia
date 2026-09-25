@@ -29,11 +29,6 @@ class _RiwayatKurirScreenState extends State<RiwayatKurirScreen> with WidgetsBin
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFFF5F5F5),
-    ));
     _loadData();
     _startPolling();
   }
@@ -141,9 +136,18 @@ class _RiwayatKurirScreenState extends State<RiwayatKurirScreen> with WidgetsBin
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: Colors.grey[100],
-      child: Column(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: Color(0xFFF5F5F5),
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+      child: Container(
+        color: Colors.grey[100],
+        child: Column(
         children: [
           Container(
             width: double.infinity,
@@ -171,6 +175,7 @@ class _RiwayatKurirScreenState extends State<RiwayatKurirScreen> with WidgetsBin
                     : _buildBody(),
           ),
         ],
+        ),
       ),
     );
   }

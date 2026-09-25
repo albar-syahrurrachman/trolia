@@ -26,7 +26,8 @@ Color primaryGreen = Color(0xFF2A8A26);
 class DetailPesananScreen extends StatefulWidget {
   final PesananModel pesanan;
 
-  const DetailPesananScreen({Key? key, required this.pesanan}) : super(key: key);
+  const DetailPesananScreen({Key? key, required this.pesanan})
+    : super(key: key);
 
   @override
   State<DetailPesananScreen> createState() => _DetailPesananScreenState();
@@ -118,10 +119,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   }
 
   String _formatRupiah(double price) {
-    return 'Rp${price.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => '.',
-    )}';
+    return 'Rp${price.toStringAsFixed(0).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.')}';
   }
 
   void _copyToClipboard(String text) {
@@ -135,8 +133,19 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       final utcDate = DateTime.parse(dateString).toUtc();
       final wibDate = utcDate.add(Duration(hours: 7));
       final months = [
-        '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        '',
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
       ];
       return '${wibDate.day} ${months[wibDate.month]} ${wibDate.year} • ${wibDate.hour.toString().padLeft(2, '0')}:${wibDate.minute.toString().padLeft(2, '0')}';
     } catch (_) {
@@ -148,10 +157,13 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
   String get _hariProsesLabel {
     try {
-      final created = DateTime.parse(_activePesanan.createdAt).toUtc().add(Duration(hours: 7));
+      final created = DateTime.parse(
+        _activePesanan.createdAt,
+      ).toUtc().add(Duration(hours: 7));
       final createdMinutes = created.hour * 60 + created.minute;
       final tutupParts = _jamTutupToko.split(':');
-      final tutupMinutes = int.parse(tutupParts[0]) * 60 + int.parse(tutupParts[1]);
+      final tutupMinutes =
+          int.parse(tutupParts[0]) * 60 + int.parse(tutupParts[1]);
       return createdMinutes >= tutupMinutes ? 'besok' : 'hari ini';
     } catch (_) {
       return 'hari ini';
@@ -160,16 +172,26 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
   bool get _showPickupCodeCard =>
       _activePesanan.alamatPengiriman == 'Ambil di Toko' &&
-      (_activePesanan.status == 'siap_diambil' || _activePesanan.status == 'selesai') &&
+      (_activePesanan.status == 'siap_diambil' ||
+          _activePesanan.status == 'selesai') &&
       (_activePesanan.kodePengambilan?.isNotEmpty ?? false);
 
-  bool get _bisaBatalkan => _activePesanan.status == 'pending' || _activePesanan.status == 'diproses';
+  bool get _bisaBatalkan =>
+      _activePesanan.status == 'pending' || _activePesanan.status == 'diproses';
 
   String _getMetodePembayaranLabel(String? metode) {
-    switch (metode) {
-      case 'transfer': return 'Transfer Manual';
-      case 'cash': return 'COD (Bayar di Tempat)';
-      default: return '-';
+    final normalizedMetode = (metode ?? '').toLowerCase();
+    switch (normalizedMetode) {
+      case 'cash':
+        return 'Cash (Tunai Langsung)';
+      case 'cod':
+        return 'COD (Bayar di Tempat)';
+      case 'transfer':
+        return 'Transfer Manual';
+      default:
+        return normalizedMetode.isNotEmpty
+            ? normalizedMetode.toUpperCase()
+            : '-';
     }
   }
 
@@ -228,7 +250,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       final Uint8List image = await _screenshotController.captureFromLongWidget(
         Material(
           color: Colors.white,
-          child: InvoiceWidget(pesanan: _activePesanan, details: _details, toko: toko),
+          child: InvoiceWidget(
+            pesanan: _activePesanan,
+            details: _details,
+            toko: toko,
+          ),
         ),
         context: context,
         pixelRatio: 3.0,
@@ -238,8 +264,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       if (!mounted) return;
 
       final directory = await getTemporaryDirectory();
-        final imagePath =
-          '${directory.path}/invoice_${_activePesanan.id}.png';
+      final imagePath = '${directory.path}/invoice_${_activePesanan.id}.png';
       final imageFile = await File(imagePath).create();
       await imageFile.writeAsBytes(image);
 
@@ -247,12 +272,16 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
       await Share.shareXFiles(
         [XFile(imagePath)],
-        text: 'Invoice Pembelian #${PesananFormatHelper.formatNomorTransaksi(_activePesanan.id, _activePesanan.createdAt)} | Trolia',
+        text:
+            'Invoice Pembelian #${PesananFormatHelper.formatNomorTransaksi(_activePesanan.id, _activePesanan.createdAt)} | Trolia',
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal membuat invoice: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Gagal membuat invoice: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
@@ -287,12 +316,16 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           child: ConstrainedBox(
             // Cap lebar konten di tablet/layar besar, konsisten dengan
             // halaman lain.
-            constraints: BoxConstraints(maxWidth: ResponsiveHelper.maxContentWidth(context)),
+            constraints: BoxConstraints(
+              maxWidth: ResponsiveHelper.maxContentWidth(context),
+            ),
             child: _isLoading
-                ? Center(child: CircularProgressIndicator(color: Color(0xFF2A8A26)))
+                ? Center(
+                    child: CircularProgressIndicator(color: Color(0xFF2A8A26)),
+                  )
                 : _errorMessage != null
-                    ? _buildError()
-                    : _buildContent(),
+                ? _buildError()
+                : _buildContent(),
           ),
         ),
       ),
@@ -306,7 +339,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline, size: ResponsiveHelper.sp(context, 60), color: Colors.red),
+            Icon(
+              Icons.error_outline,
+              size: ResponsiveHelper.sp(context, 60),
+              color: Colors.red,
+            ),
             SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
             Text(
               _errorMessage!,
@@ -322,7 +359,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                 });
                 _loadDetail();
               },
-              style: ElevatedButton.styleFrom(backgroundColor: Color(0xFF2A8A26)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Color(0xFF2A8A26),
+              ),
               child: Text('Coba Lagi', style: TextStyle(color: Colors.white)),
             ),
           ],
@@ -332,7 +371,8 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   }
 
   Widget _buildContent() {
-    final bool bisaLacak = _activePesanan.alamatPengiriman != 'Ambil di Toko' &&
+    final bool bisaLacak =
+        _activePesanan.alamatPengiriman != 'Ambil di Toko' &&
         _activePesanan.status != 'selesai' &&
         _activePesanan.status != 'dibatalkan';
     return SingleChildScrollView(
@@ -354,7 +394,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStatusCard(),
-          if (_activePesanan.status == 'dibatalkan' && _activePesanan.alasanPembatalan != null && _activePesanan.alasanPembatalan!.isNotEmpty) ...[
+          if (_activePesanan.status == 'dibatalkan' &&
+              _activePesanan.alasanPembatalan != null &&
+              _activePesanan.alasanPembatalan!.isNotEmpty) ...[
             SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
             _buildAlasanPembatalanCard(),
           ],
@@ -387,7 +429,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
   Widget _buildAlasanPembatalanCard() {
     final dibatalkanOleh = (_activePesanan.dibatalkanOleh ?? '').trim();
-    final label = dibatalkanOleh.isEmpty ? 'Dibatalkan' : 'Dibatalkan oleh ${dibatalkanOleh[0].toUpperCase()}${dibatalkanOleh.substring(1)}';
+    final label = dibatalkanOleh.isEmpty
+        ? 'Dibatalkan'
+        : 'Dibatalkan oleh ${dibatalkanOleh[0].toUpperCase()}${dibatalkanOleh.substring(1)}';
 
     return Container(
       width: double.infinity,
@@ -400,7 +444,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, color: Colors.red.shade600, size: ResponsiveHelper.sp(context, 20)),
+          Icon(
+            Icons.info_outline,
+            color: Colors.red.shade600,
+            size: ResponsiveHelper.sp(context, 20),
+          ),
           SizedBox(width: ResponsiveHelper.wp(context, 2.7)),
           Expanded(
             child: Column(
@@ -408,17 +456,29 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               children: [
                 Text(
                   'Alasan Pembatalan',
-                  style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w700, color: Color(0xFF1E1E1E)),
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 13),
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E1E1E),
+                  ),
                 ),
                 SizedBox(height: ResponsiveHelper.hp(context, 0.7)),
                 Text(
                   _activePesanan.alasanPembatalan ?? '-',
-                  style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.red.shade700, height: 1.4),
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 13),
+                    color: Colors.red.shade700,
+                    height: 1.4,
+                  ),
                 ),
                 SizedBox(height: ResponsiveHelper.hp(context, 0.7)),
                 Text(
                   label,
-                  style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12), color: Colors.red.shade700, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 12),
+                    color: Colors.red.shade700,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -445,14 +505,22 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             children: [
               Text(
                 'Status Pesanan',
-                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey),
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 13),
+                  color: Colors.grey,
+                ),
               ),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 3.2), vertical: ResponsiveHelper.hp(context, 0.7)),
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveHelper.wp(context, 3.2),
+                  vertical: ResponsiveHelper.hp(context, 0.7),
+                ),
                 decoration: BoxDecoration(
                   color: _statusColor(_activePesanan.status).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _statusColor(_activePesanan.status)),
+                  border: Border.all(
+                    color: _statusColor(_activePesanan.status),
+                  ),
                 ),
                 child: Text(
                   _statusLabel(_activePesanan.status),
@@ -468,7 +536,10 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
           if (_activePesanan.luarJamOperasional) ...[
             Container(
-              padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 2.7), vertical: ResponsiveHelper.hp(context, 1.0)),
+              padding: EdgeInsets.symmetric(
+                horizontal: ResponsiveHelper.wp(context, 2.7),
+                vertical: ResponsiveHelper.hp(context, 1.0),
+              ),
               decoration: BoxDecoration(
                 color: Color(0xFFFFF8E1),
                 borderRadius: BorderRadius.circular(10),
@@ -491,16 +562,27 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             children: [
               Text(
                 'Metode Pembelian',
-                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey),
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 13),
+                  color: Colors.grey,
+                ),
               ),
               Builder(
                 builder: (_) {
-                  final bool isPickup = _activePesanan.metodePengiriman == 'pickup';
+                  final bool isPickup =
+                      _activePesanan.metodePengiriman == 'pickup';
                   final String methodLabel = isPickup ? 'Pickup' : 'Delivery';
-                  final Color methodBg = isPickup ? Color(0xFFE8F5E9) : Color(0xFFD0E8FF);
-                  final Color methodColor = isPickup ? Color(0xFF1B5E20) : Color(0xFF0D47A1);
+                  final Color methodBg = isPickup
+                      ? Color(0xFFE8F5E9)
+                      : Color(0xFFD0E8FF);
+                  final Color methodColor = isPickup
+                      ? Color(0xFF1B5E20)
+                      : Color(0xFF0D47A1);
                   return Container(
-                    padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 3.2), vertical: ResponsiveHelper.hp(context, 0.7)),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: ResponsiveHelper.wp(context, 3.2),
+                      vertical: ResponsiveHelper.hp(context, 0.7),
+                    ),
                     decoration: BoxDecoration(
                       color: methodBg,
                       borderRadius: BorderRadius.circular(20),
@@ -541,7 +623,10 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         children: [
           Text(
             'Kode Pengambilan',
-            style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey),
+            style: TextStyle(
+              fontSize: ResponsiveHelper.sp(context, 13),
+              color: Colors.grey,
+            ),
           ),
           SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
           Text(
@@ -559,18 +644,28 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             Text(
               'Tunjukkan kode ini ke toko saat mengambil pesanan',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12), color: Colors.grey.shade700),
+              style: TextStyle(
+                fontSize: ResponsiveHelper.sp(context, 12),
+                color: Colors.grey.shade700,
+              ),
             )
           else if (isCompleted)
             Container(
-              padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 2.7), vertical: ResponsiveHelper.hp(context, 0.7)),
+              padding: EdgeInsets.symmetric(
+                horizontal: ResponsiveHelper.wp(context, 2.7),
+                vertical: ResponsiveHelper.hp(context, 0.7),
+              ),
               decoration: BoxDecoration(
                 color: primaryGreen,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 'Sudah diambil',
-                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 11), fontWeight: FontWeight.w700, color: Colors.white),
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 11),
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
         ],
@@ -603,7 +698,10 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               ),
               Text(
                 _formatTanggal(_activePesanan.createdAt),
-                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12), color: Colors.grey),
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 12),
+                  color: Colors.grey,
+                ),
               ),
             ],
           ),
@@ -613,11 +711,18 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
             Row(
               children: [
-                Icon(Icons.payment_rounded, size: ResponsiveHelper.sp(context, 16), color: Color(0xFF2A8A26)),
+                Icon(
+                  Icons.payment_rounded,
+                  size: ResponsiveHelper.sp(context, 16),
+                  color: Color(0xFF2A8A26),
+                ),
                 SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
                 Text(
                   _getMetodePembayaranLabel(_activePesanan.metodePembayaran),
-                  style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 13),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -636,12 +741,21 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         icon: _isGeneratingInvoice
             ? SizedBox(
                 width: ResponsiveHelper.wp(context, 4.8).clamp(12.0, 26.0),
-              height: ResponsiveHelper.wp(context, 4.8).clamp(12.0, 26.0),
-                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2A8A26)),
+                height: ResponsiveHelper.wp(context, 4.8).clamp(12.0, 26.0),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Color(0xFF2A8A26),
+                ),
               )
-            : Icon(Icons.receipt_long_rounded, color: Color(0xFF2A8A26), size: ResponsiveHelper.sp(context, 20)),
+            : Icon(
+                Icons.receipt_long_rounded,
+                color: Color(0xFF2A8A26),
+                size: ResponsiveHelper.sp(context, 20),
+              ),
         label: Text(
-          _isGeneratingInvoice ? 'Membuat Invoice...' : 'Download & Bagikan Invoice',
+          _isGeneratingInvoice
+              ? 'Membuat Invoice...'
+              : 'Download & Bagikan Invoice',
           style: TextStyle(
             color: Color(0xFF2A8A26),
             fontWeight: FontWeight.w700,
@@ -650,7 +764,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         ),
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: Color(0xFF2A8A26), width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
     );
@@ -669,15 +785,25 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             ),
           );
         },
-        icon: Icon(Icons.local_shipping_rounded, color: Colors.white, size: ResponsiveHelper.sp(context, 20)),
+        icon: Icon(
+          Icons.local_shipping_rounded,
+          color: Colors.white,
+          size: ResponsiveHelper.sp(context, 20),
+        ),
         label: Text(
           'Lacak Pesanan',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: ResponsiveHelper.sp(context, 13)),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: ResponsiveHelper.sp(context, 13),
+          ),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: Color(0xFF2A8A26),
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
     );
@@ -689,14 +815,24 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       height: ResponsiveHelper.hp(context, 5.9).clamp(44.0, 56.0),
       child: OutlinedButton.icon(
         onPressed: _handleCancelOrder,
-        icon: Icon(Icons.cancel_outlined, color: Colors.red, size: ResponsiveHelper.sp(context, 20)),
+        icon: Icon(
+          Icons.cancel_outlined,
+          color: Colors.red,
+          size: ResponsiveHelper.sp(context, 20),
+        ),
         label: Text(
           'Batalkan Pesanan',
-          style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700, fontSize: ResponsiveHelper.sp(context, 13)),
+          style: TextStyle(
+            color: Colors.red,
+            fontWeight: FontWeight.w700,
+            fontSize: ResponsiveHelper.sp(context, 13),
+          ),
         ),
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: Colors.red, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
     );
@@ -711,9 +847,24 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        titlePadding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 2.5), ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 0.0)),
-        contentPadding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 1.5), ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 1.0)),
-        actionsPadding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 0.0), ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 2.0)),
+        titlePadding: EdgeInsets.fromLTRB(
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 2.5),
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 0.0),
+        ),
+        contentPadding: EdgeInsets.fromLTRB(
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 1.5),
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 1.0),
+        ),
+        actionsPadding: EdgeInsets.fromLTRB(
+          ResponsiveHelper.wp(context, 4.3),
+          ResponsiveHelper.hp(context, 0.0),
+          ResponsiveHelper.wp(context, 4.3),
+          ResponsiveHelper.hp(context, 2.0),
+        ),
         title: Row(
           children: [
             Container(
@@ -723,13 +874,20 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                 color: Colors.red.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(Icons.warning_amber_rounded, color: Colors.red, size: ResponsiveHelper.sp(context, 18)),
+              child: Icon(
+                Icons.warning_amber_rounded,
+                color: Colors.red,
+                size: ResponsiveHelper.sp(context, 18),
+              ),
             ),
             SizedBox(width: ResponsiveHelper.wp(context, 3.2)),
             Expanded(
               child: Text(
                 'Yakin ingin membatalkan pesanan ini?',
-                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 16), fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 16),
+                  fontWeight: FontWeight.w800,
+                ),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -738,7 +896,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         ),
         content: Text(
           'Tindakan ini akan membatalkan pesanan yang sedang berlangsung. Anda tetap bisa melihat statusnya di riwayat pesanan.',
-          style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.black54, height: 1.45),
+          style: TextStyle(
+            fontSize: ResponsiveHelper.sp(context, 13),
+            color: Colors.black54,
+            height: 1.45,
+          ),
         ),
         actions: [
           Flexible(
@@ -746,9 +908,18 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               onPressed: () => Navigator.of(dialogContext).pop(false),
               style: TextButton.styleFrom(
                 foregroundColor: Colors.grey.shade700,
-                padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3), vertical: ResponsiveHelper.hp(context, 1.2)),
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveHelper.wp(context, 4.3),
+                  vertical: ResponsiveHelper.hp(context, 1.2),
+                ),
               ),
-              child: Text('Batal', style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w700)),
+              child: Text(
+                'Batal',
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 13),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
           Flexible(
@@ -757,10 +928,22 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
                 elevation: 0,
-                padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.8), vertical: ResponsiveHelper.hp(context, 1.2)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveHelper.wp(context, 4.8),
+                  vertical: ResponsiveHelper.hp(context, 1.2),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-              child: Text('Ya, Batalkan', style: TextStyle(color: Colors.white, fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w700)),
+              child: Text(
+                'Ya, Batalkan',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: ResponsiveHelper.sp(context, 13),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ],
@@ -797,18 +980,32 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         children: [
           Text(
             'Riwayat Status',
-            style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14), fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: ResponsiveHelper.sp(context, 14),
+              fontWeight: FontWeight.w600,
+            ),
           ),
           SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
           if (_isLoadingTracking)
             Center(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: ResponsiveHelper.hp(context, 1.0)),
-                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2A8A26)),
+                padding: EdgeInsets.symmetric(
+                  vertical: ResponsiveHelper.hp(context, 1.0),
+                ),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Color(0xFF2A8A26),
+                ),
               ),
             )
           else if (_trackings.isEmpty)
-            Text('Belum ada riwayat status', style: TextStyle(color: Colors.grey, fontSize: ResponsiveHelper.sp(context, 12)))
+            Text(
+              'Belum ada riwayat status',
+              style: TextStyle(
+                color: Colors.grey,
+                fontSize: ResponsiveHelper.sp(context, 12),
+              ),
+            )
           else
             ...List.generate(_trackings.length, (index) {
               final track = _trackings[index] as Map<String, dynamic>;
@@ -821,18 +1018,28 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                     Column(
                       children: [
                         Container(
-                          width: ResponsiveHelper.wp(context, 3.2).clamp(8.0, 20.0),
-              height: ResponsiveHelper.wp(context, 3.2).clamp(8.0, 20.0),
+                          width: ResponsiveHelper.wp(
+                            context,
+                            3.2,
+                          ).clamp(8.0, 20.0),
+                          height: ResponsiveHelper.wp(
+                            context,
+                            3.2,
+                          ).clamp(8.0, 20.0),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: isLatest ? Color(0xFF2A8A26) : Colors.grey.shade300,
+                            color: isLatest
+                                ? Color(0xFF2A8A26)
+                                : Colors.grey.shade300,
                           ),
                         ),
                         if (!isLast)
                           Expanded(
                             child: Container(
                               width: 2,
-                              margin: EdgeInsets.symmetric(vertical: ResponsiveHelper.hp(context, 0.2)),
+                              margin: EdgeInsets.symmetric(
+                                vertical: ResponsiveHelper.hp(context, 0.2),
+                              ),
                               color: Colors.grey.shade200,
                             ),
                           ),
@@ -849,20 +1056,33 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                               _statusLabel(track['status']?.toString() ?? ''),
                               style: TextStyle(
                                 fontSize: ResponsiveHelper.sp(context, 13),
-                                fontWeight: isLatest ? FontWeight.w700 : FontWeight.w600,
-                                color: isLatest ? Color(0xFF1E1E1E) : Colors.grey.shade600,
+                                fontWeight: isLatest
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: isLatest
+                                    ? Color(0xFF1E1E1E)
+                                    : Colors.grey.shade600,
                               ),
                             ),
                             SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
                             Text(
                               track['keterangan']?.toString() ?? '',
-                              style: TextStyle(fontSize: ResponsiveHelper.sp(context, 11.5), color: Colors.grey.shade500, height: 1.4),
+                              style: TextStyle(
+                                fontSize: ResponsiveHelper.sp(context, 11.5),
+                                color: Colors.grey.shade500,
+                                height: 1.4,
+                              ),
                             ),
                             if (track['created_at'] != null) ...[
-                              SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
+                              SizedBox(
+                                height: ResponsiveHelper.hp(context, 0.2),
+                              ),
                               Text(
                                 _formatTanggal(track['created_at'].toString()),
-                                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 10.5), color: Colors.grey.shade400),
+                                style: TextStyle(
+                                  fontSize: ResponsiveHelper.sp(context, 10.5),
+                                  color: Colors.grey.shade400,
+                                ),
                               ),
                             ],
                           ],
@@ -890,20 +1110,42 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _activePesanan.metodePengiriman == 'pickup' ? 'Informasi Pengambilan' : 'Informasi Pengiriman',
-            style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14), fontWeight: FontWeight.w600),
+            _activePesanan.metodePengiriman == 'pickup'
+                ? 'Informasi Pengambilan'
+                : 'Informasi Pengiriman',
+            style: TextStyle(
+              fontSize: ResponsiveHelper.sp(context, 14),
+              fontWeight: FontWeight.w600,
+            ),
           ),
           SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
           if (_activePesanan.metodePengiriman == 'pickup') ...[
-            _buildInfoRow(Icons.store_outlined, 'Toko', _activePesanan.toko?.nama ?? '-'),
+            _buildInfoRow(
+              Icons.store_outlined,
+              'Toko',
+              _activePesanan.toko?.nama ?? '-',
+            ),
             SizedBox(height: ResponsiveHelper.hp(context, 1.0)),
-            _buildInfoRow(Icons.location_on_outlined, 'Alamat', _activePesanan.toko?.alamat ?? '-'),
+            _buildInfoRow(
+              Icons.location_on_outlined,
+              'Alamat',
+              _activePesanan.toko?.alamat ?? '-',
+            ),
           ] else ...[
-            _buildInfoRow(Icons.location_on_outlined, 'Alamat', _activePesanan.alamatPengiriman),
+            _buildInfoRow(
+              Icons.location_on_outlined,
+              'Alamat',
+              _activePesanan.alamatPengiriman,
+            ),
           ],
-          if (_activePesanan.catatan != null && _activePesanan.catatan!.isNotEmpty) ...[
+          if (_activePesanan.catatan != null &&
+              _activePesanan.catatan!.isNotEmpty) ...[
             SizedBox(height: ResponsiveHelper.hp(context, 1.0)),
-            _buildInfoRow(Icons.note_outlined, 'Catatan', _activePesanan.catatan!),
+            _buildInfoRow(
+              Icons.note_outlined,
+              'Catatan',
+              _activePesanan.catatan!,
+            ),
           ],
         ],
       ),
@@ -914,15 +1156,28 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: ResponsiveHelper.sp(context, 18), color: Color(0xFF2A8A26)),
+        Icon(
+          icon,
+          size: ResponsiveHelper.sp(context, 18),
+          color: Color(0xFF2A8A26),
+        ),
         SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12), color: Colors.grey)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 12),
+                  color: Colors.grey,
+                ),
+              ),
               SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
-              Text(value, style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13))),
+              Text(
+                value,
+                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13)),
+              ),
             ],
           ),
         ),
@@ -943,7 +1198,10 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         children: [
           Text(
             'Daftar Barang',
-            style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14), fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: ResponsiveHelper.sp(context, 14),
+              fontWeight: FontWeight.w600,
+            ),
           ),
           SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
           if (_details.isEmpty)
@@ -971,7 +1229,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               ? Image.network(
                   detail.barang!.foto!,
                   width: ResponsiveHelper.wp(context, 14.9).clamp(50.0, 64.0),
-              height: ResponsiveHelper.wp(context, 14.9).clamp(50.0, 64.0),
+                  height: ResponsiveHelper.wp(context, 14.9).clamp(50.0, 64.0),
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => _placeholderImage(),
                 )
@@ -984,12 +1242,18 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             children: [
               Text(
                 detail.barang?.nama ?? 'Barang #${detail.barangId}',
-                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 13),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               SizedBox(height: ResponsiveHelper.hp(context, 0.5)),
               Text(
                 '${_formatRupiah(detail.hargaSatuan)} × ${detail.jumlah}',
-                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12), color: Colors.grey),
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 12),
+                  color: Colors.grey,
+                ),
               ),
             ],
           ),
@@ -1009,7 +1273,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   Widget _placeholderImage() {
     return Container(
       width: ResponsiveHelper.wp(context, 14.9).clamp(50.0, 64.0),
-              height: ResponsiveHelper.wp(context, 14.9).clamp(50.0, 64.0),
+      height: ResponsiveHelper.wp(context, 14.9).clamp(50.0, 64.0),
       color: Colors.grey[200],
       child: Icon(Icons.inventory_2_outlined, color: Colors.grey),
     );
@@ -1029,21 +1293,39 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         children: [
           Text(
             'Rincian Pembayaran',
-            style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14), fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: ResponsiveHelper.sp(context, 14),
+              fontWeight: FontWeight.w600,
+            ),
           ),
           SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
           if (_activePesanan.metodePembayaran != null) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Metode Pembayaran', style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey)),
+                Text(
+                  'Metode Pembayaran',
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 13),
+                    color: Colors.grey,
+                  ),
+                ),
                 Row(
                   children: [
-                    Icon(Icons.payment_rounded, size: ResponsiveHelper.sp(context, 15), color: Color(0xFF2A8A26)),
+                    Icon(
+                      Icons.payment_rounded,
+                      size: ResponsiveHelper.sp(context, 15),
+                      color: Color(0xFF2A8A26),
+                    ),
                     SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
                     Text(
-                      _getMetodePembayaranLabel(_activePesanan.metodePembayaran),
-                      style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w600),
+                      _getMetodePembayaranLabel(
+                        _activePesanan.metodePembayaran,
+                      ),
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 13),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -1056,8 +1338,17 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Subtotal Produk', style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey)),
-              Text(_formatRupiah(subtotal), style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13))),
+              Text(
+                'Subtotal Produk',
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 13),
+                  color: Colors.grey,
+                ),
+              ),
+              Text(
+                _formatRupiah(subtotal),
+                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13)),
+              ),
             ],
           ),
           SizedBox(height: ResponsiveHelper.hp(context, 1.0)),
@@ -1065,9 +1356,17 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Biaya Pengiriman', style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey)),
                 Text(
-                  _activePesanan.ongkir > 0 ? _formatRupiah(_activePesanan.ongkir) : 'Gratis',
+                  'Biaya Pengiriman',
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 13),
+                    color: Colors.grey,
+                  ),
+                ),
+                Text(
+                  _activePesanan.ongkir > 0
+                      ? _formatRupiah(_activePesanan.ongkir)
+                      : 'Gratis',
                   style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13)),
                 ),
               ],
@@ -1081,7 +1380,10 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             children: [
               Text(
                 'Total Pembayaran',
-                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14), fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 14),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               Text(
                 _formatRupiah(_activePesanan.totalHarga),

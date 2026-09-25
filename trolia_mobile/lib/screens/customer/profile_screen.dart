@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import '../../helpers/responsive_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../services/storage_service.dart';
 import '../../services/profile_service.dart';
+import '../../providers/user_provider.dart';
 import '../auth/login_screen.dart';
 import 'profile_detail_screen.dart';
 import 'pengaturan_akun_page.dart';
 import 'perizinan_aplikasi_page.dart';
 import 'tentang_aplikasi_page.dart';
 import 'customer_service_page.dart';
+import 'member_detail_screen.dart';
 import 'package:trolia_mobile/screens/customer/customer_home_screen.dart';
+import '../../utils/member_tier.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -29,6 +33,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _userName = '';
   String _email = '';
   String _role = '';
+  dynamic _memberSince;
   Map? _profileData;
   bool _isLoading = true;
 
@@ -44,21 +49,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final email = await _storageService.getEmail();
       final role = await _storageService.getRole();
       final token = await _storageService.getToken();
-      
+      final userProvider = context.read<UserProvider>();
+      final savedUser = userProvider.user;
       // Load full profile data from API
       Map? profileData;
       if (token != null) {
         final result = await _profileService.getProfile(token);
         if (result['statusCode'] == 200 && result['data'] != null) {
+          await userProvider.setUser(
+            Map<String, dynamic>.from(result['data'] as Map),
+          );
           profileData = result['data'] as Map;
         }
       }
-      
+
       setState(() {
         _userName = userName ?? 'User';
         _email = email ?? 'email@example.com';
         _role = role ?? 'customer';
         _profileData = profileData;
+        _memberSince = profileData?['created_at'] ?? savedUser?['created_at'];
         _isLoading = false;
       });
     } catch (e) {
@@ -109,9 +119,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (_) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        titlePadding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 2.5), ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 0.0)),
-        contentPadding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 1.5), ResponsiveHelper.wp(context, 5.3), ResponsiveHelper.hp(context, 1.0)),
-        actionsPadding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 0.0), ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 2.0)),
+        titlePadding: EdgeInsets.fromLTRB(
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 2.5),
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 0.0),
+        ),
+        contentPadding: EdgeInsets.fromLTRB(
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 1.5),
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 1.0),
+        ),
+        actionsPadding: EdgeInsets.fromLTRB(
+          ResponsiveHelper.wp(context, 4.3),
+          ResponsiveHelper.hp(context, 0.0),
+          ResponsiveHelper.wp(context, 4.3),
+          ResponsiveHelper.hp(context, 2.0),
+        ),
         title: Row(
           children: [
             Container(
@@ -121,40 +146,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: primaryGreen.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(Icons.logout_rounded, color: primaryGreen, size: ResponsiveHelper.sp(context, 18)),
+              child: Icon(
+                Icons.logout_rounded,
+                color: primaryGreen,
+                size: ResponsiveHelper.sp(context, 18),
+              ),
             ),
             SizedBox(width: ResponsiveHelper.wp(context, 3.2)),
-            Text('Keluar', style: TextStyle(fontSize: ResponsiveHelper.sp(context, 16), fontWeight: FontWeight.w800)),
+            Text(
+              'Keluar',
+              style: TextStyle(
+                fontSize: ResponsiveHelper.sp(context, 16),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ],
         ),
         content: Text(
           'Apakah kamu yakin ingin keluar dari akun ini?',
-          style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey.shade600),
+          style: TextStyle(
+            fontSize: ResponsiveHelper.sp(context, 13),
+            color: Colors.grey.shade600,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             style: TextButton.styleFrom(
               foregroundColor: Colors.grey.shade700,
-              padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3), vertical: ResponsiveHelper.hp(context, 1.2)),
+              padding: EdgeInsets.symmetric(
+                horizontal: ResponsiveHelper.wp(context, 4.3),
+                vertical: ResponsiveHelper.hp(context, 1.2),
+              ),
             ),
-            child: Text('Batal', style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w700)),
+            child: Text(
+              'Batal',
+              style: TextStyle(
+                fontSize: ResponsiveHelper.sp(context, 13),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryGreen,
               elevation: 0,
-              padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.8), vertical: ResponsiveHelper.hp(context, 1.2)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              padding: EdgeInsets.symmetric(
+                horizontal: ResponsiveHelper.wp(context, 4.8),
+                vertical: ResponsiveHelper.hp(context, 1.2),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
-            child: Text('Keluar', style: TextStyle(color: Colors.white, fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w700)),
+            child: Text(
+              'Keluar',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: ResponsiveHelper.sp(context, 13),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
     );
     if (confirm == true) {
-      await _storageService.clearAll();
+      await context.read<UserProvider>().clearUser();
       CustomerHomeScreen.bottomNavIndex.value = 2;
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
@@ -268,7 +327,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: ConstrainedBox(
             // Cap lebar konten di tablet/layar besar, konsisten dengan
             // halaman lain.
-            constraints: BoxConstraints(maxWidth: ResponsiveHelper.maxContentWidth(context)),
+            constraints: BoxConstraints(
+              maxWidth: ResponsiveHelper.maxContentWidth(context),
+            ),
             child: _isLoading
                 ? Center(child: CircularProgressIndicator(color: primaryGreen))
                 : _buildBody(),
@@ -300,7 +361,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           title: Text(
             'Akun',
             style: TextStyle(
-                color: Colors.white, fontSize: ResponsiveHelper.sp(context, 17), fontWeight: FontWeight.w800),
+              color: Colors.white,
+              fontSize: ResponsiveHelper.sp(context, 17),
+              fontWeight: FontWeight.w800,
+            ),
           ),
           flexibleSpace: FlexibleSpaceBar(
             background: Container(
@@ -329,11 +393,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ResponsiveHelper.wp(context, 4.3),
               // Tambah safe-area bawah supaya tombol Keluar tidak mepet
               // ke gesture-nav bar.
-              ResponsiveHelper.hp(context, 3.9) + ResponsiveHelper.bottomSafeAreaPadding(context),
+              ResponsiveHelper.hp(context, 3.9) +
+                  ResponsiveHelper.bottomSafeAreaPadding(context),
             ),
             child: Column(
               children: [
                 _buildProfileCard(),
+                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                _buildMemberTierCard(),
                 SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
                 _buildProgressCard(),
                 SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
@@ -371,16 +438,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ? CachedNetworkImage(
                         imageUrl: _profileData!['photo_url'],
                         fit: BoxFit.cover,
-                        placeholder: (context, url) => Container(
-                          color: Colors.grey.shade200,
-                        ),
+                        placeholder: (context, url) =>
+                            Container(color: Colors.grey.shade200),
                         errorWidget: (context, url, error) => Center(
                           child: Text(
                             _getInitials(),
                             style: TextStyle(
-                                fontSize: ResponsiveHelper.sp(context, 20),
-                                fontWeight: FontWeight.bold,
-                                color: primaryGreen),
+                              fontSize: ResponsiveHelper.sp(context, 20),
+                              fontWeight: FontWeight.bold,
+                              color: primaryGreen,
+                            ),
                           ),
                         ),
                       )
@@ -388,9 +455,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Text(
                           _getInitials(),
                           style: TextStyle(
-                              fontSize: ResponsiveHelper.sp(context, 20),
-                              fontWeight: FontWeight.bold,
-                              color: primaryGreen),
+                            fontSize: ResponsiveHelper.sp(context, 20),
+                            fontWeight: FontWeight.bold,
+                            color: primaryGreen,
+                          ),
                         ),
                       ),
               ),
@@ -400,20 +468,128 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_userName,
-                      style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 15), fontWeight: FontWeight.w800)),
+                  Text(
+                    _userName,
+                    style: TextStyle(
+                      fontSize: ResponsiveHelper.sp(context, 15),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   SizedBox(height: ResponsiveHelper.hp(context, 0.4)),
-                  Text(_email,
-                      style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey.shade500)),
+                  Text(
+                    _email,
+                    style: TextStyle(
+                      fontSize: ResponsiveHelper.sp(context, 13),
+                      color: Colors.grey.shade500,
+                    ),
+                  ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded,
-                color: Colors.grey.shade400, size: ResponsiveHelper.sp(context, 22)),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.grey.shade400,
+              size: ResponsiveHelper.sp(context, 22),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildMemberTierCard() {
+    final tier = context.watch<UserProvider>().memberTier;
+    final theme = getMemberTierTheme(tier);
+    final themeText = theme['text'] as Color;
+    final themeStart = theme['bgStart'] as Color;
+    final themeEnd = theme['bgEnd'] as Color;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(ResponsiveHelper.wp(context, 4.1)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [themeStart, themeEnd],
+          transform: const GradientRotation(135 * 3.141592653589793 / 180),
+        ),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.07),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.18),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.emoji_events_rounded, color: themeText, size: 17),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Member ${getMemberTierLabel(tier)}',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: themeText,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Text(
+                      'Harga spesial di setiap produk',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: themeText.withOpacity(0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => MemberDetailScreen(
+                    memberTier: tier,
+                    userName: _userName,
+                    email: _email,
+                    memberSince: _memberSince,
+                  ),
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                'Lihat manfaat',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: themeText,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -441,44 +617,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: primaryGreen.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(Icons.person_rounded,
-                  color: primaryGreen, size: ResponsiveHelper.sp(context, 24)),
+              child: Icon(
+                Icons.person_rounded,
+                color: primaryGreen,
+                size: ResponsiveHelper.sp(context, 24),
+              ),
             ),
             SizedBox(width: ResponsiveHelper.wp(context, 3.7)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Lengkapi profil kamu dulu, yuk!',
-                      style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 12), fontWeight: FontWeight.w700)),
+                  Text(
+                    'Lengkapi profil kamu dulu, yuk!',
+                    style: TextStyle(
+                      fontSize: ResponsiveHelper.sp(context, 12),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   SizedBox(height: ResponsiveHelper.hp(context, 0.7)),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
                       value: progress,
                       backgroundColor: Colors.grey.shade200,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(primaryGreen),
+                      valueColor: AlwaysStoppedAnimation<Color>(primaryGreen),
                       minHeight: 6,
                     ),
                   ),
                   SizedBox(height: ResponsiveHelper.hp(context, 0.5)),
-                  Text(completionMessage,
-                      style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 11), color: Colors.grey.shade500)),
+                  Text(
+                    completionMessage,
+                    style: TextStyle(
+                      fontSize: ResponsiveHelper.sp(context, 11),
+                      color: Colors.grey.shade500,
+                    ),
+                  ),
                 ],
               ),
             ),
             SizedBox(width: ResponsiveHelper.wp(context, 2.7)),
-            Text('$completed/$total',
-                style: TextStyle(
-                    fontSize: ResponsiveHelper.sp(context, 13),
-                    fontWeight: FontWeight.w800,
-                    color: primaryGreen)),
+            Text(
+              '$completed/$total',
+              style: TextStyle(
+                fontSize: ResponsiveHelper.sp(context, 13),
+                fontWeight: FontWeight.w800,
+                color: primaryGreen,
+              ),
+            ),
             SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
-            Icon(Icons.chevron_right_rounded,
-                color: Colors.grey.shade400, size: ResponsiveHelper.sp(context, 20)),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.grey.shade400,
+              size: ResponsiveHelper.sp(context, 20),
+            ),
           ],
         ),
       ),
@@ -488,21 +680,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildMenuSection() {
     final menuItems = [
       _MenuItem(
-          icon: Icons.settings_rounded,
-          label: 'Pengaturan Akun',
-          subtitle: 'Ubah Kata Sandi & Kelola Alamat Pengiriman'),
+        icon: Icons.settings_rounded,
+        label: 'Pengaturan Akun',
+        subtitle: 'Ubah Kata Sandi & Kelola Alamat Pengiriman',
+      ),
       _MenuItem(
-          icon: Icons.notifications_none_rounded,
-          label: 'Perizinan Aplikasi',
-          subtitle: 'Kelola Notifikasi & Akses Lokasi'),
+        icon: Icons.notifications_none_rounded,
+        label: 'Perizinan Aplikasi',
+        subtitle: 'Kelola Notifikasi & Akses Lokasi',
+      ),
       _MenuItem(
-          icon: Icons.info_outline_rounded,
-          label: 'Tentang Aplikasi',
-          subtitle: 'Syarat Ketentuan & Kebijakan Privasi'),
+        icon: Icons.info_outline_rounded,
+        label: 'Tentang Aplikasi',
+        subtitle: 'Syarat Ketentuan & Kebijakan Privasi',
+      ),
       _MenuItem(
-          icon: Icons.headset_mic_rounded,
-          label: 'Customer Service',
-          subtitle: 'Hubungi tim support Trolia'),
+        icon: Icons.headset_mic_rounded,
+        label: 'Customer Service',
+        subtitle: 'Hubungi tim support Trolia',
+      ),
     ];
 
     return Container(
@@ -511,9 +707,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 8,
-              offset: Offset(0, 2)),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -529,50 +726,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   bottom: isLast ? Radius.circular(14) : Radius.zero,
                 ),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3), vertical: ResponsiveHelper.hp(context, 1.7)),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ResponsiveHelper.wp(context, 4.3),
+                    vertical: ResponsiveHelper.hp(context, 1.7),
+                  ),
                   child: Row(
                     children: [
                       Container(
-                        width: ResponsiveHelper.wp(context, 9.6).clamp(30.0, 44.0),
-              height: ResponsiveHelper.wp(context, 9.6).clamp(30.0, 44.0),
+                        width: ResponsiveHelper.wp(
+                          context,
+                          9.6,
+                        ).clamp(30.0, 44.0),
+                        height: ResponsiveHelper.wp(
+                          context,
+                          9.6,
+                        ).clamp(30.0, 44.0),
                         decoration: BoxDecoration(
                           color: primaryGreen.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Icon(item.icon,
-                            color: primaryGreen, size: ResponsiveHelper.sp(context, 18)),
+                        child: Icon(
+                          item.icon,
+                          color: primaryGreen,
+                          size: ResponsiveHelper.sp(context, 18),
+                        ),
                       ),
                       SizedBox(width: ResponsiveHelper.wp(context, 3.7)),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(item.label,
-                                style: TextStyle(
-                                    fontSize: ResponsiveHelper.sp(context, 13),
-                                    fontWeight: FontWeight.w600)),
+                            Text(
+                              item.label,
+                              style: TextStyle(
+                                fontSize: ResponsiveHelper.sp(context, 13),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                             if (item.subtitle != null) ...[
-                              SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
-                              Text(item.subtitle!,
-                                  style: TextStyle(
-                                      fontSize: ResponsiveHelper.sp(context, 11),
-                                      color: Colors.grey.shade500)),
+                              SizedBox(
+                                height: ResponsiveHelper.hp(context, 0.2),
+                              ),
+                              Text(
+                                item.subtitle!,
+                                style: TextStyle(
+                                  fontSize: ResponsiveHelper.sp(context, 11),
+                                  color: Colors.grey.shade500,
+                                ),
+                              ),
                             ],
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded,
-                          color: Colors.grey.shade400, size: ResponsiveHelper.sp(context, 20)),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.grey.shade400,
+                        size: ResponsiveHelper.sp(context, 20),
+                      ),
                     ],
                   ),
                 ),
               ),
               if (!isLast)
                 Divider(
-                    height: 1,
-                    indent: 66,
-                    endIndent: 16,
-                    color: Colors.grey.shade100),
+                  height: 1,
+                  indent: 66,
+                  endIndent: 16,
+                  color: Colors.grey.shade100,
+                ),
             ],
           );
         }),
@@ -584,27 +805,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return GestureDetector(
       onTap: _logout,
       child: Container(
-        padding: EdgeInsets.symmetric(vertical: ResponsiveHelper.hp(context, 2.0)),
+        padding: EdgeInsets.symmetric(
+          vertical: ResponsiveHelper.hp(context, 2.0),
+        ),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 8,
-                offset: Offset(0, 2)),
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
           ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.logout_rounded, color: Colors.red, size: ResponsiveHelper.sp(context, 18)),
+            Icon(
+              Icons.logout_rounded,
+              color: Colors.red,
+              size: ResponsiveHelper.sp(context, 18),
+            ),
             SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
-            Text('Keluar',
-                style: TextStyle(
-                    color: Colors.red,
-                    fontSize: ResponsiveHelper.sp(context, 14),
-                    fontWeight: FontWeight.w700)),
+            Text(
+              'Keluar',
+              style: TextStyle(
+                color: Colors.red,
+                fontSize: ResponsiveHelper.sp(context, 14),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ],
         ),
       ),
@@ -620,9 +851,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 8,
-              offset: Offset(0, 2)),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: child,

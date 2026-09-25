@@ -58,7 +58,6 @@ public function index(Request $request)
         $pesanan->detailPesanan->each(function ($detail) use ($user) {
             if ($detail->barang) {
                 $detail->barang->harga = $detail->barang->hargaUntukUser($user);
-                $detail->barang->harga_mitra = $detail->barang->harga_mitra;
             }
         });
 
@@ -90,6 +89,28 @@ public function index(Request $request)
      */
     public function store(Request $request)
     {
+        $metodePembayaran = strtolower(trim((string) ($request->input('metode_pembayaran') ?? $request->input('metode') ?? '')));
+
+        if ($metodePembayaran === 'cash') {
+            $request->merge([
+                'metode' => 'cash',
+                'metode_pembayaran' => 'cash',
+                'metode_pengiriman' => 'pickup',
+            ]);
+        } elseif ($metodePembayaran === 'cod') {
+            $request->merge([
+                'metode' => 'cod',
+                'metode_pembayaran' => 'cod',
+            ]);
+        } elseif ($metodePembayaran === 'transfer') {
+            $request->merge([
+                'metode' => 'transfer',
+                'metode_pembayaran' => 'transfer',
+            ]);
+        }
+
+        $metodePembayaran = strtolower(trim((string) ($request->input('metode_pembayaran') ?? $request->input('metode') ?? '')));
+
         $validated = $request->validate([
             'alamat_pengiriman' => ['required', 'string'],
             'catatan' => ['nullable', 'string'],
@@ -222,9 +243,25 @@ public function index(Request $request)
         try {
             $finalTotalHarga = max(0, $totalHarga + $ongkir - $diskonVoucher);
 
+            if ($metodePembayaran === 'cash') {
+                $statusAwalPesanan = 'selesai';
+                $pesananMetode = 'cash';
+            } elseif ($metodePembayaran === 'cod') {
+                $statusAwalPesanan = 'diproses';
+                $pesananMetode = 'cod';
+            } elseif ($metodePembayaran === 'transfer') {
+                $statusAwalPesanan = 'diproses';
+                $pesananMetode = 'transfer';
+            } else {
+                $statusAwalPesanan = 'pending';
+                $pesananMetode = $metodePembayaran ?: 'cod';
+            }
+
             $pesanan = (new Pesanan())->forceFill([
                 'user_id' => $request->user()->id,
-                'status' => 'pending',
+                'status' => $statusAwalPesanan,
+                'metode' => strtolower($pesananMetode),
+                'metode_pembayaran' => strtolower($pesananMetode),
                 'total_harga' => $finalTotalHarga,
                 'ongkir' => $ongkir,
                 'metode_pengiriman' => $validated['metode_pengiriman'],
@@ -248,17 +285,22 @@ public function index(Request $request)
 
             PesananTracking::create([
                 'pesanan_id' => $pesanan->id,
-                'status' => 'pending',
+                'status' => $statusAwalPesanan,
                 'keterangan' => 'Pesanan berhasil dibuat dan menunggu konfirmasi',
             ]);
 
             \App\Services\NotificationService::createPesananBaru($pesanan->id);
 
+            $statusNotif = $statusAwalPesanan === 'selesai' ? 'selesai' : 'diproses';
+            $pesanNotif = $statusNotif === 'selesai'
+                ? 'Pesanan ' . ($pesanan->nomor_transaksi ?? ('#' . $pesanan->id)) . ' berhasil dibuat dan telah selesai.'
+                : 'Pesanan ' . ($pesanan->nomor_transaksi ?? ('#' . $pesanan->id)) . ' berhasil dibuat dan menunggu diproses.';
+
             \App\Services\NotificationService::createUntukPelanggan(
                 $pesanan->user_id,
                 'status_pesanan',
                 'Pesanan Berhasil Dibuat',
-                'Pesanan ' . ($pesanan->nomor_transaksi ?? ('#' . $pesanan->id)) . ' berhasil dibuat dan menunggu diproses.',
+                $pesanNotif,
                 $pesanan->id,
                 'pesanan'
             );
@@ -293,7 +335,6 @@ public function index(Request $request)
             $pesanan->detailPesanan->each(function ($detail) use ($request) {
                 if ($detail->barang) {
                     $detail->barang->harga = $detail->barang->hargaUntukUser($request->user());
-                    $detail->barang->harga_mitra = $detail->barang->harga_mitra;
                 }
             });
 
@@ -323,7 +364,6 @@ public function index(Request $request)
         $pesanan->detailPesanan->each(function ($detail) use ($request) {
             if ($detail->barang) {
                 $detail->barang->harga = $detail->barang->hargaUntukUser($request->user());
-                $detail->barang->harga_mitra = $detail->barang->harga_mitra;
             }
         });
 

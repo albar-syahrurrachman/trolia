@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import '../utils/member_tier.dart';
 
 class StorageService {
   static const String _tokenKey         = 'token';
@@ -57,6 +58,12 @@ class StorageService {
       }
     }
     return null;
+  }
+
+  Future<String> getMemberTier() async {
+    final user = await getUser();
+    if (user == null) return 'bronze';
+    return normalizeMemberTier(user['member_tier'] ?? user['memberTier']);
   }
 
   Future<void> clearAll() async {

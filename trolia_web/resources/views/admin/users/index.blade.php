@@ -124,6 +124,7 @@
                         <th>Nomor Telepon</th>
                         <th>Tanggal Daftar</th>
                         @if($activeRole !== 'kurir')
+                            <th>Tier Member</th>
                             <th>Free Ongkir</th>
                         @endif
                         <th style="width:90px;">Aksi</th>
@@ -147,6 +148,24 @@
                             <td style="color:#666;">{{ $user->whatsapp }}</td>
                             <td style="color:#888;">{{ $tglStr }}</td>
                             @if($activeRole !== 'kurir')
+                                <td>
+                                    @php
+                                        $memberTier = $user->member_tier ?? 'bronze';
+                                        $tierStyle = match($memberTier) {
+                                            'silver' => 'background:#E5E7EB;color:#4B5563;',
+                                            'gold' => 'background:#FEF3C7;color:#B45309;',
+                                            default => 'background:#FDE9DA;color:#9A5B2E;',
+                                        };
+                                        $tierLabel = match($memberTier) {
+                                            'silver' => 'Silver (Mitra)',
+                                            'gold' => 'Gold (Karyawan)',
+                                            default => 'Bronze (Pelanggan Biasa)',
+                                        };
+                                    @endphp
+                                    <span style="{{ $tierStyle }} border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;text-transform:uppercase;display:inline-block;min-width:72px;text-align:center;">
+                                        {{ $tierLabel }}
+                                    </span>
+                                </td>
                                 <td>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch"
@@ -340,6 +359,18 @@
                             style="border-radius:8px;border:1px solid #ddd;padding:10px 12px;font-size:13px;">
                         <small class="text-danger" style="display:none;" id="editTanggalLahirError"></small>
                     </div>
+
+                    @if($activeRole !== 'kurir')
+                        <div class="mb-3">
+                            <label for="editMemberTier" class="form-label fw-600" style="font-size:13px;color:#333;margin-bottom:8px;">Tier Member</label>
+                            <select class="form-select" id="editMemberTier" name="member_tier" style="border-radius:8px;border:1px solid #ddd;padding:10px 12px;font-size:13px;">
+                                <option value="bronze">Bronze (Pelanggan Biasa)</option>
+                                <option value="silver">Silver (Mitra)</option>
+                                <option value="gold">Gold (Karyawan)</option>
+                            </select>
+                            <small class="text-danger" style="display:none;" id="editMemberTierError"></small>
+                        </div>
+                    @endif
 
                     {{-- Jenis Kelamin Field --}}
                     <div class="mb-3" id="editJenisKelaminField">
@@ -579,6 +610,11 @@ function editUser(user) {
     document.getElementById('editUserEmail').value = user.email;
     document.getElementById('editUserPassword').value = '';
     document.getElementById('editTanggalLahir').value = user.tanggal_lahir ? user.tanggal_lahir.substring(0, 10) : '';
+    const memberTier = user.member_tier || 'bronze';
+    const memberTierInput = document.getElementById('editMemberTier');
+    if (memberTierInput) {
+        memberTierInput.value = ['bronze', 'silver', 'gold'].includes(memberTier) ? memberTier : 'bronze';
+    }
     document.getElementById('editJenisKelamin').value = user.jenis_kelamin || '';
     document.getElementById('editStatusPernikahan').value = user.status_pernikahan || '';
 
@@ -673,6 +709,10 @@ function submitEditForm() {
     const tanggalLahir = document.getElementById('editTanggalLahir').value;
     if (tanggalLahir) {
         formData.append('tanggal_lahir', tanggalLahir);
+    }
+    const memberTier = document.getElementById('editMemberTier');
+    if (memberTier) {
+        formData.append('member_tier', memberTier.value || 'bronze');
     }
     const jenisKelamin = document.getElementById('editJenisKelamin').value;
     if (jenisKelamin) {
@@ -891,7 +931,13 @@ document.getElementById('editJenisKelamin').addEventListener('change', () => {
         let html = '';
         users.forEach(function(user, index) {
             const userJson = JSON.stringify(user).replace(/'/g, '&#39;');
+            const memberTier = (user.member_tier || 'bronze');
+            const tierStyle = memberTier === 'silver' ? 'background:#E5E7EB;color:#4B5563;' : memberTier === 'gold' ? 'background:#FEF3C7;color:#B45309;' : 'background:#FDE9DA;color:#9A5B2E;';
+            const tierLabel = memberTier === 'silver' ? 'Silver (Mitra)' : memberTier === 'gold' ? 'Gold (Karyawan)' : 'Bronze (Pelanggan Biasa)';
             const freeOngkirCell = activeRole === 'kurir' ? '' : `
+                    <td>
+                        <span style="${tierStyle} border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;text-transform:uppercase;display:inline-block;min-width:72px;text-align:center;">${tierLabel}</span>
+                    </td>
                     <td>
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" role="switch"

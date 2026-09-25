@@ -72,6 +72,36 @@
             font-size: 1.35rem;
         }
 
+        /* Admin pagination */
+        .pagination {
+            gap: 0.35rem;
+        }
+        .pagination .page-link {
+            min-width: 2.25rem;
+            min-height: 2.25rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #198754;
+            border-radius: 0.45rem;
+            border-color: #d8e9df;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #198754;
+            border-color: #198754;
+            color: #fff;
+        }
+        .pagination .page-link:hover {
+            color: #146c43;
+            background-color: #e9f7ef;
+            border-color: #b9dfc8;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #9aa9a0;
+            background-color: #f8faf9;
+            border-color: #e5eee8;
+        }
+
         /* Layout wrapper */
         .layout-wrapper {
             display: flex;
@@ -571,6 +601,14 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link @if(request()->routeIs('admin.expenses*') || request()->routeIs('admin.expense-categories*')) active @endif" href="/admin/expenses">
+                        <i class="bi bi-wallet2"></i> Pengeluaran
+                    </a>
+                    <a class="nav-link @if(request()->routeIs('admin.incomes*')) active @endif" href="{{ route('admin.incomes.index') }}">
+                        <i class="bi bi-cash-coin"></i> Pemasukan
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link @if(request()->routeIs('admin.notifikasi-promo*')) active @endif" href="/admin/notifikasi-promo">
                         <i class="bi bi-megaphone"></i> Notifikasi Promo
                     </a>
@@ -601,8 +639,13 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link @if(request()->routeIs('admin.laporan*')) active @endif" href="/admin/laporan">
-                        <i class="bi bi-graph-up"></i> Laporan
+                    <a class="nav-link @if(request()->routeIs('admin.laporan') || request()->routeIs('admin.laporan.data') || request()->routeIs('admin.laporan.export.*')) active @endif" href="/admin/laporan">
+                        <i class="bi bi-graph-up"></i> Laporan Trolia
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @if(request()->routeIs('admin.laporan-kantin*')) active @endif" href="{{ route('admin.laporan-kantin') }}">
+                        <i class="bi bi-cup-hot"></i> Laporan Kantin
                     </a>
                 </li>
                 <li class="nav-item">

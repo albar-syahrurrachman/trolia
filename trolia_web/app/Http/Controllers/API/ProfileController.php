@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\HubAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -146,7 +147,34 @@ class ProfileController extends Controller
                 'email',
                 Rule::unique('users')->ignore($user->id),
             ],
+            'password' => ['required', 'string'],
         ]);
+
+        // Kalau user SUDAH ter-migrasi ke hub, verifikasi & update lewat hub dulu
+        if (!empty($user->uuid)) {
+            $hubAuthService = app(HubAuthService::class);
+            $hubResult = $hubAuthService->updateEmail(
+                $user->email,
+                $validated['password'],
+                $validated['email']
+            );
+
+            if (($hubResult['success'] ?? false) !== true) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $hubResult['message'] ?? 'Gagal memperbarui email',
+                ], 422);
+            }
+        } else {
+            // User belum ter-migrasi: verifikasi password lokal dulu sebagai
+            // pengaman minimal, karena update email tetap butuh konfirmasi identitas
+            if (!Hash::check($validated['password'], $user->password)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Password salah',
+                ], 401);
+            }
+        }
 
         // Reset email verification when email is changed
         $user->update([

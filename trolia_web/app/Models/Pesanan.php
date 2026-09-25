@@ -17,6 +17,8 @@ class Pesanan extends Model
         'email_pembeli_manual',
         'dibuat_oleh_admin_id',
         'status',
+        'metode',
+        'metode_pembayaran',
         'total_harga',
         'ongkir',
         'metode_pengiriman',

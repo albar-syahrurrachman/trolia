@@ -1,7 +1,9 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../models/pesanan_model.dart';
 import '../../services/ulasan_service.dart';
 import '../../services/storage_service.dart';
+import '../../providers/user_provider.dart';
 import '../../helpers/notification_helper.dart';
 import '../../utils/constants.dart';
 import '../ulasan_screen.dart';
@@ -69,7 +71,7 @@ class _RatingUlasanPageState extends State<RatingUlasanPage> {
   }
 
   Future<void> _navigateToReviewScreen(Map<String, dynamic> item) async {
-    final user = await _storageService.getUser();
+    final user = context.read<UserProvider>().user;
     final userId = int.tryParse(user?['id']?.toString() ?? '0') ?? 0;
 
     if (!mounted) return;

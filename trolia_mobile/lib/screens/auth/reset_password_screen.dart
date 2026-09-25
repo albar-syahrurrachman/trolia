@@ -107,7 +107,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         },
         body: jsonEncode({
           'email': widget.email,
-          'token': widget.token,
+          'otp': widget.token,
           'password': _passwordCtrl.text,
         }),
       );

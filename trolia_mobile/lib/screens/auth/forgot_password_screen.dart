@@ -28,9 +28,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   void initState() {
     super.initState();
-    // FIX: konsisten dengan screen lain — pastikan mode edge-to-edge aktif
-    // supaya warna status bar / nav bar sistem bisa dikontrol penuh.
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
   @override

@@ -73,15 +73,15 @@ class _PromoScreenState extends State<PromoScreen> {
   }
 
   String _formatRupiah(double price) {
-    return 'Rp${price.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.')}';
+    return 'Rp${price.toStringAsFixed(0).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.')}';
   }
 
   List<BarangModel> get _filteredBarangs {
     final keyword = _searchController.text.trim().toLowerCase();
     return _promoBarangs.where((b) {
       final matchKategori =
-          _selectedKategoriId == null || b.kategoriBarangId == _selectedKategoriId;
+          _selectedKategoriId == null ||
+          b.kategoriBarangId == _selectedKategoriId;
       final matchSearch =
           keyword.isEmpty || b.nama.toLowerCase().contains(keyword);
       return matchKategori && matchSearch;
@@ -102,187 +102,222 @@ class _PromoScreenState extends State<PromoScreen> {
         systemNavigationBarDividerColor: Colors.transparent,
       ),
       child: Scaffold(
-      backgroundColor: Color(0xFFF5F5F5),
-      appBar: AppBar(
-        backgroundColor: primaryGreen,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        title: Text(
-          'Promo',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: ResponsiveHelper.sp(context, 18),
-          ),
-        ),
-        actions: [
-          Padding(
-            padding: EdgeInsets.only(right: ResponsiveHelper.wp(context, 3.2)),
-            child: buildKeranjangIconButton(context),
-          ),
-        ],
-      ),
-      // FIX: Align(topCenter) — bukan Center — supaya konten tetap nempel
-      // di atas, bukan ngambang di tengah kalau list promo pendek/kosong.
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: ResponsiveHelper.maxContentWidth(context)),
-          child: RefreshIndicator(
-        color: primaryGreen,
-        onRefresh: _loadData,
-        child: ListView(
-          children: [
-            SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
-
-            // ── Search Bar ─────────────────────────────────────────────
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3)),
-              child: AnimatedContainer(
-                duration: Duration(milliseconds: 200),
-                height: ResponsiveHelper.hp(context, 5.4).clamp(40.0, 50.0),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: _searchFocused
-                        ? primaryGreen.withOpacity(0.5)
-                        : Colors.grey.shade200,
-                    width: 1.5,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _searchFocused
-                          ? primaryGreen.withOpacity(0.1)
-                          : Colors.black.withOpacity(0.05),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(width: ResponsiveHelper.wp(context, 3.2)),
-                    Icon(
-                      Icons.search,
-                      color: _searchFocused ? primaryGreen : Colors.grey.shade400,
-                      size: ResponsiveHelper.sp(context, 20),
-                    ),
-                    SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
-                    Expanded(
-                      child: Theme(
-                        data: Theme.of(context).copyWith(
-                          textSelectionTheme: TextSelectionThemeData(
-                            cursorColor: primaryGreen,
-                            selectionColor: Color(0xFF2A8A26),
-                            selectionHandleColor: Color(0xFF2A8A26),
-                          ),
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          focusNode: _searchFocus,
-                          onChanged: (_) => setState(() {}),
-                          cursorColor: primaryGreen,
-                          style: TextStyle(
-                            fontSize: ResponsiveHelper.sp(context, 13),
-                            color: Color(0xFF1E1E1E),
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Cari produk promo...',
-                            hintStyle: TextStyle(
-                              color: Colors.grey.shade400,
-                              fontSize: ResponsiveHelper.sp(context, 13),
-                            ),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_searchController.text.isNotEmpty)
-                      GestureDetector(
-                        onTap: () {
-                          _searchController.clear();
-                          _searchFocus.unfocus();
-                          setState(() {});
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 3.2)),
-                          child: Container(
-                            width: ResponsiveHelper.wp(context, 4.8).clamp(12.0, 26.0),
-              height: ResponsiveHelper.wp(context, 4.8).clamp(12.0, 26.0),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade300,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.close_rounded,
-                              color: Colors.white,
-                              size: ResponsiveHelper.sp(context, 12),
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      SizedBox(width: ResponsiveHelper.wp(context, 3.7)),
-                  ],
-                ),
-              ),
+        backgroundColor: Color(0xFFF5F5F5),
+        appBar: AppBar(
+          backgroundColor: primaryGreen,
+          elevation: 0,
+          automaticallyImplyLeading: false,
+          title: Text(
+            'Promo',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: ResponsiveHelper.sp(context, 18),
             ),
-
-            _buildKategoriSection(),
-
+          ),
+          actions: [
             Padding(
-              padding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 2.0), ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 1.2)),
-              child: Row(
+              padding: EdgeInsets.only(
+                right: ResponsiveHelper.wp(context, 3.2),
+              ),
+              child: buildKeranjangIconButton(context),
+            ),
+          ],
+        ),
+        // FIX: Align(topCenter) — bukan Center — supaya konten tetap nempel
+        // di atas, bukan ngambang di tengah kalau list promo pendek/kosong.
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: ResponsiveHelper.maxContentWidth(context),
+            ),
+            child: RefreshIndicator(
+              color: primaryGreen,
+              onRefresh: _loadData,
+              child: ListView(
                 children: [
-                  Text(
-                    _selectedKategoriId == null
-                        ? 'Produk Promo'
-                        : _kategoris
-                            .firstWhere(
-                              (k) => k.id == _selectedKategoriId,
-                              orElse: () => _kategoris.first,
-                            )
-                            .nama,
-                    style: TextStyle(
-                      fontSize: ResponsiveHelper.sp(context, 14),
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF1E1E1E),
+                  SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
+
+                  // ── Search Bar ─────────────────────────────────────────────
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: ResponsiveHelper.wp(context, 4.3),
                     ),
-                  ),
-                  Spacer(),
-                  if (_selectedKategoriId != null)
-                    GestureDetector(
-                      onTap: () => setState(() => _selectedKategoriId = null),
-                      child: Row(
-                        children: [
-                          Text(
-                            'Reset filter',
-                            style: TextStyle(
-                              fontSize: ResponsiveHelper.sp(context, 12),
-                              fontWeight: FontWeight.w600,
-                              color: primaryGreen,
-                            ),
+                    child: AnimatedContainer(
+                      duration: Duration(milliseconds: 200),
+                      height: ResponsiveHelper.hp(
+                        context,
+                        5.4,
+                      ).clamp(40.0, 50.0),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: _searchFocused
+                              ? primaryGreen.withOpacity(0.5)
+                              : Colors.grey.shade200,
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _searchFocused
+                                ? primaryGreen.withOpacity(0.1)
+                                : Colors.black.withOpacity(0.05),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
                           ),
-                          SizedBox(width: ResponsiveHelper.wp(context, 1.1)),
-                          Icon(Icons.close, size: ResponsiveHelper.sp(context, 14), color: primaryGreen),
                         ],
                       ),
-                    )
-                  else
-                    SizedBox.shrink(),
+                      child: Row(
+                        children: [
+                          SizedBox(width: ResponsiveHelper.wp(context, 3.2)),
+                          Icon(
+                            Icons.search,
+                            color: _searchFocused
+                                ? primaryGreen
+                                : Colors.grey.shade400,
+                            size: ResponsiveHelper.sp(context, 20),
+                          ),
+                          SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
+                          Expanded(
+                            child: Theme(
+                              data: Theme.of(context).copyWith(
+                                textSelectionTheme: TextSelectionThemeData(
+                                  cursorColor: primaryGreen,
+                                  selectionColor: Color(0xFF2A8A26),
+                                  selectionHandleColor: Color(0xFF2A8A26),
+                                ),
+                              ),
+                              child: TextField(
+                                controller: _searchController,
+                                focusNode: _searchFocus,
+                                onChanged: (_) => setState(() {}),
+                                cursorColor: primaryGreen,
+                                style: TextStyle(
+                                  fontSize: ResponsiveHelper.sp(context, 13),
+                                  color: Color(0xFF1E1E1E),
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Cari produk promo...',
+                                  hintStyle: TextStyle(
+                                    color: Colors.grey.shade400,
+                                    fontSize: ResponsiveHelper.sp(context, 13),
+                                  ),
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_searchController.text.isNotEmpty)
+                            GestureDetector(
+                              onTap: () {
+                                _searchController.clear();
+                                _searchFocus.unfocus();
+                                setState(() {});
+                              },
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: ResponsiveHelper.wp(context, 3.2),
+                                ),
+                                child: Container(
+                                  width: ResponsiveHelper.wp(
+                                    context,
+                                    4.8,
+                                  ).clamp(12.0, 26.0),
+                                  height: ResponsiveHelper.wp(
+                                    context,
+                                    4.8,
+                                  ).clamp(12.0, 26.0),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade300,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    color: Colors.white,
+                                    size: ResponsiveHelper.sp(context, 12),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            SizedBox(width: ResponsiveHelper.wp(context, 3.7)),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  _buildKategoriSection(),
+
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      ResponsiveHelper.wp(context, 4.3),
+                      ResponsiveHelper.hp(context, 2.0),
+                      ResponsiveHelper.wp(context, 4.3),
+                      ResponsiveHelper.hp(context, 1.2),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          _selectedKategoriId == null
+                              ? 'Produk Promo'
+                              : _kategoris
+                                    .firstWhere(
+                                      (k) => k.id == _selectedKategoriId,
+                                      orElse: () => _kategoris.first,
+                                    )
+                                    .nama,
+                          style: TextStyle(
+                            fontSize: ResponsiveHelper.sp(context, 14),
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1E1E1E),
+                          ),
+                        ),
+                        Spacer(),
+                        if (_selectedKategoriId != null)
+                          GestureDetector(
+                            onTap: () =>
+                                setState(() => _selectedKategoriId = null),
+                            child: Row(
+                              children: [
+                                Text(
+                                  'Reset filter',
+                                  style: TextStyle(
+                                    fontSize: ResponsiveHelper.sp(context, 12),
+                                    fontWeight: FontWeight.w600,
+                                    color: primaryGreen,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: ResponsiveHelper.wp(context, 1.1),
+                                ),
+                                Icon(
+                                  Icons.close,
+                                  size: ResponsiveHelper.sp(context, 14),
+                                  color: primaryGreen,
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          SizedBox.shrink(),
+                      ],
+                    ),
+                  ),
+
+                  _buildPromoList(),
+                  // Safe-area bawah, otomatis menyesuaikan jenis navigasi device.
+                  SizedBox(
+                    height:
+                        ResponsiveHelper.hp(context, 3.0) +
+                        ResponsiveHelper.bottomSafeAreaPadding(context),
+                  ),
                 ],
               ),
             ),
-
-            _buildPromoList(),
-            // Safe-area bawah, otomatis menyesuaikan jenis navigasi device.
-            SizedBox(height: ResponsiveHelper.hp(context, 3.0) + ResponsiveHelper.bottomSafeAreaPadding(context)),
-          ],
-        ),
-      ),
           ),
         ),
       ),
@@ -302,7 +337,9 @@ class _PromoScreenState extends State<PromoScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3)),
+            padding: EdgeInsets.symmetric(
+              horizontal: ResponsiveHelper.wp(context, 4.3),
+            ),
             child: Text(
               'Kategori Promo',
               style: TextStyle(
@@ -315,25 +352,35 @@ class _PromoScreenState extends State<PromoScreen> {
           SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3)),
+            padding: EdgeInsets.symmetric(
+              horizontal: ResponsiveHelper.wp(context, 4.3),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: row1
-                      .map((k) => Padding(
-                            padding: EdgeInsets.only(right: ResponsiveHelper.wp(context, 2.7)),
-                            child: _buildKategoriItem(k),
-                          ))
+                      .map(
+                        (k) => Padding(
+                          padding: EdgeInsets.only(
+                            right: ResponsiveHelper.wp(context, 2.7),
+                          ),
+                          child: _buildKategoriItem(k),
+                        ),
+                      )
                       .toList(),
                 ),
                 SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
                 Row(
                   children: row2
-                      .map((k) => Padding(
-                            padding: EdgeInsets.only(right: ResponsiveHelper.wp(context, 2.7)),
-                            child: _buildKategoriItem(k),
-                          ))
+                      .map(
+                        (k) => Padding(
+                          padding: EdgeInsets.only(
+                            right: ResponsiveHelper.wp(context, 2.7),
+                          ),
+                          child: _buildKategoriItem(k),
+                        ),
+                      )
                       .toList(),
                 ),
               ],
@@ -422,12 +469,18 @@ class _PromoScreenState extends State<PromoScreen> {
 
     if (_filteredBarangs.isEmpty) {
       return Padding(
-        padding: EdgeInsets.symmetric(vertical: ResponsiveHelper.hp(context, 7.4)),
+        padding: EdgeInsets.symmetric(
+          vertical: ResponsiveHelper.hp(context, 7.4),
+        ),
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.local_offer_outlined, size: ResponsiveHelper.sp(context, 56), color: Colors.grey.shade300),
+              Icon(
+                Icons.local_offer_outlined,
+                size: ResponsiveHelper.sp(context, 56),
+                color: Colors.grey.shade300,
+              ),
               SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
               Text(
                 _searchController.text.isNotEmpty || _selectedKategoriId != null
@@ -450,9 +503,12 @@ class _PromoScreenState extends State<PromoScreen> {
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         physics: ClampingScrollPhysics(),
-        padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3)),
+        padding: EdgeInsets.symmetric(
+          horizontal: ResponsiveHelper.wp(context, 4.3),
+        ),
         itemCount: _filteredBarangs.length,
-        itemBuilder: (context, index) => _buildPromoCard(_filteredBarangs[index]),
+        itemBuilder: (context, index) =>
+            _buildPromoCard(_filteredBarangs[index]),
       ),
     );
   }
@@ -466,7 +522,7 @@ class _PromoScreenState extends State<PromoScreen> {
   }
 
   double _productCardHeight(BuildContext context) {
-    return _productImageHeight(context) + 112;
+    return _productImageHeight(context) + 124;
   }
 
   double _productButtonHeight(BuildContext context) {
@@ -476,6 +532,8 @@ class _PromoScreenState extends State<PromoScreen> {
   Widget _buildPromoCard(BarangModel barang) {
     final punya_diskon = barang.diskonAktif && barang.hargaDiskon != null;
     final tersedia = barang.stok > 0;
+    final hasDasarPrice =
+        barang.hargaDasar > 0 && barang.hargaDasar != barang.harga;
     final cardWidth = _productCardWidth(context);
     final imageHeight = _productImageHeight(context);
     final buttonHeight = _productButtonHeight(context);
@@ -548,7 +606,10 @@ class _PromoScreenState extends State<PromoScreen> {
                     top: 6,
                     right: 6,
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 1.6), vertical: ResponsiveHelper.hp(context, 0.4)),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: ResponsiveHelper.wp(context, 1.6),
+                        vertical: ResponsiveHelper.hp(context, 0.4),
+                      ),
                       decoration: BoxDecoration(
                         color: kRed,
                         borderRadius: BorderRadius.circular(8),
@@ -567,7 +628,12 @@ class _PromoScreenState extends State<PromoScreen> {
             ),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 2.1), ResponsiveHelper.hp(context, 0.7), ResponsiveHelper.wp(context, 2.1), ResponsiveHelper.hp(context, 0.7)),
+                padding: EdgeInsets.fromLTRB(
+                  ResponsiveHelper.wp(context, 2.1),
+                  ResponsiveHelper.hp(context, 0.7),
+                  ResponsiveHelper.wp(context, 2.1),
+                  ResponsiveHelper.hp(context, 0.7),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -582,48 +648,75 @@ class _PromoScreenState extends State<PromoScreen> {
                       ),
                     ),
                     SizedBox(height: ResponsiveHelper.hp(context, 0.1)),
-                    Text(
-                      'per ${barang.satuan}',
-                      style: TextStyle(fontSize: ResponsiveHelper.sp(context, 9.5), color: Colors.grey.shade500),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tersedia
+                            ? primaryGreen.withOpacity(0.1)
+                            : Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        tersedia ? 'Tersedia' : 'Stok habis',
+                        style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 9),
+                          fontWeight: FontWeight.w700,
+                          color: tersedia ? primaryGreen : Colors.red.shade400,
+                        ),
+                      ),
                     ),
                     SizedBox(height: ResponsiveHelper.hp(context, 0.5)),
-                    if (punya_diskon) ...[
-                      Text(
-                        _formatRupiah(barang.hargaDiskon!),
-                        style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 12.5),
-                          fontWeight: FontWeight.w800,
-                          color: primaryGreen,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _formatRupiah(barang.harga),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: ResponsiveHelper.sp(context, 12.5),
+                              fontWeight: FontWeight.w800,
+                              color: primaryGreen,
+                            ),
+                          ),
                         ),
-                      ),
-                      Text(
-                        _formatRupiah(barang.harga),
-                        style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 10),
-                          color: Colors.grey,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ] else
-                      Text(
-                        _formatRupiah(barang.harga),
-                        style: TextStyle(
-                          fontSize: ResponsiveHelper.sp(context, 12.5),
-                          fontWeight: FontWeight.w800,
-                          color: primaryGreen,
-                        ),
-                      ),
+                        if (hasDasarPrice) ...[
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              _formatRupiah(barang.hargaDasar),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: ResponsiveHelper.sp(context, 9),
+                                color: Colors.grey,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     Spacer(),
                     SizedBox(
                       width: double.infinity,
                       height: buttonHeight,
                       child: ElevatedButton(
-                        onPressed: tersedia ? () => handleTambahKeranjang(context, barang) : null,
+                        onPressed: tersedia
+                            ? () => handleTambahKeranjang(context, barang)
+                            : null,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: tersedia ? primaryGreen : Colors.grey.shade400,
+                          backgroundColor: tersedia
+                              ? primaryGreen
+                              : Colors.grey.shade400,
                           disabledBackgroundColor: Colors.grey.shade400,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(7)),
+                            borderRadius: BorderRadius.circular(7),
+                          ),
                           elevation: 0,
                           padding: EdgeInsets.zero,
                         ),
