@@ -30,6 +30,7 @@ class _AkunKurirScreenState extends State<AkunKurirScreen> {
   String _email = '-';
   Map? _profileData;
   bool _isLoading = true;
+  int _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
 
   @override
   void initState() {
@@ -51,6 +52,8 @@ class _AkunKurirScreenState extends State<AkunKurirScreen> {
         final result = await ProfileService().getProfile(token);
         if (result['statusCode'] == 200 && result['data'] != null) {
           profile = result['data'] as Map;
+          localName = profile['name']?.toString() ?? localName;
+          localEmail = profile['email']?.toString() ?? localEmail;
         }
       }
 
@@ -59,6 +62,7 @@ class _AkunKurirScreenState extends State<AkunKurirScreen> {
         _userName = localName;
         _email = localEmail;
         _profileData = profile;
+        _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
         _isLoading = false;
       });
     } catch (e) {
@@ -265,6 +269,8 @@ class _AkunKurirScreenState extends State<AkunKurirScreen> {
                 child: _profileData?['photo_url'] != null
                     ? CachedNetworkImage(
                         imageUrl: _profileData!['photo_url'],
+                      cacheKey:
+                        '${_profileData!['photo_url']}_$_photoCacheVersion',
                         width: 52,
                         height: 52,
                         fit: BoxFit.cover,

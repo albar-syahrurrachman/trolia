@@ -204,8 +204,8 @@ class _CustomerServicePageState extends State<CustomerServicePage> {
                       final message = Uri.encodeComponent(
                         'Halo, saya ingin menghubungi Customer Service Trolia. Mohon bantuannya. 🙏',
                       );
-                      final waUri = Uri.parse('whatsapp://send?phone=6281990608817&text=$message');
-                      final waWebUri = Uri.parse('https://api.whatsapp.com/send?phone=6281990608817&text=$message');
+                      final waUri = Uri.parse('whatsapp://send?phone=6281122856500&text=$message');
+                      final waWebUri = Uri.parse('https://wa.me/6281122856500?text=$message');
                       
                       if (await canLaunchUrl(waUri)) {
                         await launchUrl(waUri);

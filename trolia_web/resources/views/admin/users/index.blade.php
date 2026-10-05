@@ -145,7 +145,7 @@
                             <td>{{ $index + 1 }}</td>
                             <td><span style="font-weight:600;color:#1a1a2e;">{{ $user->name }}</span></td>
                             <td style="color:#666;">{{ $user->email }}</td>
-                            <td style="color:#666;">{{ $user->whatsapp }}</td>
+                            <td style="color:#666;">{{ format_phone_local($user->whatsapp) }}</td>
                             <td style="color:#888;">{{ $tglStr }}</td>
                             @if($activeRole !== 'kurir')
                                 <td>

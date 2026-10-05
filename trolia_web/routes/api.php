@@ -34,6 +34,12 @@ Route::post('/forgot-password/verify-otp', [ForgotPasswordController::class, 've
 Route::post('/forgot-password/reset-password', [ForgotPasswordController::class, 'resetPassword']);
 Route::get('/app-update-check', [\App\Http\Controllers\API\NotificationController::class, 'publicLatestUpdate']);
 
+Route::prefix('v1')->group(function () {
+    Route::post('verify-otp/email', [AuthController::class, 'verifyOtpEmail']);
+    Route::post('request-phone-change', [AuthController::class, 'requestPhoneChange']);
+    Route::post('confirm-phone-change', [AuthController::class, 'confirmPhoneChange']);
+});
+
 // Email verification — akses dari link di email (tanpa auth)
 Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
     ->middleware('signed')
@@ -49,7 +55,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // =============================================
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::put('/profile', [ProfileController::class, 'update']);
-    Route::post('/profile/email', [ProfileController::class, 'updateEmail']);
+    Route::post('/profile/email/request', [ProfileController::class, 'requestEmailChange']);
+    Route::post('/profile/email/confirm', [ProfileController::class, 'confirmEmailChange']);
     Route::post('/profile/foto', [ProfileController::class, 'uploadFoto']);
     Route::post('/profile/change-password', [ProfileController::class, 'changePassword']);
     Route::post('/customer-service/send-email', [CustomerServiceController::class, 'sendEmail']);

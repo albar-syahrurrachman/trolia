@@ -79,7 +79,11 @@ class TentangAplikasiPage extends StatelessWidget {
           constraints: BoxConstraints(maxWidth: ResponsiveHelper.maxContentWidth(context)),
           child: Padding(
         padding: EdgeInsets.all(ResponsiveHelper.wp(context, 4.3)),
-        child: Container(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
@@ -158,6 +162,9 @@ class TentangAplikasiPage extends StatelessWidget {
                 ],
               );
             }),
+          ),
+        ),
+            ],
           ),
         ),
       ),

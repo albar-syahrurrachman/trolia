@@ -41,6 +41,12 @@ android {
         versionName = flutter.versionName
     }
 
+    // === TAMBAHKAN BLOK INI UNTUK MATIKAN LINT VITAL TERKAIT METASPACE CRASH ===
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     signingConfigs {
         create("release") {
             keyAlias = keystoreProperties["keyAlias"] as String

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../services/storage_service.dart';
 import '../../services/profile_service.dart';
 import '../../utils/constants.dart';
+import '../../utils/phone_formatter.dart';
 import '../../helpers/notification_helper.dart';
 
 class EmailCustomerServicePage extends StatefulWidget {
@@ -196,7 +197,7 @@ class _EmailCustomerServicePageState extends State<EmailCustomerServicePage> {
                         // Nomor HP
                         _buildReadOnlyField(
                           label: 'Nomor HP',
-                          value: _noHp.isNotEmpty ? _noHp : '-',
+                          value: formatPhoneLocal(_noHp),
                         ),
                         SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
 

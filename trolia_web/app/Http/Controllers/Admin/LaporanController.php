@@ -42,7 +42,9 @@ class LaporanController extends Controller
             $isPickup = $p->metode_pengiriman === 'pickup';
 
             $nama = $p->user?->name ?? $p->nama_pembeli_manual ?? '-';
-            $telepon = $p->user?->whatsapp ?? $p->whatsapp_pembeli_manual ?? '-';
+            $telepon = $p->user?->whatsapp !== null
+                ? format_phone_local($p->user->whatsapp)
+                : ($p->whatsapp_pembeli_manual ?? '-');
             $alamat = $isPickup
                 ? ($toko->alamat ?? 'Ambil di Toko')
                 : ($p->alamat_pengiriman ?: ($p->user?->alamat ?? '-'));

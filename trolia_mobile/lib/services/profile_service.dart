@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:io';
@@ -29,6 +30,7 @@ class ProfileService {
   Future<Map> updateProfile(
     String token, {
     String? name,
+    String? whatsapp,
     String? tanggalLahir,
     String? jenisKelamin,
     String? statusPernikahan,
@@ -40,20 +42,31 @@ class ProfileService {
     try {
       // If there are files to upload, use multipart form with _method=PUT
       if (fotoKtp != null || fotoToko != null) {
-        final request = http.MultipartRequest('POST', Uri.parse('${Constants.baseUrl}/profile'));
+        final request = http.MultipartRequest(
+          'POST',
+          Uri.parse('${Constants.baseUrl}/profile'),
+        );
         request.headers.addAll({'Authorization': 'Bearer $token'});
         request.fields['_method'] = 'PUT';
         if (name != null) request.fields['name'] = name;
-        if (tanggalLahir != null) request.fields['tanggal_lahir'] = tanggalLahir;
-        if (jenisKelamin != null) request.fields['jenis_kelamin'] = jenisKelamin;
-        if (statusPernikahan != null) request.fields['status_pernikahan'] = statusPernikahan;
+        if (whatsapp != null) request.fields['whatsapp'] = whatsapp;
+        if (tanggalLahir != null)
+          request.fields['tanggal_lahir'] = tanggalLahir;
+        if (jenisKelamin != null)
+          request.fields['jenis_kelamin'] = jenisKelamin;
+        if (statusPernikahan != null)
+          request.fields['status_pernikahan'] = statusPernikahan;
         if (namaToko != null) request.fields['nama_toko'] = namaToko;
         if (lokasiMitra != null) request.fields['lokasi_mitra'] = lokasiMitra;
         if (fotoKtp != null) {
-          request.files.add(await http.MultipartFile.fromPath('foto_ktp', fotoKtp.path));
+          request.files.add(
+            await http.MultipartFile.fromPath('foto_ktp', fotoKtp.path),
+          );
         }
         if (fotoToko != null) {
-          request.files.add(await http.MultipartFile.fromPath('foto_toko', fotoToko.path));
+          request.files.add(
+            await http.MultipartFile.fromPath('foto_toko', fotoToko.path),
+          );
         }
 
         final streamedResponse = await request.send();
@@ -68,9 +81,11 @@ class ProfileService {
 
       final body = <String, dynamic>{};
       if (name != null) body['name'] = name;
+      if (whatsapp != null) body['whatsapp'] = whatsapp;
       if (tanggalLahir != null) body['tanggal_lahir'] = tanggalLahir;
       if (jenisKelamin != null) body['jenis_kelamin'] = jenisKelamin;
-      if (statusPernikahan != null) body['status_pernikahan'] = statusPernikahan;
+      if (statusPernikahan != null)
+        body['status_pernikahan'] = statusPernikahan;
       if (namaToko != null) body['nama_toko'] = namaToko;
       if (lokasiMitra != null) body['lokasi_mitra'] = lokasiMitra;
 
@@ -93,16 +108,90 @@ class ProfileService {
     }
   }
 
-  // ── POST /api/profile/email
-  Future<Map> updateEmail(String token, String email) async {
+  Future<Map> requestPhoneChange(
+    String email,
+    String currentPassword,
+    String newPhone,
+  ) async {
     try {
       final response = await http.post(
-        Uri.parse('${Constants.baseUrl}/profile/email'),
+        Uri.parse('${Constants.baseUrl}/v1/request-phone-change'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': email,
+          'current_password': currentPassword,
+          'new_phone': newPhone,
+        }),
+      );
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map) {
+        decoded['statusCode'] = response.statusCode;
+        return decoded;
+      }
+      return {'statusCode': response.statusCode, 'body': decoded};
+    } catch (e) {
+      return {'error': e.toString()};
+    }
+  }
+
+  Future<Map> confirmPhoneChange(
+    String email,
+    String newPhone,
+    String otp,
+  ) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${Constants.baseUrl}/v1/confirm-phone-change'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email, 'new_phone': newPhone, 'otp': otp}),
+      );
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map) {
+        decoded['statusCode'] = response.statusCode;
+        return decoded;
+      }
+      return {'statusCode': response.statusCode, 'body': decoded};
+    } catch (e) {
+      return {'error': e.toString()};
+    }
+  }
+
+  // ── POST /api/profile/email/request
+  Future<Map> requestEmailChange(
+    String token,
+    String email,
+    String password,
+  ) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${Constants.baseUrl}/profile/email/request'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
         },
-        body: jsonEncode({'email': email}),
+        body: jsonEncode({'email': email, 'password': password}),
+      );
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map) {
+        decoded['statusCode'] = response.statusCode;
+        return decoded;
+      }
+      return {'statusCode': response.statusCode, 'body': decoded};
+    } catch (e) {
+      return {'error': e.toString()};
+    }
+  }
+
+  // ── POST /api/profile/email/confirm
+  Future<Map> confirmEmailChange(String token, String email, String otp) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${Constants.baseUrl}/profile/email/confirm'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'email': email, 'otp': otp}),
       );
       final decoded = jsonDecode(response.body);
       if (decoded is Map) {
@@ -117,23 +206,101 @@ class ProfileService {
 
   // ── POST /api/email/verification-notification
   Future<Map> sendEmailVerificationNotification(String token) async {
+    final uri = Uri.parse(
+      '${Constants.baseUrl}/email/verification-notification',
+    );
     try {
       final response = await http.post(
-        Uri.parse('${Constants.baseUrl}/email/verification-notification'),
+        uri,
         headers: {
           'Content-Type': 'application/json',
+          'Accept': 'application/json',
           'Authorization': 'Bearer $token',
         },
       );
-      final decoded = jsonDecode(response.body);
+
+      _logEmailVerificationResponse(response.statusCode, response.body);
+
+      dynamic decoded;
+      try {
+        decoded = jsonDecode(response.body);
+      } on FormatException {
+        final body = response.body.trim();
+        return {
+          'statusCode': response.statusCode,
+          'responseBody': response.body,
+          'message': body.isNotEmpty && !body.startsWith('<')
+              ? 'HTTP ${response.statusCode}: $body'
+              : 'HTTP ${response.statusCode}: Server mengembalikan respons non-JSON. Lihat log untuk response body lengkap.',
+        };
+      }
+
       if (decoded is Map) {
         decoded['statusCode'] = response.statusCode;
+        decoded['responseBody'] = response.body;
+        if (response.statusCode >= 400 &&
+            (decoded['message'] == null ||
+                decoded['message'].toString().trim().isEmpty)) {
+          final errors = decoded['errors'];
+          if (errors is Map && errors.isNotEmpty) {
+            final firstError = errors.values.first;
+            decoded['message'] = firstError is List && firstError.isNotEmpty
+                ? firstError.first.toString()
+                : firstError.toString();
+          } else {
+            decoded['message'] = 'Server tidak memberikan pesan error.';
+          }
+        }
+        if (response.statusCode >= 400) {
+          decoded['message'] =
+              'HTTP ${response.statusCode}: ${decoded['message']}';
+        }
         return decoded;
       }
-      return {'statusCode': response.statusCode, 'body': decoded};
+
+      return {
+        'statusCode': response.statusCode,
+        'body': decoded,
+        'responseBody': response.body,
+        'message': response.statusCode >= 400
+            ? 'HTTP ${response.statusCode}: Respons server bukan objek JSON.'
+            : null,
+      };
     } catch (e) {
-      return {'error': e.toString()};
+      _logEmailVerificationFailure(uri.toString(), e);
+      return {
+        'error': e.toString(),
+        'message':
+            'Tidak dapat menghubungi server untuk mengirim email verifikasi: $e',
+      };
     }
+  }
+
+  void _logEmailVerificationResponse(int statusCode, String responseBody) {
+    if (!kDebugMode) return;
+
+    debugPrint(
+      '[ProfileService] Email verification response: '
+      'POST ${Constants.baseUrl}/email/verification-notification '
+      'status=$statusCode',
+    );
+    const chunkSize = 800;
+    for (var start = 0; start < responseBody.length; start += chunkSize) {
+      final end = (start + chunkSize).clamp(0, responseBody.length);
+      debugPrint(
+        '[ProfileService] response body: ${responseBody.substring(start, end)}',
+      );
+    }
+    if (responseBody.isEmpty) {
+      debugPrint('[ProfileService] response body: <empty>');
+    }
+  }
+
+  void _logEmailVerificationFailure(String uri, Object error) {
+    if (!kDebugMode) return;
+    debugPrint(
+      '[ProfileService] Email verification request failed: POST $uri; $error',
+    );
   }
 
   // ── POST /api/profile/foto (Upload profile photo)
@@ -143,21 +310,16 @@ class ProfileService {
         'POST',
         Uri.parse('${Constants.baseUrl}/profile/foto'),
       );
-      
-      request.headers.addAll({
-        'Authorization': 'Bearer $token',
-      });
-      
+
+      request.headers.addAll({'Authorization': 'Bearer $token'});
+
       request.files.add(
-        await http.MultipartFile.fromPath(
-          'foto',
-          imageFile.path,
-        ),
+        await http.MultipartFile.fromPath('foto', imageFile.path),
       );
-      
+
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
-      
+
       final decoded = jsonDecode(response.body);
       if (decoded is Map) {
         decoded['statusCode'] = response.statusCode;

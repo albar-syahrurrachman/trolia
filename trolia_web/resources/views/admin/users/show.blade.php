@@ -59,7 +59,7 @@
             <table style="width:100%;border-collapse:collapse;">
                 <tr style="border-bottom:1px solid #f5f5f5;">
                     <td style="padding:12px 0;font-size:13px;color:#888;width:160px;">Nomor Handphone</td>
-                    <td style="padding:12px 0;font-size:13.5px;color:#333;">{{ $user->whatsapp ?? 'Belum diisi' }}</td>
+                    <td style="padding:12px 0;font-size:13.5px;color:#333;">{{ format_phone_local($user->whatsapp) }}</td>
                 </tr>
                 <tr>
                     <td style="padding:12px 0;font-size:13px;color:#888;">Email</td>

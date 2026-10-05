@@ -12,6 +12,16 @@ class NotificationHelper {
     );
   }
 
+  static void showOtpError(String message) {
+    _showNotification(
+      message,
+      const Color(0xFFFF4D4D),
+      Icons.error_outline,
+      borderRadius: 12,
+      fontWeight: FontWeight.w600,
+    );
+  }
+
   static void showSuccess(String message) {
     _showNotification(
       message,
@@ -28,7 +38,13 @@ class NotificationHelper {
     );
   }
 
-  static void _showNotification(String message, Color backgroundColor, IconData icon) {
+  static void _showNotification(
+    String message,
+    Color backgroundColor,
+    IconData icon, {
+    double borderRadius = 10,
+    FontWeight fontWeight = FontWeight.bold,
+  }) {
     final navigatorState = navigatorKey.currentState;
     final overlayState = navigatorState?.overlay;
     final context = navigatorKey.currentContext;
@@ -70,7 +86,7 @@ class NotificationHelper {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
                   color: backgroundColor,
-                    borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(borderRadius),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black26,
@@ -86,9 +102,9 @@ class NotificationHelper {
                     Expanded(
                       child: Text(
                         message,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: fontWeight,
                           fontSize: 13,
                         ),
                       ),

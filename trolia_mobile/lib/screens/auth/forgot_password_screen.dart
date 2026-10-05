@@ -76,7 +76,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _hubungiCS() async {
-    const phone   = '6281990608817';
+    const phone   = '6281122856500';
     const message =
         'Halo Customer Service Trolia, saya tidak menerima kode OTP untuk reset kata sandi. Mohon bantuannya. Terima kasih.';
     final encodedMsg  = Uri.encodeComponent(message);

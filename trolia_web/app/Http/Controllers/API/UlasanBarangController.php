@@ -258,7 +258,7 @@ class UlasanBarangController extends Controller
                 'user' => [
                     'id' => $review->user->id,
                     'name' => $review->user->name,
-                    'photo' => $review->user->foto_profil ? asset('storage/' . $review->user->foto_profil) : null,
+                    'photo' => $review->user->photo_url,
                 ],
                 'fotos' => $review->fotos->map(function ($foto) {
                     $extension = strtolower(pathinfo($foto->foto_path, PATHINFO_EXTENSION));
@@ -339,7 +339,7 @@ class UlasanBarangController extends Controller
                 'user' => [
                     'id' => $review->user->id,
                     'name' => $review->user->name,
-                    'photo' => $review->user->foto_profil ? asset('storage/' . $review->user->foto_profil) : null,
+                    'photo' => $review->user->photo_url,
                 ],
                 'fotos' => $review->fotos->map(function ($foto) {
                     $extension = strtolower(pathinfo($foto->foto_path, PATHINFO_EXTENSION));

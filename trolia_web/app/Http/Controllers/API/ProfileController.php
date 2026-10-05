@@ -40,8 +40,9 @@ class ProfileController extends Controller
             'success' => true,
             'data' => [
                 ...$user->toArray(),
+                'tanggal_lahir' => $user->tanggal_lahir?->format('Y-m-d'),
                 'role' => $role,
-                'photo_url' => $user->foto_profil ? url('storage/' . $user->foto_profil) : null,
+                'photo_url' => $user->photo_url,
                 'foto_ktp_url' => $user->foto_ktp ? url('storage/' . $user->foto_ktp) : null,
                 'foto_toko_url' => $user->foto_toko ? url('storage/' . $user->foto_toko) : null,
             ],
@@ -123,8 +124,141 @@ class ProfileController extends Controller
             'message' => 'Profil berhasil diperbarui',
             'data' => [
                 ...$user->toArray(),
+                'tanggal_lahir' => $user->tanggal_lahir?->format('Y-m-d'),
                 'role' => $role,
-                'photo_url' => $user->foto_profil ? url('storage/' . $user->foto_profil) : null,
+                'photo_url' => $user->photo_url,
+                'foto_ktp_url' => $user->foto_ktp ? url('storage/' . $user->foto_ktp) : null,
+                'foto_toko_url' => $user->foto_toko ? url('storage/' . $user->foto_toko) : null,
+            ],
+        ]);
+    }
+
+    public function requestEmailChange(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('users')->ignore($user->id),
+            ],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (!empty($user->uuid)) {
+            $hubAuthService = app(HubAuthService::class);
+            $hubResult = $hubAuthService->requestEmailChange(
+                $user->email,
+                $validated['password'],
+                $validated['email']
+            );
+
+            if (($hubResult['success'] ?? false) !== true) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $hubResult['message'] ?? 'Gagal meminta perubahan email',
+                ], 422);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Kode OTP telah dikirim ke email baru',
+            ]);
+        }
+
+        if (!Hash::check($validated['password'], $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Password salah',
+            ], 401);
+        }
+
+        $user->update([
+            'email' => $validated['email'],
+            'email_verified_at' => null,
+        ]);
+
+        $role = null;
+        if (method_exists($user, 'getRoleNames')) {
+            try {
+                $role = $user->getRoleNames()->first();
+            } catch (\Throwable $e) {
+                $role = null;
+            }
+        }
+
+        if (!$role && isset($user->role)) {
+            $role = $user->role;
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Email berhasil diperbarui. Silakan verifikasi email baru Anda.',
+            'data' => [
+                ...$user->toArray(),
+                'role' => $role,
+                'photo_url' => $user->photo_url,
+                'foto_ktp_url' => $user->foto_ktp ? url('storage/' . $user->foto_ktp) : null,
+                'foto_toko_url' => $user->foto_toko ? url('storage/' . $user->foto_toko) : null,
+            ],
+        ]);
+    }
+
+    public function confirmEmailChange(Request $request)
+    {
+        $user = $request->user();
+
+        if (empty($user->uuid)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada proses ganti email yang perlu dikonfirmasi',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'otp' => ['required', 'string', 'size:6'],
+        ]);
+
+        $hubAuthService = app(HubAuthService::class);
+        $hubResult = $hubAuthService->confirmEmailChange(
+            $user->email,
+            $validated['email'],
+            $validated['otp']
+        );
+
+        if (($hubResult['success'] ?? false) !== true) {
+            return response()->json([
+                'success' => false,
+                'message' => $hubResult['message'] ?? 'Gagal mengonfirmasi perubahan email',
+            ], 422);
+        }
+
+        $user->email = $validated['email'];
+        $user->email_verified_at = null;
+        $user->save();
+
+        $role = null;
+        if (method_exists($user, 'getRoleNames')) {
+            try {
+                $role = $user->getRoleNames()->first();
+            } catch (\Throwable $e) {
+                $role = null;
+            }
+        }
+
+        if (!$role && isset($user->role)) {
+            $role = $user->role;
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Email berhasil diperbarui. Silakan verifikasi email baru Anda.',
+            'data' => [
+                ...$user->toArray(),
+                'role' => $role,
+                'photo_url' => $user->photo_url,
                 'foto_ktp_url' => $user->foto_ktp ? url('storage/' . $user->foto_ktp) : null,
                 'foto_toko_url' => $user->foto_toko ? url('storage/' . $user->foto_toko) : null,
             ],
@@ -202,7 +336,7 @@ class ProfileController extends Controller
             'data' => [
                 ...$user->toArray(),
                 'role' => $role,
-                'photo_url' => $user->foto_profil ? url('storage/' . $user->foto_profil) : null,
+                'photo_url' => $user->photo_url,
                 'foto_ktp_url' => $user->foto_ktp ? url('storage/' . $user->foto_ktp) : null,
                 'foto_toko_url' => $user->foto_toko ? url('storage/' . $user->foto_toko) : null,
             ],
@@ -223,17 +357,40 @@ class ProfileController extends Controller
             'foto' => 'required|image|mimes:jpeg,png,jpg|max:5120',
         ]);
 
-        // Delete old photo if exists
-        if ($user->foto_profil && Storage::disk('public')->exists($user->foto_profil)) {
-            Storage::disk('public')->delete($user->foto_profil);
-        }
+        $oldPhoto = $user->foto_profil;
 
-        // Store new photo to storage/app/public/foto_profil/
-        $fotoPath = $request->file('foto')->store('foto_profil', 'public');
+        if ($user->uuid) {
+            $hubResult = app(HubAuthService::class)->updateAvatarFromUploadedFile(
+                $user->uuid,
+                $request->file('foto')
+            );
+
+            if (($hubResult['success'] ?? false) !== true) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $hubResult['message'] ?? 'Gagal memperbarui foto profil',
+                ], 502);
+            }
+
+            $fotoPath = $hubResult['avatar_url'];
+        } else {
+            // Keep local storage for accounts that have not migrated to hub-auth-api.
+            if ($user->foto_profil && Storage::disk('public')->exists($user->foto_profil)) {
+                Storage::disk('public')->delete($user->foto_profil);
+            }
+
+            $fotoPath = $request->file('foto')->store('foto_profil', 'public');
+        }
 
         $user->update([
             'foto_profil' => $fotoPath,
         ]);
+
+        if ($user->uuid && $oldPhoto && !str_starts_with($oldPhoto, 'http://') && !str_starts_with($oldPhoto, 'https://')) {
+            if (Storage::disk('public')->exists($oldPhoto)) {
+                Storage::disk('public')->delete($oldPhoto);
+            }
+        }
 
         // Refresh user to get updated data including photoUrl accessor
         $user->refresh();
@@ -259,7 +416,7 @@ class ProfileController extends Controller
                 return [
                     ...$user->toArray(),
                     'role' => $role,
-                    'photo_url' => url('storage/' . $user->foto_profil),
+                    'photo_url' => $user->photo_url,
                     'foto_ktp_url' => $user->foto_ktp ? url('storage/' . $user->foto_ktp) : null,
                     'foto_toko_url' => $user->foto_toko ? url('storage/' . $user->foto_toko) : null,
                 ];

@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Models\FcmToken;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Attributes\Attribute;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -69,7 +69,22 @@ class User extends Authenticatable implements MustVerifyEmail
     protected function photoUrl(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->foto_profil ? asset('storage/' . $this->foto_profil) : null,
+            get: function ($value, array $attributes): ?string {
+                $photo = $attributes['foto_profil'] ?? null;
+                if (!is_string($photo) || $photo === '') {
+                    return null;
+                }
+
+                if (preg_match('~^https?://~i', $photo)) {
+                    return preg_replace('~^https?://~i', 'https://', $photo);
+                }
+
+                if (str_starts_with($photo, '//')) {
+                    return 'https:' . $photo;
+                }
+
+                return secure_url('storage/' . ltrim($photo, '/'));
+            },
         );
     }
 

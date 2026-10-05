@@ -55,7 +55,7 @@
                     </div>
                     <div class="col-sm-4">
                         <p class="text-muted mb-1" style="font-size:12px;">WhatsApp</p>
-                        <p class="fw-600 mb-0">{{ $kurir->kurir->whatsapp ?? '-' }}</p>
+                        <p class="fw-600 mb-0">{{ format_phone_local($kurir->kurir->whatsapp) }}</p>
                     </div>
                 </div>
             </div>

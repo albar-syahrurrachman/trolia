@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
 {
@@ -102,6 +103,35 @@ class AuthController extends Controller
         $user = User::where('email', $validated['email'])->first();
 
         if (!$user) {
+            $hubAuthService = app(HubAuthService::class);
+            $hubResult = $hubAuthService->login($validated['email'], $validated['password']);
+
+            if (($hubResult['success'] ?? false) === true) {
+                $hubUuid = $hubResult['data']['user_uuid'] ?? null;
+                $user = $hubUuid ? User::where('uuid', $hubUuid)->first() : null;
+
+                if ($user) {
+                    $user->email = $validated['email'];
+                    if (array_key_exists('phone', $hubResult['data'] ?? [])) {
+                        $user->whatsapp = $hubResult['data']['phone'];
+                    }
+                    $user->password = Hash::make($validated['password']);
+                    $user->save();
+
+                    $token = $user->createToken('auth_token')->plainTextToken;
+
+                    return response()->json([
+                        'message'      => 'Login successful',
+                        'access_token' => $token,
+                        'token_type'   => 'Bearer',
+                        'user'         => array_merge($user->toArray(), [
+                            'member_tier' => $user->member_tier ?? 'bronze',
+                        ]),
+                        'roles'        => $user->getRoleNames(),
+                    ]);
+                }
+            }
+
             return response()->json([
                 'message' => 'Email tidak ditemukan',
             ], 404);
@@ -148,6 +178,14 @@ class AuthController extends Controller
                 ], 503);
             }
 
+            if (!empty($hubResult['data']['name'])) {
+                $user->name = $hubResult['data']['name'];
+            }
+
+            if (!empty($hubResult['data']['avatar'])) {
+                $user->foto_profil = $hubResult['data']['avatar'];
+            }
+
             $user->password = Hash::make($validated['password']);
             $user->save();
         }
@@ -172,5 +210,74 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Logout successful',
         ]);
+    }
+
+    public function verifyOtpEmail(Request $request, HubAuthService $hubAuthService)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'email'],
+            'otp' => ['required', 'digits:6'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'status' => 'error',
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $result = $hubAuthService->verifyOtpEmail(
+            (string) $request->input('email'),
+            (string) $request->input('otp')
+        );
+
+        if (($result['success'] ?? false) === true) {
+            return response()->json([
+                'success' => true,
+                'status' => 'success',
+                'message' => $result['message'] ?? 'Kode OTP valid.',
+            ], 200);
+        }
+
+        return response()->json([
+            'success' => false,
+            'status' => 'error',
+            'message' => $result['message'] ?? 'Kode OTP salah atau telah kadaluarsa.',
+        ], $result['status_code'] ?? 503);
+    }
+
+    public function requestPhoneChange(Request $request, HubAuthService $hubAuthService)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'current_password' => ['required', 'string'],
+            'new_phone' => ['required', 'string'],
+        ]);
+
+        $result = $hubAuthService->requestPhoneChange(
+            $validated['email'],
+            $validated['current_password'],
+            $validated['new_phone']
+        );
+
+        return response()->json($result['body'], $result['status_code']);
+    }
+
+    public function confirmPhoneChange(Request $request, HubAuthService $hubAuthService)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'new_phone' => ['required', 'string'],
+            'otp' => ['required', 'string'],
+        ]);
+
+        $result = $hubAuthService->confirmPhoneChange(
+            $validated['email'],
+            $validated['new_phone'],
+            $validated['otp']
+        );
+
+        return response()->json($result['body'], $result['status_code']);
     }
 }

@@ -15,6 +15,7 @@ import 'customer_service_page.dart';
 import 'member_detail_screen.dart';
 import 'package:trolia_mobile/screens/customer/customer_home_screen.dart';
 import '../../utils/member_tier.dart';
+import '../../utils/verification_status.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -36,6 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   dynamic _memberSince;
   Map? _profileData;
   bool _isLoading = true;
+  int _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
 
   @override
   void initState() {
@@ -49,10 +51,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final email = await _storageService.getEmail();
       final role = await _storageService.getRole();
       final token = await _storageService.getToken();
+      if (!mounted) return;
+
       final userProvider = context.read<UserProvider>();
       final savedUser = userProvider.user;
-      // Load full profile data from API
-      Map? profileData;
+      Map? profileData = savedUser;
       if (token != null) {
         final result = await _profileService.getProfile(token);
         if (result['statusCode'] == 200 && result['data'] != null) {
@@ -60,20 +63,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Map<String, dynamic>.from(result['data'] as Map),
           );
           profileData = result['data'] as Map;
+          _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
         }
       }
 
+      if (!mounted) return;
       setState(() {
-        _userName = userName ?? 'User';
-        _email = email ?? 'email@example.com';
-        _role = role ?? 'customer';
+        _userName = profileData?['name']?.toString() ?? userName ?? 'User';
+        _email =
+            profileData?['email']?.toString() ?? email ?? 'email@example.com';
+        _role = profileData?['role']?.toString() ?? role ?? 'customer';
         _profileData = profileData;
         _memberSince = profileData?['created_at'] ?? savedUser?['created_at'];
         _isLoading = false;
       });
     } catch (e) {
       print('Error loading user data: $e');
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -254,7 +260,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     // 4. Email terverifikasi
-    if (_profileData!['email_verified_at'] != null) {
+    if (isEmailVerified(_profileData)) {
       completed++;
     }
 
@@ -291,9 +297,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return 'Pilih status pernikahan kamu';
     }
 
-    // 4. Prioritas: Email terverifikasi
-    if (_profileData!['email_verified_at'] == null) {
-      return 'Verifikasi email kamu';
+    // 4. Prioritas: Verifikasi email
+    final verificationMessage = pendingVerificationMessage(_profileData);
+    if (verificationMessage != null) {
+      return verificationMessage;
     }
 
     // 5. Prioritas: Nama lengkap
@@ -340,78 +347,88 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildBody() {
-    return CustomScrollView(
-      // FIX BUG: sebelumnya NeverScrollableScrollPhysics() mengunci scroll.
-      // Kalau konten (profile card + progress card + menu + tombol keluar)
-      // lebih tinggi dari layar (HP kecil, atau system font besar), konten
-      // jadi TIDAK BISA DIAKSES sama sekali. Physics default sudah benar —
-      // ini bug yang sama persis yang sudah kita perbaiki di
-      // AkunKurirScreen sebelumnya.
-      slivers: [
-        SliverAppBar(
-          backgroundColor: Color(0xFF2A8A26),
-          expandedHeight: ResponsiveHelper.hp(context, 13).clamp(90.0, 140.0),
-          floating: false,
-          pinned: true,
-          automaticallyImplyLeading: false,
-          systemOverlayStyle: SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.light,
-          ),
-          title: Text(
-            'Akun',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: ResponsiveHelper.sp(context, 17),
-              fontWeight: FontWeight.w800,
+    return RefreshIndicator(
+      onRefresh: _loadUserData,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // FIX BUG: sebelumnya NeverScrollableScrollPhysics() mengunci scroll.
+        // Kalau konten (profile card + progress card + menu + tombol keluar)
+        // lebih tinggi dari layar (HP kecil, atau system font besar), konten
+        // jadi TIDAK BISA DIAKSES sama sekali. Physics default sudah benar —
+        // ini bug yang sama persis yang sudah kita perbaiki di
+        // AkunKurirScreen sebelumnya.
+        slivers: [
+          SliverAppBar(
+            backgroundColor: Color(0xFF2A8A26),
+            expandedHeight: ResponsiveHelper.hp(context, 13).clamp(90.0, 140.0),
+            floating: false,
+            pinned: true,
+            automaticallyImplyLeading: false,
+            systemOverlayStyle: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: Brightness.light,
             ),
-          ),
-          flexibleSpace: FlexibleSpaceBar(
-            background: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFF2A8A26),
-                    Color(0xFF3DAA35),
-                    Color(0xFFB8DDB6),
-                    Color(0xFFF5F5F5),
-                  ],
-                  stops: [0.0, 0.50, 0.78, 1.0],
+            title: Text(
+              'Akun',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: ResponsiveHelper.sp(context, 17),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            flexibleSpace: FlexibleSpaceBar(
+              background: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFF2A8A26),
+                      Color(0xFF3DAA35),
+                      Color(0xFFB8DDB6),
+                      Color(0xFFF5F5F5),
+                    ],
+                    stops: [0.0, 0.50, 0.78, 1.0],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
 
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              ResponsiveHelper.wp(context, 4.3),
-              ResponsiveHelper.hp(context, 0.5),
-              ResponsiveHelper.wp(context, 4.3),
-              // Tambah safe-area bawah supaya tombol Keluar tidak mepet
-              // ke gesture-nav bar.
-              ResponsiveHelper.hp(context, 3.9) +
-                  ResponsiveHelper.bottomSafeAreaPadding(context),
-            ),
-            child: Column(
-              children: [
-                _buildProfileCard(),
-                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                _buildMemberTierCard(),
-                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                _buildProgressCard(),
-                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                _buildMenuSection(),
-                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                _buildLogoutButton(),
-              ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                ResponsiveHelper.wp(context, 4.3),
+                ResponsiveHelper.hp(context, 0.5),
+                ResponsiveHelper.wp(context, 4.3),
+                // Tambah safe-area bawah supaya tombol Keluar tidak mepet
+                // ke gesture-nav bar.
+                ResponsiveHelper.hp(context, 3.9) +
+                    ResponsiveHelper.bottomSafeAreaPadding(context),
+              ),
+              child: Column(
+                children: [
+                  _buildProfileCard(),
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                  _buildMemberTierCard(),
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                  _buildProgressCard(),
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                  _buildMenuSection(),
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                  const ContainerInfo(
+                    title: 'Catatan Sinkronisasi Akun All-in-One',
+                    message:
+                        'Anda menggunakan Satu Akun Ekosistem (All-in-One Account) yang terhubung secara terpadu di aplikasi Trolia dan CUKON. Apabila Anda memperbarui data profil melalui salah satu aplikasi ekosistem, Anda diwajibkan untuk keluar (logout) dan masuk kembali agar data terbaru tersinkronisasi. Tanpa melakukan logout, sistem akan tetap menampilkan data versi sebelumnya.',
+                  ),
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                  _buildLogoutButton(),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -437,6 +454,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: _profileData?['photo_url'] != null
                     ? CachedNetworkImage(
                         imageUrl: _profileData!['photo_url'],
+                      cacheKey:
+                        '${_profileData!['photo_url']}_$_photoCacheVersion',
                         fit: BoxFit.cover,
                         placeholder: (context, url) =>
                             Container(color: Colors.grey.shade200),
@@ -650,7 +669,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     completionMessage,
                     style: TextStyle(
                       fontSize: ResponsiveHelper.sp(context, 11),
-                      color: Colors.grey.shade500,
+                      color: Colors.grey.shade700,
                     ),
                   ),
                 ],
@@ -858,6 +877,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
       child: child,
+    );
+  }
+}
+
+class ContainerInfo extends StatelessWidget {
+  const ContainerInfo({
+    required this.title,
+    required this.message,
+    super.key,
+  });
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    const accentGreen = Color(0xFF2A8A26);
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(ResponsiveHelper.wp(context, 4.3)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F8EF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accentGreen.withOpacity(0.14)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: accentGreen.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.shield_outlined,
+              color: accentGreen,
+              size: 20,
+            ),
+          ),
+          SizedBox(width: ResponsiveHelper.wp(context, 3.2)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: accentGreen,
+                    fontSize: ResponsiveHelper.sp(context, 14),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: ResponsiveHelper.hp(context, 0.8)),
+                Text(
+                  message,
+                  style: TextStyle(
+                    color: Colors.grey.shade700,
+                    fontSize: ResponsiveHelper.sp(context, 12),
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

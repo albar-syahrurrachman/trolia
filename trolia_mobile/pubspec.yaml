@@ -2,7 +2,7 @@ name: trolia_mobile
 description: "A new Flutter project."
 publish_to: 'none' 
 
-version: 2.3.2+2
+version: 2.3.3+3
 
 environment:
   sdk: ^3.9.2

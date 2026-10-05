@@ -8,6 +8,8 @@ import '../../helpers/notification_helper.dart';
 import '../../services/profile_service.dart';
 import '../../services/storage_service.dart';
 import '../../providers/user_provider.dart';
+import '../../utils/phone_formatter.dart';
+import '../auth/email_change_otp_screen.dart';
 
 class ProfilSayaKurirScreen extends StatefulWidget {
   const ProfilSayaKurirScreen({Key? key}) : super(key: key);
@@ -30,16 +32,19 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
   String? _selectedStatus;
   Map? _profileData;
   bool _isLoading = true;
+  int _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
   bool _isUploadingPhoto = false;
   bool _showEditPanel = false;
   late TextEditingController _nameCtrl;
   late TextEditingController _emailCtrl;
+  late TextEditingController _emailChangePasswordCtrl;
 
   @override
   void initState() {
     super.initState();
     _nameCtrl = TextEditingController();
     _emailCtrl = TextEditingController();
+    _emailChangePasswordCtrl = TextEditingController();
     _loadUserData();
   }
 
@@ -47,6 +52,7 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
+    _emailChangePasswordCtrl.dispose();
     super.dispose();
   }
 
@@ -78,6 +84,7 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
         _userName = localName;
         _userEmail = localEmail;
         _profileData = profile;
+          _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
         _whatsapp = whatsapp;
         _jenisKelamin = jenisKelamin;
         _statusPernikahan = statusPernikahan;
@@ -104,12 +111,14 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
   void _showEditProfil() {
     _nameCtrl.text = _profileData?['name'] ?? '';
     _emailCtrl.text = _profileData?['email'] ?? '';
+    _emailChangePasswordCtrl.clear();
     _selectedStatus = _profileData?['status_pernikahan'];
     setState(() => _showEditPanel = true);
   }
 
   void _closePanel() {
     FocusScope.of(context).unfocus();
+    _emailChangePasswordCtrl.clear();
     setState(() => _showEditPanel = false);
   }
 
@@ -193,12 +202,20 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
       if (mounted) {
         if (result['statusCode'] == 200) {
           if (result['data'] != null) {
-            await context.read<UserProvider>().setUser(
-                  Map<String, dynamic>.from(result['data'] as Map),
-                );
+            final userData = Map<String, dynamic>.from(result['data'] as Map);
+            await context.read<UserProvider>().setUser(userData);
+            final photoUrl = userData['photo_url']?.toString();
+            PaintingBinding.instance.imageCache.clear();
+            PaintingBinding.instance.imageCache.clearLiveImages();
+            if (photoUrl != null && photoUrl.isNotEmpty) {
+              await CachedNetworkImage.evictFromCache(photoUrl);
+            }
           }
           setState(() {
-            if (result['data'] != null) _profileData = result['data'] as Map;
+            if (result['data'] != null) {
+              _profileData = result['data'] as Map;
+              _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
+            }
             _isUploadingPhoto = false;
           });
           NotificationHelper.showSuccess('Foto profil berhasil diperbarui');
@@ -216,16 +233,19 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
   }
 
   Future<void> _saveProfil() async {
-    _closePanel();
     try {
       final token = await _storageService.getToken();
       if (token == null) return;
 
       final name = _nameCtrl.text.trim();
       final email = _emailCtrl.text.trim();
+      final password = _emailChangePasswordCtrl.text;
       final currentEmail = (_profileData?['email'] ?? '').toString().trim();
 
-      print('DEBUG _saveProfil - name: $name, email: $email, currentEmail: $currentEmail');
+      if (email.isNotEmpty && email != currentEmail && password.isEmpty) {
+        NotificationHelper.showError('Password wajib diisi untuk mengubah email');
+        return;
+      }
 
       final result = await ProfileService().updateProfile(
         token,
@@ -233,12 +253,9 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
         statusPernikahan: _selectedStatus,
       );
 
-      print('DEBUG updateProfile result: $result');
-
       if (result['statusCode'] == 200) {
         if (email.isNotEmpty && email != currentEmail) {
-          final emailResult = await ProfileService().updateEmail(token, email);
-          print('DEBUG updateEmail result: $emailResult');
+          final emailResult = await ProfileService().requestEmailChange(token, email, password);
           if (emailResult['statusCode'] != 200) {
             if (mounted) {
               NotificationHelper.showError(emailResult['message'] ?? 'Gagal mengubah email');
@@ -246,15 +263,21 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
             return;
           }
 
-          if (emailResult['data'] != null) {
-            await context.read<UserProvider>().setUser(
-                  Map<String, dynamic>.from(emailResult['data'] as Map),
-                );
-          } else {
-            await context.read<UserProvider>().setUser(
-                  Map<String, dynamic>.from(result['data'] as Map),
-                );
-          }
+          await context.read<UserProvider>().setUser(
+                Map<String, dynamic>.from(result['data'] as Map),
+              );
+          _closePanel();
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => EmailChangeOtpScreen(
+                email: email,
+                password: password,
+                token: token,
+              ),
+            ),
+          );
+          return;
         } else {
           await context.read<UserProvider>().setUser(
                 Map<String, dynamic>.from(result['data'] as Map),
@@ -262,12 +285,12 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
         }
 
         await _loadUserData();
+        _closePanel();
         if (mounted) NotificationHelper.showSuccess('Profil berhasil diperbarui');
       } else {
         if (mounted) NotificationHelper.showError(result['message'] ?? 'Gagal menyimpan profil');
       }
     } catch (e) {
-      print('DEBUG _saveProfil ERROR: $e');
       if (mounted) NotificationHelper.showError('Terjadi kesalahan: $e');
     }
   }
@@ -372,6 +395,8 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
                                     ? ClipOval(
                                         child: CachedNetworkImage(
                                           imageUrl: _profileData!['photo_url'],
+                                          cacheKey:
+                                              '${_profileData!['photo_url']}_$_photoCacheVersion',
                                           fit: BoxFit.cover,
                                           placeholder: (_, __) => const Center(
                                             child: SizedBox(
@@ -478,7 +503,7 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
                     children: [
                       _buildInfoRow('Nama', _userName),
                       _buildDivider(),
-                      _buildInfoRow('Nomor Telepon', _whatsapp,
+                      _buildInfoRow('Nomor Telepon', formatPhoneLocal(_whatsapp),
                           subtitle: 'Tidak bisa diubah'),
                       _buildDivider(),
                       _buildInfoRow('Email', _userEmail),
@@ -632,7 +657,7 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_whatsapp,
+                    Text(formatPhoneLocal(_whatsapp),
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87)),
                     const SizedBox(height: 6),
                     Text('Tidak bisa diubah', style: TextStyle(fontSize: 11, color: Colors.grey.shade400)),
@@ -677,6 +702,14 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
                 decoration: _inputDecoration('Masukkan email baru'),
+              ),
+              const SizedBox(height: 16),
+              _buildInputLabel('Password'),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _emailChangePasswordCtrl,
+                obscureText: true,
+                decoration: _inputDecoration('Masukkan password'),
               ),
               const SizedBox(height: 28),
               SizedBox(

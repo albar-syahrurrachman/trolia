@@ -69,44 +69,52 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   Future<void> _verifikasiOtp() async {
     if (_otpValue.length < 6) {
-      NotificationHelper.showError('Masukkan 6 digit kode OTP');
+      NotificationHelper.showOtpError('Masukkan 6 digit kode OTP');
       return;
     }
     if (_secondsLeft == 0) {
-      NotificationHelper.showError('Kode OTP sudah kadaluarsa. Kirim ulang.');
+      NotificationHelper.showOtpError('Kode OTP sudah kadaluarsa. Kirim ulang.');
       return;
     }
     setState(() => _isLoading = true);
     try {
+      final url = '${Constants.baseUrl}/v1/verify-otp/email';
+      print('URL Request: $url');
       final response = await http.post(
-        Uri.parse('${Constants.baseUrl}/forgot-password/verify-otp'),
+        Uri.parse(url),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: jsonEncode({'email': widget.email, 'token': _otpValue}),
+        body: jsonEncode({'email': widget.email, 'otp': _otpValue}),
       );
-      final data = jsonDecode(response.body);
-      if (response.statusCode == 200) {
-        if (!mounted) return;
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ResetPasswordScreen(
-              email: widget.email,
-              token: _otpValue,
-            ),
-          ),
-        );
-        setState(() => _isLoading = false);
-      } else {
+      final decoded = jsonDecode(response.body);
+      final data = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+
+      if (response.statusCode != 200 || data['success'] != true) {
         final message = data['message']?.toString() ?? 'Kode OTP tidak valid.';
-        setState(() => _isLoading = false);
-        NotificationHelper.showError(message);
+        if (!mounted) return;
+        NotificationHelper.showOtpError(message);
+        return;
       }
+
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ResetPasswordScreen(
+            email: widget.email,
+            token: _otpValue,
+          ),
+        ),
+      );
     } catch (e) {
-      setState(() => _isLoading = false);
-      NotificationHelper.showError('Terjadi kesalahan: $e');
+      if (!mounted) return;
+      NotificationHelper.showOtpError(
+        'Terjadi kesalahan saat memverifikasi OTP.',
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -128,12 +136,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       } else {
         final data = jsonDecode(response.body);
         setState(() => _isResending = false);
-        NotificationHelper.showError(
+        NotificationHelper.showOtpError(
             data['message']?.toString() ?? 'Gagal mengirim ulang OTP.');
         return;
       }
     } catch (e) {
-      NotificationHelper.showError('Terjadi kesalahan: $e');
+      NotificationHelper.showOtpError('Terjadi kesalahan: $e');
     } finally {
       setState(() => _isResending = false);
     }
