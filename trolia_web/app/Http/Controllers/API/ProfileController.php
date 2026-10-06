@@ -18,9 +18,33 @@ class ProfileController extends Controller
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function show(Request $request)
+    public function show(Request $request, HubAuthService $hubAuthService)
     {
         $user = $request->user();
+
+        if (!empty($user->uuid)) {
+            if (empty($user->hub_auth_token)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Sesi Hub Auth tidak tersedia. Silakan keluar lalu masuk kembali.',
+                ], 409);
+            }
+
+            $hubResult = $hubAuthService->getProfile($user->hub_auth_token);
+            if (($hubResult['success'] ?? false) !== true) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $hubResult['message'] ?? 'Gagal mengambil profil terbaru dari Hub Auth',
+                ], 502);
+            }
+
+            $profileFields = $hubResult['data'] ?? [];
+            if ($profileFields !== []) {
+                $user->fill($profileFields);
+                $user->save();
+                $user->refresh();
+            }
+        }
 
         // Determine role: prefer Spatie's getRoleNames(), fallback to users.role
         $role = null;
@@ -55,7 +79,7 @@ class ProfileController extends Controller
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function update(Request $request)
+    public function update(Request $request, HubAuthService $hubAuthService)
     {
         $user = $request->user();
 
@@ -79,6 +103,36 @@ class ProfileController extends Controller
             'lokasi_mitra' => 'sometimes|nullable|string',
             'foto_toko' => 'sometimes|nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
+
+        $hubFields = array_intersect_key($validated, array_flip([
+            'name',
+            'tanggal_lahir',
+            'jenis_kelamin',
+            'status_pernikahan',
+        ]));
+        if ($hubFields !== []) {
+            if (empty($user->uuid)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Profil belum terhubung ke Hub Auth',
+                ], 422);
+            }
+            if (empty($user->hub_auth_token)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Sesi Hub Auth tidak tersedia. Silakan keluar lalu masuk kembali.',
+                ], 409);
+            }
+
+            $hubResult = $hubAuthService->updateProfile($user->uuid, $hubFields, $user->hub_auth_token);
+
+            if (($hubResult['success'] ?? false) !== true) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $hubResult['message'] ?? 'Gagal memperbarui profil di Hub Auth',
+                ], 502);
+            }
+        }
 
         $dataToUpdate = $validated;
 

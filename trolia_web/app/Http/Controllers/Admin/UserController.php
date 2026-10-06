@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\HubAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -105,7 +106,7 @@ class UserController extends Controller
         }
     }
 
-    public function update(Request $request, User $user)
+    public function update(Request $request, User $user, HubAuthService $hubAuthService)
     {
         try {
             $validated = $request->validate([
@@ -143,6 +144,32 @@ class UserController extends Controller
                 'message' => 'Validasi gagal',
                 'errors'  => $e->errors(),
             ], 422);
+        }
+
+        if (empty($user->uuid)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Profil belum terhubung ke Hub Auth',
+            ], 422);
+        }
+        if (empty($user->hub_auth_token)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi Hub Auth pengguna tidak tersedia. Pengguna perlu masuk kembali.',
+            ], 409);
+        }
+
+        $hubResult = $hubAuthService->updateProfile($user->uuid, [
+            'name' => $validated['name'],
+            'tanggal_lahir' => $validated['tanggal_lahir'] ?? $user->tanggal_lahir?->format('Y-m-d'),
+            'jenis_kelamin' => $validated['jenis_kelamin'] ?? $user->jenis_kelamin,
+            'status_pernikahan' => $validated['status_pernikahan'] ?? $user->status_pernikahan,
+        ], $user->hub_auth_token);
+        if (($hubResult['success'] ?? false) !== true) {
+            return response()->json([
+                'success' => false,
+                'message' => $hubResult['message'] ?? 'Gagal memperbarui profil di Hub Auth',
+            ], 502);
         }
 
         try {

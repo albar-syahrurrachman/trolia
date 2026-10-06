@@ -26,6 +26,7 @@ class HubAuthService
                 return [
                     'success' => true,
                     'uuid' => $response->json('data.user_uuid'),
+                    'hub_auth_token' => $this->extractAccessToken($response),
                 ];
             }
 
@@ -68,6 +69,7 @@ class HubAuthService
                 return [
                     'success' => true,
                     'data' => $response->json('data'),
+                    'hub_auth_token' => $this->extractAccessToken($response),
                 ];
             }
 
@@ -409,7 +411,7 @@ class HubAuthService
         }
     }
 
-    public function updateProfile(string $uuid, array $fields): array
+    public function updateProfile(string $uuid, array $fields, ?string $hubAuthToken = null): array
     {
         try {
             $headers = [];
@@ -417,14 +419,35 @@ class HubAuthService
             if (!empty($internalSecret)) {
                 $headers['X-Internal-Secret'] = $internalSecret;
             }
+            if (!empty($hubAuthToken)) {
+                $headers['Authorization'] = 'Bearer ' . $hubAuthToken;
+            }
+
+            $hubFields = [];
+            foreach ([
+                'name' => ['name'],
+                'date_of_birth' => ['date_of_birth', 'tanggal_lahir'],
+                'gender' => ['gender', 'jenis_kelamin'],
+                'marital_status' => ['marital_status', 'status_pernikahan'],
+            ] as $hubField => $aliases) {
+                foreach ($aliases as $alias) {
+                    if (array_key_exists($alias, $fields)) {
+                        $hubFields[$hubField] = $fields[$alias];
+                        break;
+                    }
+                }
+            }
+            if (array_key_exists('only_if_empty', $fields)) {
+                $hubFields['only_if_empty'] = $fields['only_if_empty'];
+            }
 
             $response = Http::withHeaders($headers)
                 ->timeout(10)
-                ->post($this->endpoint('/api/v1/internal/update-profile'), array_merge($fields, [
+                ->post($this->endpoint('/api/v1/internal/update-profile'), array_merge($hubFields, [
                     'user_uuid' => $uuid,
                 ]));
 
-            if ($response->status() === 200) {
+            if ($response->successful() && $response->json('success') !== false) {
                 return [
                     'success' => true,
                     'message' => (string) $response->json('message', 'Profil berhasil diperbarui'),
@@ -438,8 +461,99 @@ class HubAuthService
         } catch (Throwable $e) {
             $this->logFailure('updateProfile', $e, [
                 'user_uuid' => $uuid,
-                'fields' => $fields,
+                'fields' => array_keys($fields),
             ]);
+
+            return [
+                'success' => false,
+                'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
+            ];
+        }
+    }
+
+    public function getProfile(string $hubAuthToken): array
+    {
+        try {
+            $response = Http::withToken($hubAuthToken)
+                ->acceptJson()
+                ->timeout(10)
+                ->get($this->endpoint('/api/profile'));
+
+            $responseData = $response->json();
+            if (!$response->successful()
+                || !is_array($responseData)
+                || ($responseData['success'] ?? true) === false
+            ) {
+                return [
+                    'success' => false,
+                    'message' => (string) data_get(
+                        $responseData,
+                        'message',
+                        'Gagal mengambil profil terbaru dari Hub Auth',
+                    ),
+                ];
+            }
+
+            $profile = $responseData['data']['profile']
+                ?? $responseData['data']['user']
+                ?? $responseData['profile']
+                ?? $responseData['user']
+                ?? $responseData['data']
+                ?? $responseData;
+
+            if (!is_array($profile)) {
+                return [
+                    'success' => false,
+                    'message' => 'Hub Auth mengembalikan format profil yang tidak valid',
+                ];
+            }
+
+            $fields = [];
+            foreach ([
+                'name' => ['name'],
+                'whatsapp' => ['phone', 'whatsapp'],
+                'tanggal_lahir' => ['date_of_birth', 'tanggal_lahir'],
+                'jenis_kelamin' => ['gender', 'jenis_kelamin'],
+                'status_pernikahan' => ['marital_status', 'status_pernikahan'],
+                'foto_profil' => ['avatar', 'photo_url', 'foto_profil'],
+            ] as $localField => $hubAliases) {
+                foreach ($hubAliases as $hubField) {
+                    if (array_key_exists($hubField, $profile)) {
+                        $fields[$localField] = $profile[$hubField];
+                        break;
+                    }
+                }
+            }
+
+            if ($fields === []) {
+                return [
+                    'success' => false,
+                    'message' => 'Hub Auth tidak mengembalikan field profil yang dikenali',
+                ];
+            }
+
+            if (array_key_exists('jenis_kelamin', $fields)) {
+                $fields['jenis_kelamin'] = match (strtolower((string) $fields['jenis_kelamin'])) {
+                    'male', 'laki-laki' => 'Laki-laki',
+                    'female', 'perempuan' => 'Perempuan',
+                    default => $fields['jenis_kelamin'],
+                };
+            }
+            if (array_key_exists('status_pernikahan', $fields)) {
+                $fields['status_pernikahan'] = match (strtolower((string) $fields['status_pernikahan'])) {
+                    'single', 'unmarried', 'belum menikah' => 'Belum menikah',
+                    'married', 'sudah menikah' => 'Sudah menikah',
+                    'divorced', 'cerai' => 'Cerai',
+                    default => $fields['status_pernikahan'],
+                };
+            }
+
+            return [
+                'success' => true,
+                'data' => $fields,
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure('getProfile', $e);
 
             return [
                 'success' => false,
@@ -619,6 +733,23 @@ class HubAuthService
         $baseUrl = rtrim(config('services.hub_auth.base_url', 'https://hubauth.cgn.my.id'), '/');
 
         return $baseUrl . $path;
+    }
+
+    private function extractAccessToken(\Illuminate\Http\Client\Response $response): ?string
+    {
+        foreach ([
+            'data.access_token',
+            'data.token',
+            'access_token',
+            'token',
+        ] as $key) {
+            $token = $response->json($key);
+            if (is_string($token) && trim($token) !== '') {
+                return preg_replace('/^Bearer\s+/i', '', trim($token));
+            }
+        }
+
+        return null;
     }
 
     private function logFailure(string $method, Throwable $exception, array $context = []): void

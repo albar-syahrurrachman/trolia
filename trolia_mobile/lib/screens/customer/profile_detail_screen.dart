@@ -34,7 +34,6 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   Map? _profileData;
   bool _isLoading = true;
   int _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
-  bool _profileLoaded = false;
   String? _error;
   bool _isVerifyingEmail = false;
   bool _isUploadingPhoto = false;
@@ -92,20 +91,15 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     });
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_profileLoaded) {
-      _profileLoaded = true;
-      _loadProfile();
-    }
-  }
-
   Future<void> _loadProfile() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final token = await _storageService.getToken();
       if (token == null) {
+        if (!mounted) return;
         setState(() {
           _error = 'Token tidak ditemukan.';
           _isLoading = false;
@@ -114,18 +108,24 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       }
       final result = await _profileService.getProfile(token);
       if (result['statusCode'] == 200 && result['data'] != null) {
+        if (!mounted) return;
+        final profile = Map<String, dynamic>.from(result['data'] as Map);
+        await context.read<UserProvider>().setUser(profile, merge: false);
+        if (!mounted) return;
         setState(() {
-          _profileData = result['data'] as Map;
+          _profileData = profile;
           _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
           _isLoading = false;
         });
       } else {
+        if (!mounted) return;
         setState(() {
           _error = result['message'] ?? 'Gagal memuat profil.';
           _isLoading = false;
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _isLoading = false;

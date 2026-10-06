@@ -48,6 +48,13 @@ class AuthController extends Controller
         ]);
 
         if ($hubResult['success'] ?? false) {
+            if (empty($hubResult['hub_auth_token'])) {
+                $hubLoginResult = $hubAuthService->login($validated['email'], $validated['password']);
+                if (($hubLoginResult['success'] ?? false) === true) {
+                    $hubResult['hub_auth_token'] = $hubLoginResult['hub_auth_token'] ?? null;
+                }
+            }
+
             $memberTier = match ($validated['role']) {
                 'mitra' => 'silver',
                 'pelanggan' => 'bronze',
@@ -62,6 +69,10 @@ class AuthController extends Controller
                 'member_tier' => $memberTier,
                 'uuid' => $hubResult['uuid'] ?? null,
             ]);
+            if (!empty($hubResult['hub_auth_token'])) {
+                $user->hub_auth_token = $hubResult['hub_auth_token'];
+                $user->save();
+            }
 
             $user->assignRole(
                 \Spatie\Permission\Models\Role::where('name', $validated['role'])
@@ -115,6 +126,9 @@ class AuthController extends Controller
                     if (array_key_exists('phone', $hubResult['data'] ?? [])) {
                         $user->whatsapp = $hubResult['data']['phone'];
                     }
+                    if (!empty($hubResult['hub_auth_token'])) {
+                        $user->hub_auth_token = $hubResult['hub_auth_token'];
+                    }
                     $user->password = Hash::make($validated['password']);
                     $user->save();
 
@@ -155,6 +169,10 @@ class AuthController extends Controller
 
             if (($hubResult['success'] ?? false) === true) {
                 $user->uuid = $hubResult['uuid'] ?? null;
+                $hubLoginResult = $hubAuthService->login($validated['email'], $validated['password']);
+                if (($hubLoginResult['success'] ?? false) === true && !empty($hubLoginResult['hub_auth_token'])) {
+                    $user->hub_auth_token = $hubLoginResult['hub_auth_token'];
+                }
                 $user->save();
             } else {
                 Log::error('AuthController@login registerExisting failed for local user', [
@@ -184,6 +202,9 @@ class AuthController extends Controller
 
             if (!empty($hubResult['data']['avatar'])) {
                 $user->foto_profil = $hubResult['data']['avatar'];
+            }
+            if (!empty($hubResult['hub_auth_token'])) {
+                $user->hub_auth_token = $hubResult['hub_auth_token'];
             }
 
             $user->password = Hash::make($validated['password']);
