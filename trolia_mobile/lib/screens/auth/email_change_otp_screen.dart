@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import '../../helpers/notification_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../providers/user_provider.dart';
+import '../../services/auth_service.dart';
 import '../../services/profile_service.dart';
+import '../../services/storage_service.dart';
 
 class EmailChangeOtpScreen extends StatefulWidget {
   final String email;
@@ -29,8 +31,10 @@ class _EmailChangeOtpScreenState extends State<EmailChangeOtpScreen> {
   static const Color primaryGreen = Color(0xFF2A8A26);
 
   final ProfileService _profileService = ProfileService();
-  final List<TextEditingController> _otpControllers =
-      List.generate(6, (_) => TextEditingController());
+  final List<TextEditingController> _otpControllers = List.generate(
+    6,
+    (_) => TextEditingController(),
+  );
   final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
 
   bool _isLoading = false;
@@ -74,7 +78,8 @@ class _EmailChangeOtpScreenState extends State<EmailChangeOtpScreen> {
     return '$minutes:$seconds';
   }
 
-  String get _otpValue => _otpControllers.map((controller) => controller.text).join();
+  String get _otpValue =>
+      _otpControllers.map((controller) => controller.text).join();
 
   Future<void> _confirmOtp() async {
     if (_otpValue.length < 6) {
@@ -99,12 +104,52 @@ class _EmailChangeOtpScreenState extends State<EmailChangeOtpScreen> {
       if (result['statusCode'] == 200) {
         if (result['data'] is Map) {
           await context.read<UserProvider>().setUser(
-                Map<String, dynamic>.from(result['data'] as Map),
-              );
+            Map<String, dynamic>.from(result['data'] as Map),
+          );
         }
-        NotificationHelper.showSuccess(
-          result['message']?.toString() ?? 'Email berhasil diperbarui',
-        );
+
+        var sessionRefreshed = false;
+        String? sessionRefreshError;
+        try {
+          final loginResult = await AuthService().login(
+            widget.email,
+            widget.password,
+          );
+          if (!mounted) return;
+          final refreshedToken = loginResult['access_token'];
+          final refreshedUser = loginResult['user'];
+          if (loginResult['statusCode'] == 200 &&
+              refreshedToken is String &&
+              refreshedUser is Map) {
+            await StorageService().saveToken(refreshedToken);
+            final user = Map<String, dynamic>.from(refreshedUser);
+            if (loginResult['roles'] is List) {
+              user['roles'] = (loginResult['roles'] as List)
+                  .map((role) => {'name': role.toString()})
+                  .toList();
+            }
+            await context.read<UserProvider>().setUser(user);
+            sessionRefreshed = true;
+          } else {
+            sessionRefreshError =
+                loginResult['message']?.toString() ??
+                loginResult['error']?.toString();
+          }
+        } catch (error) {
+          sessionRefreshError = error.toString();
+        }
+        if (!mounted) return;
+
+        if (sessionRefreshed) {
+          NotificationHelper.showSuccess(
+            result['message']?.toString() ?? 'Email berhasil diperbarui',
+          );
+        } else {
+          NotificationHelper.showError(
+            'Email berhasil diperbarui, tetapi sesi belum dapat diperbarui. '
+            '${sessionRefreshError ?? 'Silakan masuk kembali.'}',
+          );
+        }
         Navigator.pop(context);
       } else {
         setState(() => _isLoading = false);
@@ -283,7 +328,9 @@ class _EmailChangeOtpScreenState extends State<EmailChangeOtpScreen> {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
-                onPressed: _secondsLeft == 0 && !_isResending ? _resendOtp : null,
+                onPressed: _secondsLeft == 0 && !_isResending
+                    ? _resendOtp
+                    : null,
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   side: BorderSide(
@@ -309,9 +356,7 @@ class _EmailChangeOtpScreenState extends State<EmailChangeOtpScreen> {
                             ? 'Kirim ulang kode OTP'
                             : 'Kirim ulang kode OTP ($_timerText)',
                         style: TextStyle(
-                          color: _secondsLeft == 0
-                              ? primaryGreen
-                              : Colors.grey,
+                          color: _secondsLeft == 0 ? primaryGreen : Colors.grey,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
