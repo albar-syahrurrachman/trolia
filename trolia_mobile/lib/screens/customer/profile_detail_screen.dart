@@ -5,6 +5,7 @@ import '../../helpers/responsive_helper.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:path/path.dart' as path;
 import 'dart:io';
 import '../../services/profile_service.dart';
 import '../../services/storage_service.dart';
@@ -15,6 +16,7 @@ import '../../utils/phone_formatter.dart';
 import '../../utils/verification_status.dart';
 import '../auth/email_change_otp_screen.dart';
 import '../auth/login_screen.dart';
+import 'profile_photo_crop_screen.dart';
 
 class ProfileDetailScreen extends StatefulWidget {
   const ProfileDetailScreen({Key? key}) : super(key: key);
@@ -36,7 +38,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   int _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
   String? _error;
   bool _isVerifyingEmail = false;
-  bool _isUploadingPhoto = false;
+  bool _isProcessingPhoto = false;
 
   // Mitra fields
   late TextEditingController _namaTokoCtrl;
@@ -311,56 +313,93 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   }
 
   Future<void> _uploadPhotoFromSource(ImageSource source) async {
+    final picker = ImagePicker();
+    final XFile? pickedFile;
     try {
-      final XFile? image = await ImagePicker().pickImage(source: source);
-      if (image != null) await _uploadPhoto(File(image.path));
+      pickedFile = await picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
     } catch (e) {
       if (mounted) NotificationHelper.showError('Gagal mengambil foto: $e');
+      return;
+    }
+
+    if (pickedFile == null) return;
+    if (!mounted) return;
+
+    final imageFile = File(pickedFile.path);
+    try {
+      if (!imageFile.existsSync()) {
+        NotificationHelper.showError('File foto tidak ditemukan di perangkat.');
+        return;
+      }
+    } catch (_) {
+      NotificationHelper.showError('File foto tidak dapat diakses.');
+      return;
+    }
+
+    setState(() => _isProcessingPhoto = true);
+    try {
+      final imageBytes = await imageFile.readAsBytes();
+      if (!mounted) return;
+      final croppedFile = await Navigator.of(context).push<File>(
+        MaterialPageRoute(
+          builder: (_) => ProfilePhotoCropScreen(
+            imageBytes: imageBytes,
+            fileExtension: path.extension(imageFile.path),
+          ),
+        ),
+      );
+      if (croppedFile == null || !mounted) return;
+      await _uploadPhoto(croppedFile);
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.showError('Gagal memproses foto profil: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessingPhoto = false);
     }
   }
 
   Future<void> _uploadPhoto(File imageFile) async {
-    setState(() => _isUploadingPhoto = true);
     try {
       final token = await _storageService.getToken();
       if (token == null) {
-        NotificationHelper.showError('Token tidak ditemukan');
-        setState(() => _isUploadingPhoto = false);
+        if (mounted) NotificationHelper.showError('Token tidak ditemukan');
         return;
       }
       final result = await _profileService.uploadFotoProfil(token, imageFile);
-      if (mounted) {
-        if (result['statusCode'] == 200) {
-          if (result['data'] != null) {
-            final userData = Map<String, dynamic>.from(result['data'] as Map);
-            await context.read<UserProvider>().setUser(userData);
-            final photoUrl = userData['photo_url']?.toString();
-            PaintingBinding.instance.imageCache.clear();
-            PaintingBinding.instance.imageCache.clearLiveImages();
-            if (photoUrl != null && photoUrl.isNotEmpty) {
-              await CachedNetworkImage.evictFromCache(photoUrl);
-            }
+      if (!mounted) return;
+      if (result['statusCode'] == 200) {
+        if (result['data'] != null) {
+          final userData = Map<String, dynamic>.from(result['data'] as Map);
+          await context.read<UserProvider>().setUser(userData);
+          if (!mounted) return;
+          final photoUrl = userData['photo_url']?.toString();
+          PaintingBinding.instance.imageCache.clear();
+          PaintingBinding.instance.imageCache.clearLiveImages();
+          if (photoUrl != null && photoUrl.isNotEmpty) {
+            await CachedNetworkImage.evictFromCache(photoUrl);
           }
-          setState(() {
-            if (result['data'] != null) {
-              _profileData = result['data'] as Map;
-              _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
-            }
-            _isUploadingPhoto = false;
-          });
-          NotificationHelper.showSuccess('Foto profil berhasil diperbarui');
-        } else {
-          setState(() => _isUploadingPhoto = false);
-          NotificationHelper.showError(
-            result['message'] ?? 'Gagal mengunggah foto profil',
-          );
         }
+        if (!mounted) return;
+        setState(() {
+          if (result['data'] != null) {
+            _profileData = result['data'] as Map;
+            _photoCacheVersion = DateTime.now().microsecondsSinceEpoch;
+          }
+        });
+        NotificationHelper.showSuccess('Foto profil berhasil diperbarui');
+      } else {
+        NotificationHelper.showError(
+          result['message'] ?? 'Gagal mengunggah foto profil',
+        );
       }
     } catch (e) {
-      if (mounted) {
-        NotificationHelper.showError('Terjadi kesalahan: $e');
-        setState(() => _isUploadingPhoto = false);
-      }
+      if (mounted) NotificationHelper.showError('Terjadi kesalahan: $e');
     }
   }
 
@@ -1692,7 +1731,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 child: Column(
                   children: [
                     GestureDetector(
-                      onTap: _isUploadingPhoto ? null : _pickAndUploadPhoto,
+                      onTap: _isProcessingPhoto ? null : _pickAndUploadPhoto,
                       child: Stack(
                         alignment: Alignment.bottomRight,
                         children: [
@@ -1716,7 +1755,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                                 ),
                               ],
                             ),
-                            child: _isUploadingPhoto
+                            child: _isProcessingPhoto
                                 ? Center(
                                     child: SizedBox(
                                       width: ResponsiveHelper.wp(
