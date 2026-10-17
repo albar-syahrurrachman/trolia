@@ -152,19 +152,12 @@ class UserController extends Controller
                 'message' => 'Profil belum terhubung ke Hub Auth',
             ], 422);
         }
-        if (empty($user->hub_auth_token)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Sesi Hub Auth pengguna tidak tersedia. Pengguna perlu masuk kembali.',
-            ], 409);
-        }
-
         $hubResult = $hubAuthService->updateProfile($user->uuid, [
             'name' => $validated['name'],
             'tanggal_lahir' => $validated['tanggal_lahir'] ?? $user->tanggal_lahir?->format('Y-m-d'),
             'jenis_kelamin' => $validated['jenis_kelamin'] ?? $user->jenis_kelamin,
             'status_pernikahan' => $validated['status_pernikahan'] ?? $user->status_pernikahan,
-        ], $user->hub_auth_token);
+        ]);
         if (($hubResult['success'] ?? false) !== true) {
             return response()->json([
                 'success' => false,

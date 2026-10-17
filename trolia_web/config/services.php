@@ -37,6 +37,7 @@ return [
 
     'hub_auth' => [
         'base_url' => env('HUB_AUTH_BASE_URL', 'https://cgn.my.id/hubauth'),
+        'internal_secret' => env('HUB_AUTH_INTERNAL_SECRET'),
     ],
 
 ];

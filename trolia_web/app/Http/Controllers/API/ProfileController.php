@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\HubAuthService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -23,53 +25,32 @@ class ProfileController extends Controller
         $user = $request->user();
 
         if (!empty($user->uuid)) {
-            if (empty($user->hub_auth_token)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Sesi Hub Auth tidak tersedia. Silakan keluar lalu masuk kembali.',
-                ], 409);
-            }
-
-            $hubResult = $hubAuthService->getProfile($user->hub_auth_token);
-            if (($hubResult['success'] ?? false) !== true) {
-                return response()->json([
-                    'success' => false,
-                    'message' => $hubResult['message'] ?? 'Gagal mengambil profil terbaru dari Hub Auth',
-                ], 502);
-            }
-
-            $profileFields = $hubResult['data'] ?? [];
-            if ($profileFields !== []) {
-                $user->fill($profileFields);
-                $user->save();
-                $user->refresh();
-            }
-        }
-
-        // Determine role: prefer Spatie's getRoleNames(), fallback to users.role
-        $role = null;
-        if (method_exists($user, 'getRoleNames')) {
             try {
-                $role = $user->getRoleNames()->first();
-            } catch (\Throwable $e) {
-                $role = null;
-            }
-        }
+                $shouldSync = $request->query('refresh') === '1'
+                    || Cache::add('hub-profile-sync:' . $user->id, true, now()->addSeconds(20));
 
-        if (!$role && isset($user->role)) {
-            $role = $user->role;
+                if ($shouldSync) {
+                    $hubResult = $hubAuthService->getProfileByUuid((string) $user->uuid);
+                    if (($hubResult['success'] ?? false) === true) {
+                        $hubAuthService->syncLocalUser($user, $hubResult['data']);
+                        $user->refresh();
+                    } else {
+                        Log::warning('ProfileController@show Hub profile sync failed', [
+                            'user_id' => $user->id,
+                            'status' => $hubResult['status'] ?? null,
+                        ]);
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning('ProfileController@show profile sync failed: ' . $e->getMessage(), [
+                    'user_id' => $user->id,
+                ]);
+            }
         }
 
         return response()->json([
             'success' => true,
-            'data' => [
-                ...$user->toArray(),
-                'tanggal_lahir' => $user->tanggal_lahir?->format('Y-m-d'),
-                'role' => $role,
-                'photo_url' => $user->photo_url,
-                'foto_ktp_url' => $user->foto_ktp ? url('storage/' . $user->foto_ktp) : null,
-                'foto_toko_url' => $user->foto_toko ? url('storage/' . $user->foto_toko) : null,
-            ],
+            'data' => $this->profileData($user),
         ]);
     }
 
@@ -117,14 +98,7 @@ class ProfileController extends Controller
                     'message' => 'Profil belum terhubung ke Hub Auth',
                 ], 422);
             }
-            if (empty($user->hub_auth_token)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Sesi Hub Auth tidak tersedia. Silakan keluar lalu masuk kembali.',
-                ], 409);
-            }
-
-            $hubResult = $hubAuthService->updateProfile($user->uuid, $hubFields, $user->hub_auth_token);
+            $hubResult = $hubAuthService->updateProfile($user->uuid, $hubFields);
 
             if (($hubResult['success'] ?? false) !== true) {
                 return response()->json([
@@ -205,14 +179,15 @@ class ProfileController extends Controller
             $hubResult = $hubAuthService->requestEmailChange(
                 $user->email,
                 $validated['password'],
-                $validated['email']
+                $validated['email'],
+                (string) $user->uuid
             );
 
             if (($hubResult['success'] ?? false) !== true) {
                 return response()->json([
                     'success' => false,
                     'message' => $hubResult['message'] ?? 'Gagal meminta perubahan email',
-                ], 422);
+                ], $this->hubFailureStatus((int) ($hubResult['status'] ?? 502)));
             }
 
             return response()->json([
@@ -279,14 +254,15 @@ class ProfileController extends Controller
         $hubResult = $hubAuthService->confirmEmailChange(
             $user->email,
             $validated['email'],
-            $validated['otp']
+            $validated['otp'],
+            (string) $user->uuid
         );
 
         if (($hubResult['success'] ?? false) !== true) {
             return response()->json([
                 'success' => false,
                 'message' => $hubResult['message'] ?? 'Gagal mengonfirmasi perubahan email',
-            ], 422);
+            ], $this->hubFailureStatus((int) ($hubResult['status'] ?? 502)));
         }
 
         $user->email = $validated['email'];
@@ -317,6 +293,94 @@ class ProfileController extends Controller
                 'foto_toko_url' => $user->foto_toko ? url('storage/' . $user->foto_toko) : null,
             ],
         ]);
+    }
+
+    public function requestPhoneChange(Request $request, HubAuthService $hubAuthService)
+    {
+        $user = $request->user();
+        if (empty($user->uuid)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Profil belum terhubung ke Hub Auth',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+            'new_phone' => ['required', 'string', 'max:20'],
+        ]);
+
+        $result = $hubAuthService->requestPhoneChangeByUuid(
+            (string) $user->uuid,
+            $validated['password'],
+            $validated['new_phone']
+        );
+
+        if (($result['success'] ?? false) !== true) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'] ?: 'Gagal meminta perubahan nomor HP',
+            ], $this->hubFailureStatus((int) ($result['status'] ?? 502)));
+        }
+
+        return response()->json($result['body'], $result['status']);
+    }
+
+    public function confirmPhoneChange(Request $request, HubAuthService $hubAuthService)
+    {
+        $user = $request->user();
+        if (empty($user->uuid)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Profil belum terhubung ke Hub Auth',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'new_phone' => ['required', 'string', 'max:20'],
+            'otp' => ['required', 'string', 'size:6'],
+        ]);
+
+        $result = $hubAuthService->confirmPhoneChangeByUuid(
+            (string) $user->uuid,
+            $validated['new_phone'],
+            $validated['otp']
+        );
+
+        if (($result['success'] ?? false) !== true) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'] ?: 'Gagal mengonfirmasi perubahan nomor HP',
+            ], $this->hubFailureStatus((int) ($result['status'] ?? 502)));
+        }
+
+        $phone = $result['data']['phone'] ?? null;
+        if (!is_string($phone) || trim($phone) === '' || mb_strlen($phone) > 15) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hub Auth tidak mengembalikan nomor HP yang valid',
+            ], 502);
+        }
+
+        $phoneInUse = User::where('whatsapp', $phone)
+            ->where('id', '!=', $user->id)
+            ->exists();
+        if ($phoneInUse) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nomor WhatsApp sudah terdaftar',
+            ], 422);
+        }
+
+        $user->whatsapp = $phone;
+        $user->save();
+        $user->refresh();
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'] ?: 'Nomor HP berhasil diubah',
+            'data' => $this->profileData($user),
+        ], $result['status']);
     }
 
     /**
@@ -484,7 +548,7 @@ class ProfileController extends Controller
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function changePassword(Request $request)
+    public function changePassword(Request $request, HubAuthService $hubAuthService)
     {
         $user = $request->user();
 
@@ -493,20 +557,35 @@ class ProfileController extends Controller
             'new_password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        // Check if old password matches
-        if (!Hash::check($validated['old_password'], $user->password)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kata sandi lama tidak sesuai',
-            ], 422);
-        }
+        if (!empty($user->uuid)) {
+            $hubResult = $hubAuthService->changePasswordByUuid(
+                (string) $user->uuid,
+                (string) $user->email,
+                $validated['old_password'],
+                $validated['new_password'],
+                $validated['new_password']
+            );
 
-        // Check if new password is the same as old password
-        if (Hash::check($validated['new_password'], $user->password)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kata sandi baru tidak boleh sama dengan kata sandi lama',
-            ], 422);
+            if (($hubResult['success'] ?? false) !== true) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $hubResult['message'] ?? 'Gagal mengubah kata sandi',
+                ], $this->hubFailureStatus((int) ($hubResult['status'] ?? 502)));
+            }
+        } else {
+            if (!Hash::check($validated['old_password'], $user->password)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Kata sandi lama tidak sesuai',
+                ], 422);
+            }
+
+            if (Hash::check($validated['new_password'], $user->password)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Kata sandi baru tidak boleh sama dengan kata sandi lama',
+                ], 422);
+            }
         }
 
         // Update password
@@ -518,5 +597,39 @@ class ProfileController extends Controller
             'success' => true,
             'message' => 'Kata sandi berhasil diubah',
         ]);
+    }
+
+    private function profileData(User $user): array
+    {
+        $role = null;
+        if (method_exists($user, 'getRoleNames')) {
+            try {
+                $role = $user->getRoleNames()->first();
+            } catch (\Throwable $e) {
+                $role = null;
+            }
+        }
+
+        if (!$role && isset($user->role)) {
+            $role = $user->role;
+        }
+
+        return [
+            ...$user->toArray(),
+            'tanggal_lahir' => $user->tanggal_lahir?->format('Y-m-d'),
+            'role' => $role,
+            'photo_url' => $user->photo_url,
+            'foto_ktp_url' => $user->foto_ktp ? url('storage/' . $user->foto_ktp) : null,
+            'foto_toko_url' => $user->foto_toko ? url('storage/' . $user->foto_toko) : null,
+        ];
+    }
+
+    private function hubFailureStatus(int $status): int
+    {
+        return match ($status) {
+            400, 404, 422, 429 => $status,
+            401 => 422,
+            default => 502,
+        };
     }
 }

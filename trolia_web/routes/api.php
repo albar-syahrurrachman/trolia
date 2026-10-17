@@ -57,6 +57,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update']);
     Route::post('/profile/email/request', [ProfileController::class, 'requestEmailChange']);
     Route::post('/profile/email/confirm', [ProfileController::class, 'confirmEmailChange']);
+    Route::post('/profile/phone/request', [ProfileController::class, 'requestPhoneChange']);
+    Route::post('/profile/phone/confirm', [ProfileController::class, 'confirmPhoneChange']);
     Route::post('/profile/foto', [ProfileController::class, 'uploadFoto']);
     Route::post('/profile/change-password', [ProfileController::class, 'changePassword']);
     Route::post('/customer-service/send-email', [CustomerServiceController::class, 'sendEmail']);

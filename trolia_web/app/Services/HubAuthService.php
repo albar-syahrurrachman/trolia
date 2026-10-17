@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\UploadedFile;
 use Throwable;
 
@@ -96,17 +98,40 @@ class HubAuthService
         }
     }
 
+    public function revokeToken(string $token): void
+    {
+        if (trim($token) === '') {
+            return;
+        }
+
+        try {
+            $response = Http::withToken($token)
+                ->acceptJson()
+                ->timeout(3)
+                ->post($this->endpoint('/api/v1/logout'));
+
+            if (!$response->successful()) {
+                Log::warning('HubAuthService@revokeToken failed', [
+                    'status' => $response->status(),
+                ]);
+            }
+        } catch (Throwable $e) {
+            Log::warning('HubAuthService@revokeToken error: ' . $e->getMessage());
+        }
+    }
+
     public function registerExisting(array $data): array
     {
         try {
             $headers = [];
-            $internalSecret = env('HUB_AUTH_INTERNAL_SECRET');
+            $internalSecret = $this->internalSecret();
 
             if (!empty($internalSecret)) {
                 $headers['X-Internal-Secret'] = $internalSecret;
             }
 
             $response = Http::withHeaders($headers)
+                ->acceptJson()
                 ->timeout(10)
                 ->post($this->endpoint('/api/v1/internal/register-existing'), [
                     'name' => $data['name'] ?? null,
@@ -203,12 +228,13 @@ class HubAuthService
     {
         try {
             $headers = [];
-            $internalSecret = env('HUB_AUTH_INTERNAL_SECRET');
+            $internalSecret = $this->internalSecret();
             if (!empty($internalSecret)) {
                 $headers['X-Internal-Secret'] = $internalSecret;
             }
 
             $response = Http::withHeaders($headers)
+                ->acceptJson()
                 ->timeout(10)
                 ->post($this->endpoint('/api/v1/internal/update-email'), [
                     'identifier' => $identifier,
@@ -238,31 +264,39 @@ class HubAuthService
         }
     }
 
-    public function requestEmailChange(string $identifier, string $password, string $newEmail): array
+    public function requestEmailChange(
+        string $identifier,
+        string $password,
+        string $newEmail,
+        ?string $userUuid = null
+    ): array
     {
         try {
-            $headers = [];
-            $internalSecret = env('HUB_AUTH_INTERNAL_SECRET');
-            if (!empty($internalSecret)) {
-                $headers['X-Internal-Secret'] = $internalSecret;
+            $headers = $this->internalHeaders($userUuid !== null);
+            if ($headers === null) {
+                return $this->missingInternalSecret('requestEmailChange');
             }
 
             $response = Http::withHeaders($headers)
+                ->acceptJson()
                 ->timeout(10)
                 ->post($this->endpoint('/api/v1/internal/request-email-change'), [
                     'identifier' => $identifier,
                     'password' => $password,
                     'new_email' => $newEmail,
+                    ...($userUuid !== null ? ['user_uuid' => $userUuid] : []),
                 ]);
 
             if ($response->status() === 200) {
                 return [
                     'success' => true,
+                    'status' => $response->status(),
                 ];
             }
 
             return [
                 'success' => false,
+                'status' => $response->status(),
                 'message' => (string) $response->json('message', 'Layanan autentikasi terpusat sedang tidak tersedia'),
             ];
         } catch (Throwable $e) {
@@ -273,6 +307,7 @@ class HubAuthService
 
             return [
                 'success' => false,
+                'status' => 503,
                 'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
             ];
         }
@@ -333,32 +368,58 @@ class HubAuthService
         }
     }
 
-    public function confirmEmailChange(string $identifier, string $newEmail, string $otp): array
+    public function requestPhoneChangeByUuid(string $uuid, string $password, string $newPhone): array
+    {
+        return $this->internalUserRequest('requestPhoneChangeByUuid', '/api/v1/internal/request-phone-change', [
+            'user_uuid' => $uuid,
+            'password' => $password,
+            'new_phone' => $newPhone,
+        ]);
+    }
+
+    public function confirmPhoneChangeByUuid(string $uuid, string $newPhone, string $otp): array
+    {
+        return $this->internalUserRequest('confirmPhoneChangeByUuid', '/api/v1/internal/confirm-phone-change', [
+            'user_uuid' => $uuid,
+            'new_phone' => $newPhone,
+            'otp' => $otp,
+        ]);
+    }
+
+    public function confirmEmailChange(
+        string $identifier,
+        string $newEmail,
+        string $otp,
+        ?string $userUuid = null
+    ): array
     {
         try {
-            $headers = [];
-            $internalSecret = env('HUB_AUTH_INTERNAL_SECRET');
-            if (!empty($internalSecret)) {
-                $headers['X-Internal-Secret'] = $internalSecret;
+            $headers = $this->internalHeaders($userUuid !== null);
+            if ($headers === null) {
+                return $this->missingInternalSecret('confirmEmailChange');
             }
 
             $response = Http::withHeaders($headers)
+                ->acceptJson()
                 ->timeout(10)
                 ->post($this->endpoint('/api/v1/internal/confirm-email-change'), [
                     'identifier' => $identifier,
                     'new_email' => $newEmail,
                     'otp' => $otp,
+                    ...($userUuid !== null ? ['user_uuid' => $userUuid] : []),
                 ]);
 
             if ($response->status() === 200) {
                 return [
                     'success' => true,
+                    'status' => $response->status(),
                     'uuid' => $response->json('data.user_uuid'),
                 ];
             }
 
             return [
                 'success' => false,
+                'status' => $response->status(),
                 'message' => (string) $response->json('message', 'Layanan autentikasi terpusat sedang tidak tersedia'),
             ];
         } catch (Throwable $e) {
@@ -369,6 +430,7 @@ class HubAuthService
 
             return [
                 'success' => false,
+                'status' => 503,
                 'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
             ];
         }
@@ -411,17 +473,79 @@ class HubAuthService
         }
     }
 
+    public function changePasswordByUuid(
+        string $uuid,
+        string $localEmail,
+        string $oldPassword,
+        string $newPassword,
+        string $newPasswordConfirmation
+    ): array {
+        if ($this->internalHeaders(true) === null) {
+            return $this->missingInternalSecret('changePasswordByUuid');
+        }
+
+        $profileResult = $this->getProfileByUuid($uuid);
+        if (($profileResult['success'] ?? false) === true) {
+            $email = $profileResult['data']['email'] ?? null;
+            if (!is_string($email) || trim($email) === '') {
+                return $this->passwordChangeFailure(502);
+            }
+        } elseif (($profileResult['status'] ?? 0) >= 500) {
+            $email = $localEmail;
+        } else {
+            return $this->passwordChangeFailure((int) ($profileResult['status'] ?? 502), $profileResult['message'] ?? null);
+        }
+
+        $loginResult = $this->login($email, $oldPassword);
+        if (($loginResult['success'] ?? false) !== true) {
+            if (($loginResult['reason'] ?? null) === 'invalid_credentials') {
+                return $this->passwordChangeFailure(422, 'Password salah');
+            }
+
+            return $this->passwordChangeFailure(502);
+        }
+
+        $token = $loginResult['hub_auth_token'] ?? null;
+        if (!is_string($token) || $token === '') {
+            return $this->passwordChangeFailure(502);
+        }
+
+        try {
+            $response = Http::withToken($token)
+                ->acceptJson()
+                ->timeout(5)
+                ->post($this->endpoint('/api/v1/change-password'), [
+                    'identifier' => $email,
+                    'old_password' => $oldPassword,
+                    'new_password' => $newPassword,
+                    'new_password_confirmation' => $newPasswordConfirmation,
+                ]);
+
+            if ($response->successful() && $response->json('success') !== false) {
+                return [
+                    'success' => true,
+                    'status' => $response->status(),
+                    'message' => (string) $response->json('message', 'Kata sandi berhasil diubah'),
+                ];
+            }
+
+            return $this->passwordChangeFailure(
+                $response->status(),
+                (string) $response->json('message', ''),
+            );
+        } catch (Throwable $e) {
+            $this->logFailure('changePasswordByUuid', $e, ['user_uuid' => $uuid]);
+
+            return $this->passwordChangeFailure(502);
+        } finally {
+            $this->revokeToken($token);
+        }
+    }
+
     public function updateProfile(string $uuid, array $fields, ?string $hubAuthToken = null): array
     {
         try {
-            $headers = [];
-            $internalSecret = env('HUB_AUTH_INTERNAL_SECRET');
-            if (!empty($internalSecret)) {
-                $headers['X-Internal-Secret'] = $internalSecret;
-            }
-            if (!empty($hubAuthToken)) {
-                $headers['Authorization'] = 'Bearer ' . $hubAuthToken;
-            }
+            $headers = $this->internalHeaders(false) ?? [];
 
             $hubFields = [];
             foreach ([
@@ -442,6 +566,7 @@ class HubAuthService
             }
 
             $response = Http::withHeaders($headers)
+                ->acceptJson()
                 ->timeout(10)
                 ->post($this->endpoint('/api/v1/internal/update-profile'), array_merge($hubFields, [
                     'user_uuid' => $uuid,
@@ -469,6 +594,185 @@ class HubAuthService
                 'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
             ];
         }
+    }
+
+    public function getProfileByUuid(string $uuid): array
+    {
+        try {
+            $headers = $this->internalHeaders(true);
+            if ($headers === null) {
+                return $this->missingInternalSecret('getProfileByUuid');
+            }
+
+            $response = Http::withHeaders($headers)
+                ->acceptJson()
+                ->timeout(5)
+                ->get($this->endpoint('/api/v1/internal/users/' . rawurlencode($uuid)));
+            $responseData = $response->json();
+
+            if ($response->successful()
+                && is_array($responseData)
+                && ($responseData['success'] ?? false) === true
+                && is_array($responseData['data'] ?? null)
+            ) {
+                return [
+                    'success' => true,
+                    'status' => $response->status(),
+                    'data' => $responseData['data'],
+                ];
+            }
+
+            return [
+                'success' => false,
+                'status' => $response->status(),
+                'message' => (string) data_get(
+                    $responseData,
+                    'message',
+                    'Gagal mengambil profil terbaru dari Hub Auth',
+                ),
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure('getProfileByUuid', $e, ['user_uuid' => $uuid]);
+
+            return [
+                'success' => false,
+                'status' => 503,
+                'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
+            ];
+        }
+    }
+
+    public function syncLocalUser(User $user, ?array $payload = null): bool
+    {
+        if ($payload === null) {
+            $result = $this->getProfileByUuid((string) $user->uuid);
+            if (($result['success'] ?? false) !== true) {
+                return false;
+            }
+            $payload = $result['data'];
+        } elseif (is_array($payload['data'] ?? null)) {
+            $payload = $payload['data'];
+        }
+
+        $updates = [];
+        $mapString = function (string $localField, array $aliases, int $maxLength) use ($payload, &$updates): void {
+            foreach ($aliases as $alias) {
+                if (!array_key_exists($alias, $payload)) {
+                    continue;
+                }
+
+                $value = $payload[$alias];
+                if (!is_string($value) || trim($value) === '' || mb_strlen($value) > $maxLength) {
+                    return;
+                }
+
+                $updates[$localField] = $value;
+                return;
+            }
+        };
+
+        $mapString('name', ['name'], 255);
+
+        foreach ([
+            'email' => ['email'],
+            'whatsapp' => ['phone', 'whatsapp'],
+        ] as $localField => $aliases) {
+            foreach ($aliases as $alias) {
+                if (!array_key_exists($alias, $payload)) {
+                    continue;
+                }
+
+                $value = $payload[$alias];
+                if (!is_string($value) || trim($value) === '') {
+                    break;
+                }
+
+                if ($localField === 'email'
+                    && (!filter_var($value, FILTER_VALIDATE_EMAIL) || mb_strlen($value) > 255)
+                ) {
+                    break;
+                }
+                if ($localField === 'whatsapp' && mb_strlen($value) > 15) {
+                    break;
+                }
+
+                $duplicateExists = User::where($localField, $value)
+                    ->where($user->getKeyName(), '!=', $user->getKey())
+                    ->exists();
+                if ($duplicateExists) {
+                    Log::warning('HubAuthService@syncLocalUser skipped conflicting ' . $localField, [
+                        'user_id' => $user->id,
+                        $localField => $value,
+                    ]);
+                    break;
+                }
+
+                $updates[$localField] = $value;
+                break;
+            }
+        }
+
+        foreach ([
+            'tanggal_lahir' => ['date_of_birth', 'tanggal_lahir'],
+        ] as $localField => $aliases) {
+            foreach ($aliases as $alias) {
+                if (!array_key_exists($alias, $payload)) {
+                    continue;
+                }
+
+                $value = $payload[$alias];
+                if (!is_string($value) || trim($value) === '') {
+                    break;
+                }
+
+                if (Validator::make(['date' => $value], ['date' => ['required', 'date']])->passes()) {
+                    $updates[$localField] = date('Y-m-d', strtotime($value));
+                }
+                break;
+            }
+        }
+
+        foreach ([
+            'jenis_kelamin' => ['gender', 'jenis_kelamin'],
+            'status_pernikahan' => ['marital_status', 'status_pernikahan'],
+        ] as $localField => $aliases) {
+            foreach ($aliases as $alias) {
+                if (!array_key_exists($alias, $payload)) {
+                    continue;
+                }
+
+                $value = $this->normalizeProfileEnum($localField, $payload[$alias]);
+                if ($value !== null) {
+                    $updates[$localField] = $value;
+                }
+                break;
+            }
+        }
+
+        $mapString('foto_profil', ['avatar'], 255);
+
+        $emailChanged = array_key_exists('email', $updates)
+            && $updates['email'] !== $user->email;
+        foreach ($updates as $field => $value) {
+            if ($user->getAttribute($field) !== $value) {
+                $user->setAttribute($field, $value);
+            } else {
+                unset($updates[$field]);
+            }
+        }
+
+        if ($emailChanged && array_key_exists('email', $updates)) {
+            $user->email_verified_at = null;
+            $updates['email_verified_at'] = null;
+        }
+
+        if ($updates === []) {
+            return false;
+        }
+
+        $user->save();
+
+        return true;
     }
 
     public function getProfile(string $hubAuthToken): array
@@ -575,12 +879,13 @@ class HubAuthService
 
             $fileContents = $disk->get($localFilePath);
             $headers = [];
-            $internalSecret = env('HUB_AUTH_INTERNAL_SECRET');
+            $internalSecret = $this->internalSecret();
             if (!empty($internalSecret)) {
                 $headers['X-Internal-Secret'] = $internalSecret;
             }
 
             $response = Http::withHeaders($headers)
+                ->acceptJson()
                 ->attach('photo', $fileContents, $filename)
                 ->timeout(10)
                 ->post($this->endpoint('/api/v1/internal/update-avatar'), [
@@ -617,12 +922,13 @@ class HubAuthService
     {
         try {
             $headers = [];
-            $internalSecret = env('HUB_AUTH_INTERNAL_SECRET');
+            $internalSecret = $this->internalSecret();
             if (!empty($internalSecret)) {
                 $headers['X-Internal-Secret'] = $internalSecret;
             }
 
             $response = Http::withHeaders($headers)
+                ->acceptJson()
                 ->attach('photo', $photo->get(), $photo->getClientOriginalName())
                 ->timeout(10)
                 ->post($this->endpoint('/api/v1/internal/update-avatar'), [
@@ -733,6 +1039,125 @@ class HubAuthService
         $baseUrl = rtrim(config('services.hub_auth.base_url', 'https://hubauth.cgn.my.id'), '/');
 
         return $baseUrl . $path;
+    }
+
+    private function internalSecret(): ?string
+    {
+        $secret = config('services.hub_auth.internal_secret');
+        if (!is_string($secret) || trim($secret) === '') {
+            $secret = env('HUB_AUTH_INTERNAL_SECRET');
+        }
+
+        return is_string($secret) && trim($secret) !== '' ? $secret : null;
+    }
+
+    private function internalHeaders(bool $required): ?array
+    {
+        $secret = $this->internalSecret();
+        if ($secret === null) {
+            return $required ? null : [];
+        }
+
+        return ['X-Internal-Secret' => $secret];
+    }
+
+    private function missingInternalSecret(string $operation): array
+    {
+        Log::warning('HubAuthService@' . $operation . ' skipped: HUB_AUTH_INTERNAL_SECRET is not configured');
+
+        return [
+            'success' => false,
+            'status' => 503,
+            'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
+        ];
+    }
+
+    private function internalUserRequest(string $operation, string $path, array $payload): array
+    {
+        try {
+            $headers = $this->internalHeaders(true);
+            if ($headers === null) {
+                $failure = $this->missingInternalSecret($operation);
+                $failure['body'] = [
+                    'success' => false,
+                    'message' => $failure['message'],
+                ];
+                return $failure;
+            }
+
+            $response = Http::withHeaders($headers)
+                ->acceptJson()
+                ->timeout(5)
+                ->post($this->endpoint($path), $payload);
+            $body = $response->json();
+            $body = is_array($body) ? $body : [];
+
+            return [
+                'success' => $response->successful() && ($body['success'] ?? false) === true,
+                'status' => $response->status(),
+                'message' => (string) ($body['message'] ?? ''),
+                'data' => is_array($body['data'] ?? null) ? $body['data'] : [],
+                'body' => $body,
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure($operation, $e, $payload);
+
+            return [
+                'success' => false,
+                'status' => 503,
+                'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
+                'data' => [],
+                'body' => [
+                    'success' => false,
+                    'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
+                ],
+            ];
+        }
+    }
+
+    private function normalizeProfileEnum(string $field, mixed $value): ?string
+    {
+        if (!is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        if ($field === 'jenis_kelamin') {
+            return match (strtolower(trim($value))) {
+                'male' => 'Laki-laki',
+                'female' => 'Perempuan',
+                'laki-laki' => 'Laki-laki',
+                'perempuan' => 'Perempuan',
+                default => null,
+            };
+        }
+
+        return match (strtolower(trim($value))) {
+            'single', 'unmarried', 'belum menikah' => 'Belum menikah',
+            'married', 'sudah menikah' => 'Sudah menikah',
+            'divorced', 'cerai' => 'Cerai',
+            default => null,
+        };
+    }
+
+    private function passwordChangeFailure(int $status, ?string $message = null): array
+    {
+        $mappedStatus = match ($status) {
+            400, 404, 422, 429 => $status,
+            401 => 422,
+            default => 502,
+        };
+
+        return [
+            'success' => false,
+            'status' => $mappedStatus,
+            'message' => match ($mappedStatus) {
+                422 => $message !== null && $message !== '' ? $message : 'Password salah',
+                400, 404, 429 => $message !== null && $message !== ''
+                    ? $message
+                    : 'Permintaan tidak dapat diproses saat ini. Coba lagi nanti.',
+                default => 'Layanan autentikasi terpusat sedang tidak tersedia',
+            },
+        ];
     }
 
     private function extractAccessToken(\Illuminate\Http\Client\Response $response): ?string
