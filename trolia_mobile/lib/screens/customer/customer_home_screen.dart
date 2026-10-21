@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:upgrader/upgrader.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../helpers/location_helper.dart';
 import '../../services/alamat_service.dart';
@@ -79,6 +82,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAndRequestPermissions();
+    });
     _bannerController = PageController();
     _loadUserData().then((_) => _startDataPolling());
 
@@ -90,6 +96,51 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     _searchFocus.addListener(() {
       setState(() => _searchFocused = _searchFocus.hasFocus);
     });
+  }
+
+  Future<void> _checkAndRequestPermissions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final alreadyPrompted =
+        prefs.getBool('trolia_pre_permission_shown') ?? false;
+    if (alreadyPrompted) return;
+
+    if (!mounted) return;
+    final userAgreed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text("Izin Akses Aplikasi"),
+          content: const Text(
+            "Aplikasi Trolia membutuhkan beberapa izin akses agar dapat berfungsi optimal:\n\n"
+            "• Lokasi: Untuk menentukan alamat pengiriman & estimasi ongkos kirim.\n"
+            "• Kamera: Untuk mengambil foto profil & foto toko mitra.\n"
+            "• Notifikasi: Untuk menerima pembaruan status pesanan & informasi promo.",
+          ),
+          actions: [
+            TextButton(
+              child: const Text(
+                "Setuju & Lanjutkan",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (userAgreed == true) {
+      await prefs.setBool('trolia_pre_permission_shown', true);
+      await [
+        Permission.location,
+        Permission.camera,
+        Permission.notification,
+      ].request();
+    }
   }
 
   @override
@@ -423,10 +474,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
         systemNavigationBarIconBrightness: Brightness.dark,
         systemNavigationBarDividerColor: Colors.transparent,
       ),
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF5F5F5),
-        body: _buildBody(),
-        bottomNavigationBar: _buildBottomNav(),
+      child: UpgradeAlert(
+        upgrader: Upgrader(),
+        dialogStyle: UpgradeDialogStyle.material,
+        barrierDismissible: false,
+        shouldPopScope: () => false,
+        showIgnore: false,
+        showLater: true,
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF5F5F5),
+          body: _buildBody(),
+          bottomNavigationBar: _buildBottomNav(),
+        ),
       ),
     );
   }
