@@ -114,30 +114,46 @@ class AuthController extends Controller
                 $hubAuthService->revokeToken($hubResult['hub_auth_token']);
             }
 
-            if (($hubResult['success'] ?? false) === true) {
-                $hubUuid = $hubResult['data']['user_uuid'] ?? null;
-                $user = $hubUuid ? User::where('uuid', $hubUuid)->first() : null;
-
-                if ($user) {
-                    $user->email = $validated['email'];
-                    if (array_key_exists('phone', $hubResult['data'] ?? [])) {
-                        $user->whatsapp = $hubResult['data']['phone'];
-                    }
-                    $user->password = Hash::make($validated['password']);
-                    $user->save();
-
-                    $token = $user->createToken('auth_token')->plainTextToken;
-
+            if (($hubResult['success'] ?? false) !== true) {
+                if (($hubResult['reason'] ?? null) === 'invalid_credentials') {
                     return response()->json([
-                        'message'      => 'Login successful',
-                        'access_token' => $token,
-                        'token_type'   => 'Bearer',
-                        'user'         => array_merge($user->toArray(), [
-                            'member_tier' => $user->member_tier ?? 'bronze',
-                        ]),
-                        'roles'        => $user->getRoleNames(),
-                    ]);
+                        'message' => 'Kata sandi salah',
+                    ], 401);
                 }
+
+                return response()->json([
+                    'message' => 'Layanan autentikasi terpusat sedang tidak tersedia, silakan coba lagi nanti',
+                ], 503);
+            }
+
+            $hubUuid = $hubResult['data']['user_uuid'] ?? null;
+            $user = $hubUuid ? User::where('uuid', $hubUuid)->first() : null;
+
+            if ($user) {
+                $user->email = $validated['email'];
+                if (array_key_exists('phone', $hubResult['data'] ?? [])) {
+                    $user->whatsapp = $hubResult['data']['phone'];
+                }
+                if (!empty($hubResult['data']['name'])) {
+                    $user->name = $hubResult['data']['name'];
+                }
+                if (!empty($hubResult['data']['avatar'])) {
+                    $user->foto_profil = $hubResult['data']['avatar'];
+                }
+                $user->password = Hash::make($validated['password']);
+                $user->save();
+
+                $token = $user->createToken('auth_token')->plainTextToken;
+
+                return response()->json([
+                    'message'      => 'Login successful',
+                    'access_token' => $token,
+                    'token_type'   => 'Bearer',
+                    'user'         => array_merge($user->toArray(), [
+                        'member_tier' => $user->member_tier ?? 'bronze',
+                    ]),
+                    'roles'        => $user->getRoleNames(),
+                ]);
             }
 
             return response()->json([

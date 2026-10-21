@@ -18,6 +18,7 @@ import 'package:trolia_mobile/providers/alamat_provider.dart';
 import 'package:trolia_mobile/providers/cart_provider.dart';
 import 'package:trolia_mobile/providers/review_provider.dart';
 import 'package:trolia_mobile/providers/user_provider.dart';
+import 'package:trolia_mobile/services/profile_service.dart';
 import 'package:trolia_mobile/screens/customer/customer_home_screen.dart';
 import 'package:trolia_mobile/screens/customer/pemberitahuan_screen.dart';
 import 'package:trolia_mobile/screens/customer/detail_barang_screen.dart';
@@ -71,6 +72,7 @@ class TroliaApp extends StatefulWidget {
 class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
   final DeepLinkHelper _deepLinkHelper = DeepLinkHelper();
   bool _isCheckingUpdate = false;
+  DateTime? _lastProfileResumeSync;
 
   @override
   void initState() {
@@ -251,6 +253,37 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkForceUpdateOnResume();
+      _silentSyncProfileOnResume();
+    }
+  }
+
+  Future<void> _silentSyncProfileOnResume() async {
+    final now = DateTime.now();
+    if (_lastProfileResumeSync != null &&
+        now.difference(_lastProfileResumeSync!).inSeconds < 15) {
+      return;
+    }
+    _lastProfileResumeSync = now;
+
+    try {
+      final storageService = StorageService();
+      final token = await storageService.getToken();
+      if (token == null || token.isEmpty) return;
+
+      final navContext = NotificationHelper.navigatorKey.currentContext;
+      if (navContext == null || !navContext.mounted) return;
+
+      final result = await ProfileService().getProfile(token);
+      if (result['statusCode'] == 200 && result['data'] is Map) {
+        final profileData = Map<String, dynamic>.from(
+          result['data'] as Map,
+        );
+        if (navContext.mounted) {
+          await navContext.read<UserProvider>().setUser(profileData);
+        }
+      }
+    } catch (_) {
+      // Silent fallback: jangan memunculkan error atau mengganggu UI pengguna
     }
   }
 

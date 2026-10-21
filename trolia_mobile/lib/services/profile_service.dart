@@ -109,17 +109,20 @@ class ProfileService {
   }
 
   Future<Map> requestPhoneChange(
-    String email,
+    String token,
     String currentPassword,
     String newPhone,
   ) async {
     try {
       final response = await http.post(
-        Uri.parse('${Constants.baseUrl}/v1/request-phone-change'),
-        headers: {'Content-Type': 'application/json'},
+        Uri.parse('${Constants.baseUrl}/profile/phone/request'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
         body: jsonEncode({
-          'email': email,
-          'current_password': currentPassword,
+          'password': currentPassword,
           'new_phone': newPhone,
         }),
       );
@@ -135,15 +138,19 @@ class ProfileService {
   }
 
   Future<Map> confirmPhoneChange(
-    String email,
+    String token,
     String newPhone,
     String otp,
   ) async {
     try {
       final response = await http.post(
-        Uri.parse('${Constants.baseUrl}/v1/confirm-phone-change'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email, 'new_phone': newPhone, 'otp': otp}),
+        Uri.parse('${Constants.baseUrl}/profile/phone/confirm'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'new_phone': newPhone, 'otp': otp}),
       );
       final decoded = jsonDecode(response.body);
       if (decoded is Map) {

@@ -15,7 +15,6 @@ import '../../helpers/deep_link_helper.dart';
 import '../../utils/phone_formatter.dart';
 import '../../utils/verification_status.dart';
 import '../auth/email_change_otp_screen.dart';
-import '../auth/login_screen.dart';
 import 'profile_photo_crop_screen.dart';
 
 class ProfileDetailScreen extends StatefulWidget {
@@ -592,12 +591,6 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   }
 
   Future<void> _changePhone() async {
-    final email = (_profileData?['email'] ?? '').toString().trim();
-    if (email.isEmpty) {
-      NotificationHelper.showOtpError('Email akun tidak ditemukan');
-      return;
-    }
-
     final passwordController = TextEditingController();
     final phoneController = TextEditingController();
     var isRequestingOtp = false;
@@ -701,8 +694,18 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                         }
 
                         setDialogState(() => isRequestingOtp = true);
+                        final token = await _storageService.getToken();
+                        if (token == null || token.isEmpty) {
+                          if (dialogContext.mounted) {
+                            setDialogState(() => isRequestingOtp = false);
+                            NotificationHelper.showOtpError(
+                              'Sesi login telah berakhir. Silakan masuk kembali.',
+                            );
+                          }
+                          return;
+                        }
                         final result = await _profileService.requestPhoneChange(
-                          email,
+                          token,
                           password,
                           phone,
                         );
@@ -739,21 +742,26 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     }
 
     if (newPhone == null || !mounted) return;
-    final confirmed = await _showPhoneOtpDialog(email, newPhone);
-    if (confirmed && mounted) {
-      await _syncVerifiedPhone(newPhone);
-    }
+    final updatedUser = await _showPhoneOtpDialog(newPhone);
+    if (updatedUser == null || !mounted) return;
+
+    final updatedProfile = Map<String, dynamic>.from(_profileData ?? {});
+    updatedProfile.addAll(updatedUser);
+    await context.read<UserProvider>().setUser(updatedProfile);
+    if (!mounted) return;
+    setState(() => _profileData = updatedProfile);
+    NotificationHelper.showSuccess('Nomor HP berhasil diperbarui');
   }
 
-  Future<bool> _showPhoneOtpDialog(String email, String newPhone) async {
+  Future<Map<String, dynamic>?> _showPhoneOtpDialog(String newPhone) async {
     final otpControllers = List.generate(6, (_) => TextEditingController());
     final otpFocusNodes = List.generate(6, (_) => FocusNode());
     var isConfirming = false;
-    var confirmed = false;
+    Map<String, dynamic>? updatedUser;
 
     try {
-      confirmed =
-          await showDialog<bool>(
+      updatedUser =
+          await showDialog<Map<String, dynamic>>(
             context: context,
             builder: (dialogContext) => StatefulBuilder(
               builder: (context, setDialogState) => AlertDialog(
@@ -876,7 +884,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   TextButton(
                     onPressed: isConfirming
                         ? null
-                        : () => Navigator.pop(dialogContext, false),
+                        : () => Navigator.pop(dialogContext),
                     style: TextButton.styleFrom(
                       foregroundColor: Colors.grey.shade700,
                       textStyle: const TextStyle(fontWeight: FontWeight.w600),
@@ -898,11 +906,32 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                             }
 
                             setDialogState(() => isConfirming = true);
+                            final token = await _storageService.getToken();
+                            if (token == null || token.isEmpty) {
+                              if (dialogContext.mounted) {
+                                setDialogState(() => isConfirming = false);
+                                NotificationHelper.showOtpError(
+                                  'Sesi login telah berakhir. Silakan masuk kembali.',
+                                );
+                              }
+                              return;
+                            }
                             final result = await _profileService
-                                .confirmPhoneChange(email, newPhone, otp);
+                                .confirmPhoneChange(token, newPhone, otp);
                             if (!dialogContext.mounted) return;
                             if (result['statusCode'] == 200) {
-                              Navigator.pop(dialogContext, true);
+                              final data = result['data'];
+                              if (data is Map) {
+                                Navigator.pop(
+                                  dialogContext,
+                                  Map<String, dynamic>.from(data),
+                                );
+                              } else {
+                                setDialogState(() => isConfirming = false);
+                                NotificationHelper.showOtpError(
+                                  'Data profil terbaru tidak ditemukan',
+                                );
+                              }
                             } else {
                               setDialogState(() => isConfirming = false);
                               NotificationHelper.showOtpError(
@@ -926,8 +955,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 ],
               ),
             ),
-          ) ??
-          false;
+          );
     } finally {
       for (final controller in otpControllers) {
         controller.dispose();
@@ -937,94 +965,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       }
     }
 
-    return confirmed;
-  }
-
-  Future<void> _syncVerifiedPhone(String newPhone) async {
-    setState(() => _isLoading = true);
-    var profileSynced = false;
-    Map<String, dynamic>? updatedProfile;
-
-    try {
-      final token = await _storageService.getToken();
-      if (token != null) {
-        final result = await _profileService.updateProfile(
-          token,
-          whatsapp: newPhone,
-        );
-        if (result['statusCode'] == 200 && result['data'] is Map) {
-          updatedProfile = Map<String, dynamic>.from(result['data'] as Map);
-          profileSynced = true;
-        }
-      }
-    } catch (_) {
-      profileSynced = false;
-    }
-
-    if (!mounted) return;
-    updatedProfile ??= Map<String, dynamic>.from(_profileData ?? {});
-    updatedProfile['whatsapp'] = newPhone;
-    await context.read<UserProvider>().setUser(updatedProfile);
-    if (!mounted) return;
-    setState(() {
-      _profileData = updatedProfile;
-      _isLoading = false;
-    });
-
-    if (!profileSynced) {
-      NotificationHelper.showWarning(
-        'Nomor HP terverifikasi, tetapi profil lokal gagal disinkronkan',
-      );
-    }
-
-    final loginAgain = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 12,
-        shape: _phoneDialogShape,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        title: const Text(
-          'Perbarui Sesi Akun',
-          style: TextStyle(
-            color: Color(0xFF202720),
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: const Text(
-          'Nomor HP berhasil diverifikasi. Silakan login ulang untuk memperbarui sesi akun.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.grey.shade700,
-              textStyle: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            child: const Text('Nanti'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: _phoneDialogPrimaryButtonStyle,
-            child: const Text('Login Ulang'),
-          ),
-        ],
-      ),
-    );
-
-    if (loginAgain == true && mounted) {
-      await context.read<UserProvider>().clearUser();
-      if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-        (_) => false,
-      );
-    }
+    return updatedUser;
   }
 
   InputDecoration _inputDecoration(String hint) => InputDecoration(
