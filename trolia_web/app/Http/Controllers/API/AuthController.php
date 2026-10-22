@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -236,6 +237,137 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Logout successful',
+        ]);
+    }
+
+    public function logoutAll(Request $request, HubAuthService $hubAuthService)
+    {
+        $user = $request->user();
+
+        if (!empty($user->uuid)) {
+            $hubAuthService->logoutAllByUuid((string) $user->uuid);
+        }
+
+        $user->tokens()->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Berhasil keluar dari semua perangkat',
+        ]);
+    }
+
+    public function createSsoTicket(Request $request, HubAuthService $hubAuthService)
+    {
+        $user = $request->user();
+        if (empty($user->uuid)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun belum terhubung dengan Hub Auth.',
+            ], 400);
+        }
+
+        $result = $hubAuthService->createSsoTicketByUuid((string) $user->uuid);
+
+        if (!($result['success'] ?? false)) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'] ?? 'Gagal membuat tiket SSO.',
+            ], $result['status'] ?? 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'ticket' => $result['ticket'],
+            'expires_in' => $result['expires_in'] ?? 120,
+            'message' => 'Tiket SSO berhasil dibuat',
+        ]);
+    }
+
+    public function loginViaSso(Request $request, HubAuthService $hubAuthService)
+    {
+        $request->validate([
+            'ticket' => 'required|string',
+        ]);
+
+        $hubResult = $hubAuthService->validateSsoTicket($request->ticket);
+
+        if (!($hubResult['success'] ?? false)) {
+            return response()->json([
+                'success' => false,
+                'message' => $hubResult['message'] ?? 'Tiket SSO tidak valid atau sudah kedaluwarsa.',
+            ], 422);
+        }
+
+        $payload = $hubResult['data'] ?? [];
+        $hubUser = $payload['user'] ?? [];
+        $hubUuid = $hubUser['uuid'] ?? null;
+        $temporaryHubToken = $payload['token'] ?? null;
+
+        if (empty($hubUuid)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data pengguna dari tiket SSO tidak valid.',
+            ], 422);
+        }
+
+        $user = User::where('uuid', $hubUuid)->first();
+
+        if (!$user && !empty($hubUser['email'])) {
+            $user = User::where('email', $hubUser['email'])->first();
+        }
+        if (!$user && !empty($hubUser['phone'])) {
+            $user = User::where('whatsapp', $hubUser['phone'])->first();
+        }
+
+        if (!$user) {
+            $user = User::create([
+                'uuid' => $hubUuid,
+                'name' => $hubUser['name'] ?? 'Pengguna Trolia',
+                'email' => $hubUser['email'] ?? ($hubUuid . '@hub.cgn.my.id'),
+                'whatsapp' => $hubUser['phone'] ?? null,
+                'password' => Hash::make(Str::random(32)),
+                'status' => 'aktif',
+            ]);
+
+            if (method_exists($user, 'assignRole')) {
+                $user->assignRole(
+                    \Spatie\Permission\Models\Role::where('name', 'pelanggan')
+                        ->where('guard_name', 'api')
+                        ->firstOrFail()
+                );
+            }
+        } else {
+            $user->uuid = $hubUuid;
+            if (!empty($hubUser['name'])) {
+                $user->name = $hubUser['name'];
+            }
+            if (!empty($hubUser['email'])) {
+                $user->email = $hubUser['email'];
+            }
+            if (!empty($hubUser['phone'])) {
+                $user->whatsapp = $hubUser['phone'];
+            }
+            if (!empty($hubUser['avatar'])) {
+                $user->foto_profil = $hubUser['avatar'];
+            }
+            $user->save();
+        }
+
+        if (!empty($temporaryHubToken) && is_string($temporaryHubToken)) {
+            $hubAuthService->revokeToken($temporaryHubToken);
+        }
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login SSO berhasil',
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+            'user' => array_merge($user->toArray(), [
+                'member_tier' => $user->member_tier ?? 'bronze',
+            ]),
+            'roles' => method_exists($user, 'getRoleNames') ? $user->getRoleNames() : ['pelanggan'],
         ]);
     }
 

@@ -72,4 +72,49 @@ class AuthService {
       return {'error': e.toString()};
     }
   }
+
+  Future<Map> logoutAll(String token) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${Constants.baseUrl}/logout-all'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'error': e.toString()};
+    }
+  }
+
+  Future<Map> createSsoTicket(String token) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${Constants.baseUrl}/sso/create-ticket'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'error': e.toString()};
+    }
+  }
+
+  Future<Map> loginViaSso(String ticket) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${Constants.baseUrl}/sso/exchange'),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'ticket': ticket}),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'error': e.toString()};
+    }
+  }
 }

@@ -53,6 +53,10 @@ Route::get('/logo-trolia', function () {
     return response()->file(public_path('images/trolia_logo.png'));
 });
 
+Route::get('/delete-account', function () {
+    return view('delete-account');
+})->name('delete-account');
+
 // Deep link untuk mobile app - menampilkan halaman produk dengan Open Graph meta tags
 Route::get('/produk/{id}', function ($id) {
     // Fetch produk dari database

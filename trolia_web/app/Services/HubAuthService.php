@@ -120,6 +120,99 @@ class HubAuthService
         }
     }
 
+    public function logoutAllByUuid(string $uuid): array
+    {
+        $headers = $this->internalHeaders(true);
+        if ($headers === null) {
+            return $this->missingInternalSecret('logoutAllByUuid');
+        }
+
+        try {
+            $response = Http::timeout(10)
+                ->withHeaders($headers)
+                ->post($this->endpoint('/api/v1/internal/logout-all'), [
+                    'uuid' => $uuid,
+                ]);
+
+            return [
+                'success' => $response->successful() && ($response->json('success') === true),
+                'status' => $response->status(),
+                'message' => $response->json('message') ?? 'Gagal logout all di Hub Auth.',
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure('logoutAllByUuid', $e, ['user_uuid' => $uuid]);
+
+            return [
+                'success' => false,
+                'status' => 503,
+                'message' => 'Layanan autentikasi terpusat tidak dapat dihubungi.',
+            ];
+        }
+    }
+
+    public function createSsoTicketByUuid(string $uuid): array
+    {
+        $headers = $this->internalHeaders(true);
+        if ($headers === null) {
+            return $this->missingInternalSecret('createSsoTicketByUuid');
+        }
+
+        try {
+            $response = Http::timeout(10)
+                ->withHeaders($headers)
+                ->post($this->endpoint('/api/v1/internal/sso/create-ticket'), [
+                    'uuid' => $uuid,
+                ]);
+
+            return [
+                'success' => $response->successful() && ($response->json('success') === true),
+                'status' => $response->status(),
+                'ticket' => $response->json('ticket'),
+                'expires_in' => $response->json('expires_in', 120),
+                'message' => $response->json('message') ?? 'Gagal membuat tiket SSO.',
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure('createSsoTicketByUuid', $e, ['user_uuid' => $uuid]);
+
+            return [
+                'success' => false,
+                'status' => 503,
+                'message' => 'Layanan autentikasi terpusat tidak dapat dihubungi.',
+            ];
+        }
+    }
+
+    public function validateSsoTicket(string $ticket): array
+    {
+        $headers = $this->internalHeaders(true);
+        if ($headers === null) {
+            return $this->missingInternalSecret('validateSsoTicket');
+        }
+
+        try {
+            $response = Http::timeout(10)
+                ->withHeaders($headers)
+                ->post($this->endpoint('/api/v1/internal/sso/validate-ticket'), [
+                    'ticket' => $ticket,
+                ]);
+
+            return [
+                'success' => $response->successful() && ($response->json('success') === true),
+                'status' => $response->status(),
+                'data' => $response->json(),
+                'message' => $response->json('message') ?? 'Tiket SSO tidak valid atau sudah kedaluwarsa.',
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure('validateSsoTicket', $e);
+
+            return [
+                'success' => false,
+                'status' => 503,
+                'message' => 'Layanan autentikasi terpusat tidak dapat dihubungi.',
+            ];
+        }
+    }
+
     public function registerExisting(array $data): array
     {
         try {
@@ -384,6 +477,37 @@ class HubAuthService
             'new_phone' => $newPhone,
             'otp' => $otp,
         ]);
+    }
+
+    public function deleteAccountByUuid(string $uuid, string $password): array
+    {
+        $headers = $this->internalHeaders(true);
+        if ($headers === null) {
+            return $this->missingInternalSecret('deleteAccountByUuid');
+        }
+
+        try {
+            $response = Http::timeout(10)
+                ->withHeaders($headers)
+                ->post($this->endpoint('/api/v1/internal/delete-account'), [
+                    'uuid' => $uuid,
+                    'password' => $password,
+                ]);
+
+            return [
+                'success' => $response->successful() && ($response->json('success') === true),
+                'status' => $response->status(),
+                'message' => $response->json('message') ?? 'Gagal menghapus akun di Hub Auth.',
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure('deleteAccountByUuid', $e, ['user_uuid' => $uuid]);
+
+            return [
+                'success' => false,
+                'status' => 503,
+                'message' => 'Layanan autentikasi terpusat tidak dapat dihubungi.',
+            ];
+        }
     }
 
     public function confirmEmailChange(

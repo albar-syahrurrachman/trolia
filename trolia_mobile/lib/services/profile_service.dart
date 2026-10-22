@@ -5,6 +5,36 @@ import 'dart:io';
 import '../utils/constants.dart';
 
 class ProfileService {
+  Future<Map<String, dynamic>> deleteAccount(
+    String token, {
+    required String password,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${Constants.baseUrl}/profile/delete-account'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'password': password}),
+      );
+
+      final decoded = jsonDecode(response.body);
+      final data = decoded is Map ? decoded : <String, dynamic>{};
+      return {
+        'statusCode': response.statusCode,
+        'success': response.statusCode == 200,
+        'message': data['message'] ?? 'Terjadi kesalahan.',
+      };
+    } catch (e) {
+      return {
+        'statusCode': 500,
+        'success': false,
+        'message': 'Gagal terhubung ke server.',
+      };
+    }
+  }
+
   // ── GET /api/profile
   Future<Map> getProfile(String token) async {
     try {
@@ -121,10 +151,7 @@ class ProfileService {
           'Accept': 'application/json',
           'Authorization': 'Bearer $token',
         },
-        body: jsonEncode({
-          'password': currentPassword,
-          'new_phone': newPhone,
-        }),
+        body: jsonEncode({'password': currentPassword, 'new_phone': newPhone}),
       );
       final decoded = jsonDecode(response.body);
       if (decoded is Map) {

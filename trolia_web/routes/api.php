@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 // Public routes (tidak perlu login)
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/sso/exchange', [AuthController::class, 'loginViaSso']);
 Route::get('/produk/{id}', [BarangController::class, 'show']);
 Route::get('/toko', [TokoController::class, 'index']);
 Route::post('/forgot-password/send-otp', [ForgotPasswordController::class, 'sendOtp']);
@@ -49,12 +50,16 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Semua role bisa logout
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/logout-all', [AuthController::class, 'logoutAll']);
+    Route::post('/profile/logout-all', [AuthController::class, 'logoutAll']);
+    Route::post('/sso/create-ticket', [AuthController::class, 'createSsoTicket']);
 
     // =============================================
     // PROFILE — semua user yang login bisa akses
     // =============================================
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::put('/profile', [ProfileController::class, 'update']);
+    Route::post('/profile/delete-account', [ProfileController::class, 'deleteAccount']);
     Route::post('/profile/email/request', [ProfileController::class, 'requestEmailChange']);
     Route::post('/profile/email/confirm', [ProfileController::class, 'confirmEmailChange']);
     Route::post('/profile/phone/request', [ProfileController::class, 'requestPhoneChange']);

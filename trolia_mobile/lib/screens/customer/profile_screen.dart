@@ -5,7 +5,10 @@ import '../../helpers/responsive_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../services/storage_service.dart';
 import '../../services/profile_service.dart';
+import '../../services/auth_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../providers/user_provider.dart';
+import '../../helpers/notification_helper.dart';
 import '../auth/login_screen.dart';
 import 'profile_detail_screen.dart';
 import 'pengaturan_akun_page.dart';
@@ -416,13 +419,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
                   _buildMenuSection(),
                   SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                  const ContainerInfo(
+                  ContainerInfo(
                     title: 'Catatan Sinkronisasi Akun All-in-One',
                     message:
                         'Anda menggunakan Satu Akun Ekosistem (All-in-One Account) yang terhubung secara terpadu di aplikasi Trolia dan CUKON. Apabila Anda memperbarui data profil melalui salah satu aplikasi ekosistem, Anda diwajibkan untuk keluar (logout) dan masuk kembali agar data terbaru tersinkronisasi. Tanpa melakukan logout, sistem akan tetap menampilkan data versi sebelumnya.',
+                    action: _buildCukonSsoButton(),
                   ),
                   SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
                   _buildLogoutButton(),
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
+                  _buildLogoutAllButton(),
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
+                  _buildDeleteAccountButton(),
                 ],
               ),
             ),
@@ -454,8 +462,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: _profileData?['photo_url'] != null
                     ? CachedNetworkImage(
                         imageUrl: _profileData!['photo_url'],
-                      cacheKey:
-                        '${_profileData!['photo_url']}_$_photoCacheVersion',
+                        cacheKey:
+                            '${_profileData!['photo_url']}_$_photoCacheVersion',
                         fit: BoxFit.cover,
                         placeholder: (context, url) =>
                             Container(color: Colors.grey.shade200),
@@ -861,6 +869,512 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _logoutAll() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        titlePadding: EdgeInsets.fromLTRB(
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 2.5),
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 0),
+        ),
+        contentPadding: EdgeInsets.fromLTRB(
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 1.5),
+          ResponsiveHelper.wp(context, 5.3),
+          ResponsiveHelper.hp(context, 1),
+        ),
+        actionsPadding: EdgeInsets.fromLTRB(
+          ResponsiveHelper.wp(context, 4.3),
+          ResponsiveHelper.hp(context, 0),
+          ResponsiveHelper.wp(context, 4.3),
+          ResponsiveHelper.hp(context, 2),
+        ),
+        title: Row(
+          children: [
+            Container(
+              width: ResponsiveHelper.wp(context, 10.1).clamp(32.0, 46.0),
+              height: ResponsiveHelper.wp(context, 10.1).clamp(32.0, 46.0),
+              decoration: BoxDecoration(
+                color: primaryGreen.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.devices_other_rounded,
+                color: primaryGreen,
+                size: ResponsiveHelper.sp(context, 18),
+              ),
+            ),
+            SizedBox(width: ResponsiveHelper.wp(context, 3.2)),
+            Flexible(
+              child: Text(
+                'Keluar Semua Perangkat',
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 16),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Apakah kamu yakin ingin keluar dari seluruh perangkat? Sesi login di perangkat ini beserta perangkat lain yang sedang aktif akan dicabut.',
+          style: TextStyle(
+            fontSize: ResponsiveHelper.sp(context, 13),
+            color: Colors.grey.shade600,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.grey.shade700,
+              padding: EdgeInsets.symmetric(
+                horizontal: ResponsiveHelper.wp(context, 4.3),
+                vertical: ResponsiveHelper.hp(context, 1.2),
+              ),
+            ),
+            child: Text(
+              'Batal',
+              style: TextStyle(
+                fontSize: ResponsiveHelper.sp(context, 13),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryGreen,
+              elevation: 0,
+              padding: EdgeInsets.symmetric(
+                horizontal: ResponsiveHelper.wp(context, 4.8),
+                vertical: ResponsiveHelper.hp(context, 1.2),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Text(
+              'Keluar Semua',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: ResponsiveHelper.sp(context, 13),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      if (!mounted) return;
+      final userProvider = context.read<UserProvider>();
+      final token = userProvider.token ?? '';
+      if (token.isNotEmpty) {
+        try {
+          await AuthService().logoutAll(token);
+        } catch (_) {
+          // Local logout should still proceed if the server cannot be reached.
+        }
+      }
+
+      await userProvider.clearUser();
+      CustomerHomeScreen.bottomNavIndex.value = 2;
+      if (!mounted) return;
+
+      NotificationHelper.showSuccess('Berhasil keluar dari semua perangkat');
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => LoginScreen()),
+        (route) => false,
+      );
+    }
+  }
+
+  Widget _buildLogoutAllButton() {
+    return GestureDetector(
+      onTap: _logoutAll,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          vertical: ResponsiveHelper.hp(context, 1.6),
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: primaryGreen.withValues(alpha: 0.25)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.devices_other_rounded,
+              color: primaryGreen,
+              size: ResponsiveHelper.sp(context, 17),
+            ),
+            SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
+            Text(
+              'Keluar dari Semua Perangkat',
+              style: TextStyle(
+                color: primaryGreen,
+                fontSize: ResponsiveHelper.sp(context, 13),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDeleteAccountButton() {
+    return GestureDetector(
+      onTap: _showDeleteAccountDialog,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          vertical: ResponsiveHelper.hp(context, 1.2),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.delete_outline_rounded,
+              color: Colors.grey.shade500,
+              size: ResponsiveHelper.sp(context, 16),
+            ),
+            SizedBox(width: ResponsiveHelper.wp(context, 1.5)),
+            Text(
+              'Hapus Akun',
+              style: TextStyle(
+                color: Colors.grey.shade500,
+                fontSize: ResponsiveHelper.sp(context, 13),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCukonSsoButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: _openCukonWithSso,
+        icon: Icon(
+          Icons.open_in_new_rounded,
+          size: ResponsiveHelper.sp(context, 16),
+        ),
+        label: Text(
+          'Buka CUKON dengan Akun Ini (SSO)',
+          style: TextStyle(
+            fontSize: ResponsiveHelper.sp(context, 12),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF059669),
+          side: const BorderSide(color: Color(0xFF10B981)),
+          padding: EdgeInsets.symmetric(
+            vertical: ResponsiveHelper.hp(context, 1.2),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openCukonWithSso() async {
+    final token = context.read<UserProvider>().token;
+    if (token == null || token.isEmpty) {
+      NotificationHelper.showError('Sesi Anda berakhir. Silakan masuk kembali.');
+      return;
+    }
+
+    var loadingDialogOpen = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(
+        child: CircularProgressIndicator(color: Color(0xFF10B981)),
+      ),
+    );
+
+    try {
+      final response = await AuthService().createSsoTicket(token);
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      loadingDialogOpen = false;
+
+      final ticket = response['ticket'];
+      if (response['success'] != true || ticket == null) {
+        NotificationHelper.showError(
+          response['message']?.toString() ?? 'Gagal membuat tiket SSO.',
+        );
+        return;
+      }
+
+      final cukonUri = Uri(
+        scheme: 'cukon',
+        host: 'sso-login',
+        queryParameters: {'ticket': ticket.toString()},
+      );
+      final canLaunch = await canLaunchUrl(cukonUri);
+      if (canLaunch) {
+        final launched = await launchUrl(
+          cukonUri,
+          mode: LaunchMode.externalApplication,
+        );
+        if (launched) return;
+      }
+
+      final webUri = Uri.parse('https://cukon.cgn.my.id');
+      final launched = await launchUrl(
+        webUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        NotificationHelper.showError('Tidak dapat membuka CUKON.');
+      }
+    } catch (e) {
+      if (mounted) {
+        if (loadingDialogOpen) {
+          Navigator.of(context, rootNavigator: true).pop();
+        }
+        NotificationHelper.showError(
+          'Gagal menghubungkan ke CUKON. Silakan coba lagi.',
+        );
+      }
+    }
+  }
+
+  Future<void> _showDeleteAccountDialog() async {
+    final passwordController = TextEditingController();
+    var obscurePassword = true;
+    var isDeleting = false;
+    String? errorMessage;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Container(
+                width: ResponsiveHelper.wp(context, 10.1).clamp(32.0, 46.0),
+                height: ResponsiveHelper.wp(context, 10.1).clamp(32.0, 46.0),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.red,
+                  size: ResponsiveHelper.sp(context, 19),
+                ),
+              ),
+              SizedBox(width: ResponsiveHelper.wp(context, 3.2)),
+              Text(
+                'Hapus Akun',
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 16),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Akun Anda akan dihapus secara permanen dari Trolia dan CUKON. Tindakan ini tidak dapat dibatalkan.',
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 13),
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+                SizedBox(height: ResponsiveHelper.hp(context, 2)),
+                TextField(
+                  controller: passwordController,
+                  obscureText: obscurePassword,
+                  enabled: !isDeleting,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: 'Kata sandi',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        setDialogState(() {
+                          obscurePassword = !obscurePassword;
+                        });
+                      },
+                      icon: Icon(
+                        obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                if (errorMessage != null) ...[
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
+                  Text(
+                    errorMessage!,
+                    style: TextStyle(
+                      color: Colors.red.shade700,
+                      fontSize: ResponsiveHelper.sp(context, 12),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actionsPadding: EdgeInsets.fromLTRB(
+            ResponsiveHelper.wp(context, 4.3),
+            ResponsiveHelper.hp(context, 0),
+            ResponsiveHelper.wp(context, 4.3),
+            ResponsiveHelper.hp(context, 2),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isDeleting
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.grey.shade700,
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveHelper.wp(context, 4.3),
+                  vertical: ResponsiveHelper.hp(context, 1.2),
+                ),
+              ),
+              child: Text(
+                'Batal',
+                style: TextStyle(
+                  fontSize: ResponsiveHelper.sp(context, 13),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: isDeleting
+                  ? null
+                  : () async {
+                      final password = passwordController.text;
+                      if (password.isEmpty) {
+                        setDialogState(() {
+                          errorMessage =
+                              'Kata sandi wajib diisi untuk menghapus akun.';
+                        });
+                        return;
+                      }
+
+                      setDialogState(() {
+                        isDeleting = true;
+                        errorMessage = null;
+                      });
+
+                      try {
+                        final token = await _storageService.getToken();
+                        if (token == null || token.isEmpty) {
+                          if (!dialogContext.mounted) return;
+                          setDialogState(() {
+                            isDeleting = false;
+                            errorMessage =
+                                'Sesi Anda telah berakhir. Silakan masuk kembali.';
+                          });
+                          return;
+                        }
+
+                        final result = await _profileService.deleteAccount(
+                          token,
+                          password: password,
+                        );
+
+                        if (!dialogContext.mounted) return;
+                        if (result['success'] == true) {
+                          Navigator.of(dialogContext).pop();
+                          if (!mounted) return;
+                          await context.read<UserProvider>().clearUser();
+                          NotificationHelper.showSuccess(
+                            'Akun Anda berhasil dihapus.',
+                          );
+                          CustomerHomeScreen.bottomNavIndex.value = 2;
+                          if (mounted) {
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute(builder: (_) => LoginScreen()),
+                              (route) => false,
+                            );
+                          }
+                          return;
+                        }
+
+                        setDialogState(() {
+                          isDeleting = false;
+                          errorMessage =
+                              result['message']?.toString() ??
+                              'Gagal menghapus akun.';
+                        });
+                      } catch (e) {
+                        if (!dialogContext.mounted) return;
+                        setDialogState(() {
+                          isDeleting = false;
+                          errorMessage = 'Gagal menghapus akun. Coba lagi.';
+                        });
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                disabledBackgroundColor: Colors.red.shade200,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveHelper.wp(context, 4.8),
+                  vertical: ResponsiveHelper.hp(context, 1.2),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: isDeleting
+                  ? SizedBox(
+                      width: ResponsiveHelper.sp(context, 14),
+                      height: ResponsiveHelper.sp(context, 14),
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      'Hapus Akun',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: ResponsiveHelper.sp(context, 13),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    passwordController.dispose();
+  }
+
   Widget _card({required Widget child}) {
     return Container(
       width: double.infinity,
@@ -885,11 +1399,13 @@ class ContainerInfo extends StatelessWidget {
   const ContainerInfo({
     required this.title,
     required this.message,
+    this.action,
     super.key,
   });
 
   final String title;
   final String message;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -941,6 +1457,10 @@ class ContainerInfo extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
+                if (action != null) ...[
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                  action!,
+                ],
               ],
             ),
           ),

@@ -599,6 +599,42 @@ class ProfileController extends Controller
         ]);
     }
 
+    public function deleteAccount(Request $request, HubAuthService $hubAuthService)
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+        ], [
+            'password.required' => 'Kata sandi wajib diisi untuk konfirmasi penghapusan akun.',
+        ]);
+
+        $user = $request->user();
+
+        if (! empty($user->uuid)) {
+            $hubResult = $hubAuthService->deleteAccountByUuid((string) $user->uuid, $validated['password']);
+            if (($hubResult['success'] ?? false) !== true) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $hubResult['message'] ?? 'Kata sandi salah atau gagal menghapus akun.',
+                ], $this->hubFailureStatus((int) ($hubResult['status'] ?? 502)));
+            }
+        } else {
+            if (! Hash::check($validated['password'], $user->password)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Kata sandi yang Anda masukkan salah.',
+                ], 422);
+            }
+        }
+
+        $user->tokens()->delete();
+        $user->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Akun Trolia Anda telah berhasil dihapus secara permanen.',
+        ]);
+    }
+
     private function profileData(User $user): array
     {
         $role = null;

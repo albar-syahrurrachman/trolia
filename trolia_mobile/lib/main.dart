@@ -19,6 +19,7 @@ import 'package:trolia_mobile/providers/cart_provider.dart';
 import 'package:trolia_mobile/providers/review_provider.dart';
 import 'package:trolia_mobile/providers/user_provider.dart';
 import 'package:trolia_mobile/services/profile_service.dart';
+import 'package:trolia_mobile/services/auth_service.dart';
 import 'package:trolia_mobile/screens/customer/customer_home_screen.dart';
 import 'package:trolia_mobile/screens/customer/pemberitahuan_screen.dart';
 import 'package:trolia_mobile/screens/customer/detail_barang_screen.dart';
@@ -35,12 +36,10 @@ import 'package:trolia_mobile/utils/version_helper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await initializeDateFormatting('id_ID');
-  
+
   // Initialize deep link listener
   DeepLinkHelper().setupDeepLinkListener();
 
@@ -48,7 +47,7 @@ void main() async {
 
   final userProvider = UserProvider();
   await userProvider.loadFromStorage();
-  
+
   runApp(
     MultiProvider(
       providers: [
@@ -86,12 +85,16 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
 
         if (type == 'info_admin') {
           print('=== FCM DEBUG: navigasi ke PemberitahuanScreen tab Info ===');
-          if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
-            Navigator.of(NotificationHelper.navigatorKey.currentContext!)
-                .popUntil((route) => route.isFirst);
+          if (mounted &&
+              NotificationHelper.navigatorKey.currentContext != null) {
+            Navigator.of(
+              NotificationHelper.navigatorKey.currentContext!,
+            ).popUntil((route) => route.isFirst);
             Navigator.push(
               NotificationHelper.navigatorKey.currentContext!,
-              MaterialPageRoute(builder: (_) => const PemberitahuanScreen(initialTabIndex: 1)),
+              MaterialPageRoute(
+                builder: (_) => const PemberitahuanScreen(initialTabIndex: 1),
+              ),
             );
           }
           return;
@@ -99,9 +102,11 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
 
         if (type == 'promo') {
           print('=== FCM DEBUG: navigasi ke tab Promo ===');
-          if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
-            Navigator.of(NotificationHelper.navigatorKey.currentContext!)
-                .popUntil((route) => route.isFirst);
+          if (mounted &&
+              NotificationHelper.navigatorKey.currentContext != null) {
+            Navigator.of(
+              NotificationHelper.navigatorKey.currentContext!,
+            ).popUntil((route) => route.isFirst);
             CustomerHomeScreen.bottomNavIndex.value = 1;
           }
           return;
@@ -121,7 +126,8 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
         if (user != null) {
           if (user['role'] is String) {
             role = user['role'] as String;
-          } else if (user['roles'] is List && (user['roles'] as List).isNotEmpty) {
+          } else if (user['roles'] is List &&
+              (user['roles'] as List).isNotEmpty) {
             final first = (user['roles'] as List).first;
             if (first is String) {
               role = first;
@@ -161,20 +167,69 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
   }
 
   void _handleDeepLink(Uri uri) {
-    if (uri.host == 'trolia.coglinetech.com' && uri.pathSegments.length == 2 && uri.pathSegments[0] == 'produk') {
+    if (uri.host == 'trolia.coglinetech.com' &&
+        uri.pathSegments.length == 2 &&
+        uri.pathSegments[0] == 'produk') {
       final id = int.tryParse(uri.pathSegments[1]);
       if (id != null) _navigateToProduct(id);
     }
-    if (uri.scheme == 'trolia' && (uri.host == 'email-verified' || uri.path.contains('email-verified'))) {
+    if (uri.scheme == 'trolia' &&
+        (uri.host == 'email-verified' || uri.path.contains('email-verified'))) {
       Future.delayed(const Duration(milliseconds: 1000), () {
         if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
           Navigator.push(
             NotificationHelper.navigatorKey.currentContext!,
-            MaterialPageRoute(builder: (context) => const ProfileDetailScreen()),
+            MaterialPageRoute(
+              builder: (context) => const ProfileDetailScreen(),
+            ),
           );
           NotificationHelper.showSuccess('Email berhasil diverifikasi!');
         }
       });
+    }
+    if (uri.scheme == 'trolia' &&
+        (uri.host == 'sso-login' || uri.path.contains('sso-login'))) {
+      final ticket = uri.queryParameters['ticket'];
+      if (ticket != null && ticket.isNotEmpty) {
+        _handleSsoLogin(ticket);
+      }
+    }
+  }
+
+  Future<void> _handleSsoLogin(String ticket) async {
+    try {
+      final response = await AuthService().loginViaSso(ticket);
+      if (response['success'] == true && response.containsKey('access_token')) {
+        final storageService = StorageService();
+        await storageService.saveToken(response['access_token']);
+        FcmHelper.sendTokenToBackend();
+
+        final context = NotificationHelper.navigatorKey.currentContext;
+        if (response.containsKey('user') &&
+            mounted &&
+            context != null &&
+            context.mounted) {
+          final user = Map<String, dynamic>.from(response['user'] as Map);
+          if (response.containsKey('roles')) {
+            user['roles'] = (response['roles'] as List)
+                .map((e) => e.toString())
+                .toList();
+          }
+          await context.read<UserProvider>().setUser(user);
+          if (!mounted || !context.mounted) return;
+          NotificationHelper.showSuccess('Login SSO Berhasil!');
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const CustomerHomeScreen()),
+            (route) => false,
+          );
+        }
+      } else {
+        NotificationHelper.showError(
+          response['message'] ?? 'Gagal login via SSO.',
+        );
+      }
+    } catch (e) {
+      print('SSO Login Error: $e');
     }
   }
 
@@ -189,7 +244,9 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
         if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
           Navigator.push(
             NotificationHelper.navigatorKey.currentContext!,
-            MaterialPageRoute(builder: (_) => DetailBarangScreen(barang: barang)),
+            MaterialPageRoute(
+              builder: (_) => DetailBarangScreen(barang: barang),
+            ),
           );
         }
       }
@@ -204,14 +261,18 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
       final token = await storageService.getToken();
       if (token == null) return;
 
-      final data = await PesananService.getPengirimanByPesananId(token, pesananId);
+      final data = await PesananService.getPengirimanByPesananId(
+        token,
+        pesananId,
+      );
       final pengiriman = KurirPengirimanModel.fromJson(data);
 
       if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
         Navigator.push(
           NotificationHelper.navigatorKey.currentContext!,
           MaterialPageRoute(
-            builder: (_) => DetailPengirimanScreen(pengiriman: pengiriman, token: token),
+            builder: (_) =>
+                DetailPengirimanScreen(pengiriman: pengiriman, token: token),
           ),
         );
       }
@@ -230,11 +291,14 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
       final pesanan = PesananModel.fromJson(data);
 
       if (mounted && NotificationHelper.navigatorKey.currentContext != null) {
-        Navigator.of(NotificationHelper.navigatorKey.currentContext!)
-            .popUntil((route) => route.isFirst);
+        Navigator.of(
+          NotificationHelper.navigatorKey.currentContext!,
+        ).popUntil((route) => route.isFirst);
         Navigator.push(
           NotificationHelper.navigatorKey.currentContext!,
-          MaterialPageRoute(builder: (_) => DetailPesananScreen(pesanan: pesanan)),
+          MaterialPageRoute(
+            builder: (_) => DetailPesananScreen(pesanan: pesanan),
+          ),
         );
       }
     } catch (e) {
@@ -275,9 +339,7 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
 
       final result = await ProfileService().getProfile(token);
       if (result['statusCode'] == 200 && result['data'] is Map) {
-        final profileData = Map<String, dynamic>.from(
-          result['data'] as Map,
-        );
+        final profileData = Map<String, dynamic>.from(result['data'] as Map);
         if (navContext.mounted) {
           await navContext.read<UserProvider>().setUser(profileData);
         }
@@ -306,7 +368,9 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
               settings: const RouteSettings(name: '/force-update'),
               builder: (_) => ForceUpdateScreen(
                 title: updateInfo.title ?? 'Update Tersedia',
-                message: updateInfo.message ?? 'Silakan update aplikasi ke versi terbaru.',
+                message:
+                    updateInfo.message ??
+                    'Silakan update aplikasi ke versi terbaru.',
                 linkDownload: updateInfo.linkDownload ?? '',
               ),
             ),
@@ -328,9 +392,7 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
       navigatorKey: NotificationHelper.navigatorKey,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2DB523),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2DB523)),
         textSelectionTheme: const TextSelectionThemeData(
           cursorColor: Color(0xFF2DB523),
           selectionColor: Color(0x662DB523),
