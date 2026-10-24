@@ -22,11 +22,13 @@ class User extends Authenticatable implements MustVerifyEmail
     use \Illuminate\Auth\MustVerifyEmail;
 
     protected $fillable = [
+        'uuid',
         'name',
         'whatsapp',
         'alamat',
         'email',
         'password',
+        'status',
         'tanggal_lahir',
         'jenis_kelamin',
         'status_pernikahan',

@@ -107,125 +107,112 @@ class AuthController extends Controller
         ]);
 
         $user = User::where('email', $validated['email'])->first();
+        $hubAuthService = app(HubAuthService::class);
+        $hubResult = $hubAuthService->login($validated['email'], $validated['password']);
 
-        if (!$user) {
-            $hubAuthService = app(HubAuthService::class);
-            $hubResult = $hubAuthService->login($validated['email'], $validated['password']);
-            if (!empty($hubResult['hub_auth_token'])) {
-                $hubAuthService->revokeToken($hubResult['hub_auth_token']);
+        if (!empty($hubResult['hub_auth_token'])) {
+            $hubAuthService->revokeToken($hubResult['hub_auth_token']);
+        }
+
+        if (($hubResult['success'] ?? false) === true) {
+            $hubUser = is_array($hubResult['data'] ?? null) ? $hubResult['data'] : [];
+            $hubUuid = $hubUser['user_uuid'] ?? null;
+
+            if (!$user && $hubUuid) {
+                $user = User::where('uuid', $hubUuid)->first();
             }
 
-            if (($hubResult['success'] ?? false) !== true) {
-                if (($hubResult['reason'] ?? null) === 'invalid_credentials') {
-                    return response()->json([
-                        'message' => 'Kata sandi salah',
-                    ], 401);
-                }
-
-                return response()->json([
-                    'message' => 'Layanan autentikasi terpusat sedang tidak tersedia, silakan coba lagi nanti',
-                ], 503);
+            if (!$user && !empty($hubUser['phone'])) {
+                $user = User::where('whatsapp', $hubUser['phone'])->first();
             }
 
-            $hubUuid = $hubResult['data']['user_uuid'] ?? null;
-            $user = $hubUuid ? User::where('uuid', $hubUuid)->first() : null;
+            if (!$user) {
+                $user = User::create([
+                    'uuid' => $hubUuid,
+                    'name' => $hubUser['name'] ?? 'Pengguna Trolia',
+                    'email' => $hubUser['email'] ?? $validated['email'],
+                    'whatsapp' => $hubUser['phone'] ?? null,
+                    'password' => Hash::make($validated['password']),
+                    'status' => 'aktif',
+                    'member_tier' => 'bronze',
+                ]);
 
-            if ($user) {
-                $user->email = $validated['email'];
-                if (array_key_exists('phone', $hubResult['data'] ?? [])) {
-                    $user->whatsapp = $hubResult['data']['phone'];
+                if (method_exists($user, 'assignRole')) {
+                    $role = \Spatie\Permission\Models\Role::where('name', 'pelanggan')
+                        ->where('guard_name', 'api')
+                        ->first();
+                    if ($role) {
+                        $user->assignRole($role);
+                    }
                 }
-                if (!empty($hubResult['data']['name'])) {
-                    $user->name = $hubResult['data']['name'];
+            } else {
+                $user->uuid = $hubUuid;
+                if (!empty($hubUser['name'])) {
+                    $user->name = $hubUser['name'];
                 }
-                if (!empty($hubResult['data']['avatar'])) {
-                    $user->foto_profil = $hubResult['data']['avatar'];
+                if (!empty($hubUser['phone'])) {
+                    $user->whatsapp = $hubUser['phone'];
+                }
+                if (!empty($hubUser['avatar'])) {
+                    $user->foto_profil = $hubUser['avatar'];
                 }
                 $user->password = Hash::make($validated['password']);
                 $user->save();
-
-                $token = $user->createToken('auth_token')->plainTextToken;
-
-                return response()->json([
-                    'message'      => 'Login successful',
-                    'access_token' => $token,
-                    'token_type'   => 'Bearer',
-                    'user'         => array_merge($user->toArray(), [
-                        'member_tier' => $user->member_tier ?? 'bronze',
-                    ]),
-                    'roles'        => $user->getRoleNames(),
-                ]);
             }
+        } elseif (($hubResult['reason'] ?? null) === 'invalid_credentials') {
+            if ($user && !empty($user->uuid)) {
+                $profileResult = $hubAuthService->getProfileByUuid((string) $user->uuid);
+                if (($profileResult['status'] ?? null) === 404) {
+                    $user->tokens()->delete();
+                    $user->delete();
 
-            return response()->json([
-                'message' => 'Email tidak ditemukan',
-            ], 404);
-        }
+                    return response()->json([
+                        'message' => 'Akun tidak ditemukan atau telah dihapus.',
+                    ], 404);
+                }
 
-        $hubAuthService = app(HubAuthService::class);
-
-        if (empty($user->uuid)) {
-            if (!Hash::check($validated['password'], $user->password)) {
                 return response()->json([
                     'message' => 'Kata sandi salah',
                 ], 401);
             }
 
-            $hubResult = $hubAuthService->registerExisting([
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $user->whatsapp,
-                'password' => $user->password,
-            ]);
-
-            if (($hubResult['success'] ?? false) === true) {
-                $user->uuid = $hubResult['uuid'] ?? null;
-                $user->save();
-            } else {
-                Log::error('AuthController@login registerExisting failed for local user', [
-                    'user_id' => $user->id,
+            if ($user && empty($user->uuid) && Hash::check($validated['password'], $user->password)) {
+                $hubResult = $hubAuthService->registerExisting([
+                    'name' => $user->name,
                     'email' => $user->email,
-                    'result' => $hubResult,
+                    'phone' => $user->whatsapp,
+                    'password' => $user->password,
                 ]);
-            }
-        } else {
-            $hubResult = $hubAuthService->login($validated['email'], $validated['password']);
-            if (!empty($hubResult['hub_auth_token'])) {
-                $hubAuthService->revokeToken($hubResult['hub_auth_token']);
-            }
 
-            if (($hubResult['success'] ?? false) !== true) {
-                if (($hubResult['reason'] ?? null) === 'invalid_credentials') {
-                    $profileResult = $hubAuthService->getProfileByUuid((string) $user->uuid);
-                    if (($profileResult['status'] ?? null) === 404) {
-                        $user->tokens()->delete();
-                        $user->delete();
-
-                        return response()->json([
-                            'message' => 'Akun tidak ditemukan atau telah dihapus.',
-                        ], 404);
-                    }
+                if (($hubResult['success'] ?? false) === true) {
+                    $user->uuid = $hubResult['uuid'] ?? null;
+                    $user->save();
+                } else {
+                    Log::error('AuthController@login registerExisting failed for local user', [
+                        'user_id' => $user->id,
+                        'email' => $user->email,
+                        'result' => $hubResult,
+                    ]);
 
                     return response()->json([
-                        'message' => 'Kata sandi salah',
-                    ], 401);
+                        'message' => 'Layanan autentikasi terpusat sedang tidak tersedia, silakan coba lagi nanti',
+                    ], 503);
                 }
-
+            } else {
+                return response()->json([
+                    'message' => 'Kata sandi salah',
+                ], 401);
+            }
+        } elseif (($hubResult['reason'] ?? null) === 'service_unavailable') {
+            if (!$user || !Hash::check($validated['password'], $user->password)) {
                 return response()->json([
                     'message' => 'Layanan autentikasi terpusat sedang tidak tersedia, silakan coba lagi nanti',
                 ], 503);
             }
-
-            if (!empty($hubResult['data']['name'])) {
-                $user->name = $hubResult['data']['name'];
-            }
-
-            if (!empty($hubResult['data']['avatar'])) {
-                $user->foto_profil = $hubResult['data']['avatar'];
-            }
-
-            $user->password = Hash::make($validated['password']);
-            $user->save();
+        } else {
+            return response()->json([
+                'message' => 'Layanan autentikasi terpusat sedang tidak tersedia, silakan coba lagi nanti',
+            ], 503);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
