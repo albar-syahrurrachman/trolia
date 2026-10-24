@@ -196,6 +196,16 @@ class AuthController extends Controller
 
             if (($hubResult['success'] ?? false) !== true) {
                 if (($hubResult['reason'] ?? null) === 'invalid_credentials') {
+                    $profileResult = $hubAuthService->getProfileByUuid((string) $user->uuid);
+                    if (($profileResult['status'] ?? null) === 404) {
+                        $user->tokens()->delete();
+                        $user->delete();
+
+                        return response()->json([
+                            'message' => 'Akun tidak ditemukan atau telah dihapus.',
+                        ], 404);
+                    }
+
                     return response()->json([
                         'message' => 'Kata sandi salah',
                     ], 401);
@@ -237,6 +247,45 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Logout successful',
+        ]);
+    }
+
+    public function purgeUserInternal(Request $request)
+    {
+        $configuredSecret = config('services.hub_auth.internal_secret')
+            ?: env('HUB_AUTH_INTERNAL_SECRET');
+        $providedSecret = $request->header('X-Internal-Secret');
+
+        if (!is_string($configuredSecret)
+            || $configuredSecret === ''
+            || !is_string($providedSecret)
+            || $providedSecret === ''
+            || !hash_equals($configuredSecret, $providedSecret)
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized: Invalid internal secret',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'uuid' => ['required', 'string'],
+        ]);
+
+        $user = User::where('uuid', $validated['uuid'])->first();
+        if (!$user) {
+            return response()->json([
+                'success' => true,
+                'message' => 'User tidak ditemukan di Trolia (sudah bersih).',
+            ]);
+        }
+
+        $user->tokens()->delete();
+        $user->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'User lokal Trolia berhasil dibersihkan.',
         ]);
     }
 

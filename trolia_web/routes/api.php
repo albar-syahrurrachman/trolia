@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 // Public routes (tidak perlu login)
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/internal/purge-user', [AuthController::class, 'purgeUserInternal']);
 Route::post('/sso/exchange', [AuthController::class, 'loginViaSso']);
 Route::get('/produk/{id}', [BarangController::class, 'show']);
 Route::get('/toko', [TokoController::class, 'index']);

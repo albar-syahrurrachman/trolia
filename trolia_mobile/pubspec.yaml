@@ -2,7 +2,7 @@ name: trolia_mobile
 description: "A new Flutter project."
 publish_to: 'none' 
 
-version: 2.4.5+4
+version: 2.5.5+5
 
 environment:
   sdk: ^3.9.2
@@ -39,6 +39,7 @@ dependencies:
   flutter_local_notifications: ^18.0.1
   crop_your_image: ^2.0.1
   image: ^4.10.1
+  device_info_plus: ^12.4.0
 
 dev_dependencies:
   flutter_test:
