@@ -75,6 +75,14 @@ class HubAuthService
                 ];
             }
 
+            if ($response->status() === 404) {
+                return [
+                    'success' => false,
+                    'reason' => 'user_not_found',
+                    'message' => $response->json('message') ?? 'Email atau nomor WhatsApp belum terdaftar',
+                ];
+            }
+
             if ($response->status() === 401) {
                 return [
                     'success' => false,

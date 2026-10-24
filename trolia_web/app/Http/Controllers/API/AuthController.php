@@ -172,7 +172,7 @@ class AuthController extends Controller
                 }
 
                 return response()->json([
-                    'message' => 'Kata sandi salah',
+                    'message' => $hubResult['message'] ?? 'Kata sandi yang Anda masukkan salah.',
                 ], 401);
             }
 
@@ -200,9 +200,13 @@ class AuthController extends Controller
                 }
             } else {
                 return response()->json([
-                    'message' => 'Kata sandi salah',
+                    'message' => $hubResult['message'] ?? 'Kata sandi yang Anda masukkan salah.',
                 ], 401);
             }
+        } elseif (($hubResult['reason'] ?? null) === 'user_not_found') {
+            return response()->json([
+                'message' => $hubResult['message'] ?? 'Email atau nomor WhatsApp belum terdaftar. Silakan daftar terlebih dahulu.',
+            ], 404);
         } elseif (($hubResult['reason'] ?? null) === 'service_unavailable') {
             if (!$user || !Hash::check($validated['password'], $user->password)) {
                 return response()->json([

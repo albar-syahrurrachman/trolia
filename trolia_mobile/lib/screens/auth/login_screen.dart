@@ -37,7 +37,6 @@ class _LoginScreenState extends State<LoginScreen>
 
   bool    _isLoading    = false;
   bool    _showPassword = false;
-  String? _errorMessage;
 
   late AnimationController _animController;
   late Animation<double>   _fadeAnimation;
@@ -70,37 +69,35 @@ class _LoginScreenState extends State<LoginScreen>
       NotificationHelper.showError('Email dan kata sandi tidak boleh kosong');
       return;
     }
-    setState(() { _isLoading = true; _errorMessage = null; });
+    setState(() => _isLoading = true);
     try {
       final response = await _authService.login(
         _emailCtrl.text.trim(),
         _passwordCtrl.text,
       );
       final statusCode = response['statusCode'] as int?;
-      if (statusCode != null) {
-        if (statusCode == 404) {
-          NotificationHelper.showError('Email tidak ditemukan');
-          setState(() => _isLoading = false);
-          return;
-        } else if (statusCode == 401) {
-          NotificationHelper.showError('Kata sandi salah');
-          setState(() => _isLoading = false);
-          return;
-        } else if (statusCode >= 400) {
-          NotificationHelper.showError('Akun tidak ditemukan, silakan daftar terlebih dahulu');
-          setState(() => _isLoading = false);
-          return;
-        }
+      final serverMessage = response['message']?.toString();
+      if (statusCode != null && statusCode >= 400) {
+        final errorMessage = serverMessage ??
+            (statusCode == 404
+                ? 'Email atau nomor WhatsApp belum terdaftar. Silakan daftar terlebih dahulu.'
+                : statusCode == 401
+                    ? 'Kata sandi yang Anda masukkan salah.'
+                    : 'Terjadi kesalahan pada server. Silakan coba lagi nanti.');
+        NotificationHelper.showError(errorMessage);
+        setState(() => _isLoading = false);
+        return;
       }
       if (response.containsKey('error')) {
-        setState(() { _errorMessage = response['error']; _isLoading = false; });
+        final err = response['error']?.toString() ?? 'Terjadi kesalahan';
+        NotificationHelper.showError(err);
+        setState(() => _isLoading = false);
         return;
       }
       if (!response.containsKey('access_token')) {
-        setState(() {
-          _errorMessage = response['message']?.toString() ?? 'Login gagal. Silakan coba lagi.';
-          _isLoading = false;
-        });
+        final msg = response['message']?.toString() ?? 'Login gagal. Silakan coba lagi.';
+        NotificationHelper.showError(msg);
+        setState(() => _isLoading = false);
         return;
       }
       await _storageService.saveToken(response['access_token']);
@@ -130,7 +127,8 @@ class _LoginScreenState extends State<LoginScreen>
             MaterialPageRoute(builder: (_) => const CustomerHomeScreen()));
       }
     } catch (e) {
-      setState(() { _errorMessage = 'Terjadi kesalahan: $e'; _isLoading = false; });
+      NotificationHelper.showError('Terjadi kesalahan: $e');
+      setState(() => _isLoading = false);
     }
   }
 
@@ -417,33 +415,6 @@ class _LoginScreenState extends State<LoginScreen>
                             ),
                           ),
                         ),
-
-                        // Error message
-                        if (_errorMessage != null) ...[
-                          SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
-                          Container(
-                            padding: EdgeInsets.all(ResponsiveHelper.wp(context, 2.7)),
-                            decoration: BoxDecoration(
-                              color: Colors.red.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.red.shade200),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(Icons.error_outline,
-                                    color: Colors.red.shade700,
-                                    size: ResponsiveHelper.sp(context, 18)),
-                                SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
-                                Expanded(
-                                  child: Text(_errorMessage!,
-                                      style: TextStyle(
-                                          color: Colors.red.shade700,
-                                          fontSize: ResponsiveHelper.sp(context, 13))),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
 
                         SizedBox(height: ResponsiveHelper.hp(context, 1.7)),
 

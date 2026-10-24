@@ -192,7 +192,8 @@ class _RegisterScreenState extends State<RegisterScreen>
           setState(() {
             _isLoading         = false;
           });
-          NotificationHelper.showSuccess('Pendaftaran berhasil!');
+          NotificationHelper.showSuccess(
+              'Pendaftaran berhasil! Silakan masuk dengan akun Anda.');
           Future.delayed(const Duration(seconds: 2), () {
             if (mounted) {
               Navigator.of(context).pushReplacement(
