@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -25,6 +26,7 @@ import 'package:trolia_mobile/screens/customer/pemberitahuan_screen.dart';
 import 'package:trolia_mobile/screens/customer/detail_barang_screen.dart';
 import 'package:trolia_mobile/screens/customer/profile_detail_screen.dart';
 import 'package:trolia_mobile/screens/customer/detail_pesanan_screen.dart';
+import 'package:trolia_mobile/screens/auth/login_screen.dart';
 import 'package:trolia_mobile/screens/kurir/detail_pengiriman_screen.dart';
 import 'package:trolia_mobile/services/pesanan_service.dart';
 import 'package:trolia_mobile/services/storage_service.dart';
@@ -71,12 +73,15 @@ class TroliaApp extends StatefulWidget {
 class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
   final DeepLinkHelper _deepLinkHelper = DeepLinkHelper();
   bool _isCheckingUpdate = false;
+  Timer? _sessionHeartbeatTimer;
+  bool _isLoggingOut = false;
   DateTime? _lastProfileResumeSync;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _startSessionHeartbeat();
     _initializeDeepLinks();
     FcmHelper.initialize(
       onMessageTap: (data) async {
@@ -308,6 +313,7 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _sessionHeartbeatTimer?.cancel();
     _deepLinkHelper.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -318,6 +324,61 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _checkForceUpdateOnResume();
       _silentSyncProfileOnResume();
+      _checkSessionValidity();
+    }
+  }
+
+  void _startSessionHeartbeat() {
+    _sessionHeartbeatTimer?.cancel();
+    _sessionHeartbeatTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      _checkSessionValidity();
+    });
+  }
+
+  Future<void> _checkSessionValidity() async {
+    if (_isLoggingOut) return;
+
+    final storageService = StorageService();
+    final token = await storageService.getToken();
+    if (token == null || token.isEmpty) return;
+
+    final navContext = NotificationHelper.navigatorKey.currentContext;
+    if (navContext == null || !navContext.mounted) return;
+
+    try {
+      final result = await ProfileService().getProfile(token);
+      final statusCode = result['statusCode'] as int?;
+      if ((statusCode == 401 || statusCode == 404) && navContext.mounted) {
+        await _forceLogoutSession(navContext);
+      }
+    } catch (_) {
+      // Ignore temporary connection errors so offline users remain signed in.
+    }
+  }
+
+  Future<void> _forceLogoutSession(BuildContext navContext) async {
+    if (_isLoggingOut) return;
+    _isLoggingOut = true;
+    _sessionHeartbeatTimer?.cancel();
+
+    try {
+      final storageService = StorageService();
+      await storageService.clearToken();
+      if (navContext.mounted) {
+        await navContext.read<UserProvider>().clearUser();
+      }
+      if (navContext.mounted) {
+        NotificationHelper.showError(
+          'Akun Anda telah dihapus atau sesi telah berakhir.',
+        );
+        Navigator.of(navContext).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
+      }
+    } finally {
+      _isLoggingOut = false;
+      if (mounted) _startSessionHeartbeat();
     }
   }
 

@@ -18,6 +18,11 @@ class StorageService {
     return prefs.getString(_tokenKey);
   }
 
+  Future<void> clearToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+  }
+
   // ── User
   Future<void> saveUser(Map user) async {
     final prefs = await SharedPreferences.getInstance();
