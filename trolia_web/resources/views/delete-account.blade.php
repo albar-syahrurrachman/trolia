@@ -364,7 +364,7 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <p class="foot-copy">&copy; 2026 Trolia. Hak Cipta Dilindungi.</p>
+      <p class="foot-copy">&copy; {{ date('Y') }} Trolia. All Rights Reserved.</p>
     </div>
   </div>
 </footer>

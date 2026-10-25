@@ -126,7 +126,7 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
                       )),
                       const SizedBox(height: 28),
                       Text(
-                        '© 2026 Trolia. Hak Cipta Dilindungi.',
+                        '© ${DateTime.now().year} Trolia. All Rights Reserved.',
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey.shade400,

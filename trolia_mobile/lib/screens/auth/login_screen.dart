@@ -540,7 +540,7 @@ class _LoginScreenState extends State<LoginScreen>
                         // Footer copyright (di dalam card)
                         Center(
                           child: Text(
-                            '© 2026 Trolia. Hak Cipta Dilindungi.',
+                            '© ${DateTime.now().year} Trolia. All Rights Reserved.',
                             style: TextStyle(
                               fontSize: ResponsiveHelper.sp(context, 11),
                               color: Colors.grey.shade400,

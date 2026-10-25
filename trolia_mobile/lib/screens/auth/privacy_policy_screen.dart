@@ -151,7 +151,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                         )),
                         SizedBox(height: ResponsiveHelper.hp(context, 3.4)),
                         Text(
-                          '© 2026 Trolia. Hak Cipta Dilindungi.',
+                          '© ${DateTime.now().year} Trolia. All Rights Reserved.',
                           style: TextStyle(
                             fontSize: ResponsiveHelper.sp(context, 12),
                             color: Colors.grey.shade400,

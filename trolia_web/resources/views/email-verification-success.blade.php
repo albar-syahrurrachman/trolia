@@ -205,7 +205,7 @@
             </div>
         </div>
 
-        <div class="footer">© 2026 Trolia. Hak Cipta Dilindungi.</div>
+        <div class="footer">&copy; {{ date('Y') }} Trolia. All Rights Reserved.</div>
     </div>
 
     <script>

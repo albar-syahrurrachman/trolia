@@ -1030,7 +1030,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   Widget _copyright() {
     return Center(
       child: Text(
-        '© 2026 Trolia. Hak Cipta Dilindungi.',
+        '© ${DateTime.now().year} Trolia. All Rights Reserved.',
         style: TextStyle(
           fontSize: ResponsiveHelper.sp(context, 10.5),
           color: Colors.grey.shade400,

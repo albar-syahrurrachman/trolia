@@ -216,7 +216,7 @@
 
             <div id="trl-foot">
                 <div id="trl-secure"><i class="bi bi-shield-check"></i> Akses aman & terenkripsi</div>
-                <p id="trl-copy">© 2026 Trolia Admin System</p>
+                <p id="trl-copy">&copy; {{ date('Y') }} Trolia. All Rights Reserved.</p>
             </div>
         </div>
     </div>

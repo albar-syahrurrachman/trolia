@@ -478,18 +478,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 ),
                         ),
                       ),
-
-                      SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-
-                      // Footer
-                      Center(
-                        child: Text(
-                          '© 2026 Trolia. Hak Cipta Dilindungi.',
-                          style: TextStyle(
-                              fontSize: ResponsiveHelper.sp(context, 11),
-                              color: Colors.grey),
-                        ),
-                      ),
                       ],
                     ),
                   ),

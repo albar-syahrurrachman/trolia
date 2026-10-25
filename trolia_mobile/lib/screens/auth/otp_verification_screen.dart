@@ -511,16 +511,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                 ),
                         ),
                       ),
-
-                      const SizedBox(height: 14),
-
-                      const Center(
-                        child: Text(
-                          '© 2026 Trolia. Hak Cipta Dilindungi.',
-                          style:
-                              TextStyle(fontSize: 11, color: Colors.grey),
-                        ),
-                      ),
                     ],
                   ),
                 ),

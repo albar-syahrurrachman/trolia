@@ -35,7 +35,7 @@
                     </tr>
                     <tr>
                         <td style="background-color:#F1F8E9; padding:20px 32px 28px; font-size:12px; color:#6B7280; text-align:center;">
-                            <p style="margin:0 0 8px;">© 2026 Trolia. Hak Cipta Dilindungi.</p>
+                            <p style="margin:0 0 8px;">&copy; {{ date('Y') }} Trolia. All Rights Reserved.</p>
                             <p style="margin:0 0 10px;">DUSUN SIMPAR, RT.064/RW.028, Panjalu, Kec. Panjalu, Kabupaten Ciamis, Jawa Barat 46264</p>
                             <p style="margin:0; line-height:1.6; color:#6B7280;">Email ini dikirim karena ada permintaan verifikasi email untuk akun ini. Jika bukan kamu, abaikan email ini.</p>
                         </td>
