@@ -613,4 +613,54 @@ class PesananController extends Controller
             ] : null,
         ]);
     }
+
+    public function destroy(Pesanan $pesanan)
+    {
+        $nomorTransaksi = $pesanan->nomor_transaksi;
+
+        DB::beginTransaction();
+        try {
+            $pesanan->load(['detailPesanan', 'pembayaran']);
+
+            // Kembalikan stok jika pesanan belum dibatalkan (saat dibatalkan sebelumnya, stok sudah direstore)
+            if ($pesanan->status !== 'dibatalkan') {
+                foreach ($pesanan->detailPesanan as $detail) {
+                    \App\Models\StokBarang::where('barang_id', $detail->barang_id)
+                        ->increment('jumlah', $detail->jumlah);
+                }
+            }
+
+            // Hapus bukti transfer file jika ada
+            if ($pesanan->pembayaran && $pesanan->pembayaran->bukti_transfer) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($pesanan->pembayaran->bukti_transfer);
+            }
+
+            // Hapus relasi terkait
+            $pesanan->detailPesanan()->delete();
+            $pesanan->trackings()->delete();
+            if ($pesanan->pembayaran) {
+                $pesanan->pembayaran->delete();
+            }
+            if ($pesanan->kurirPengiriman) {
+                $pesanan->kurirPengiriman->delete();
+            }
+
+            // Hapus pesanan
+            $pesanan->delete();
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Pesanan {$nomorTransaksi} berhasil dihapus.",
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus pesanan: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
 }

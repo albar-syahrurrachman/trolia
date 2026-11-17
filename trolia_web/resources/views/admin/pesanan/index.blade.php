@@ -28,10 +28,20 @@
         background: #EEF2FF; border: none;
         display: inline-flex; align-items: center; justify-content: center;
         color: #4e73df; text-decoration: none;
-        transition: background 0.15s;
+        transition: background 0.15s, transform 0.15s;
         flex-shrink: 0;
     }
-    .btn-detail:hover { background: #4e73df; color: #fff; }
+    .btn-detail:hover { background: #4e73df; color: #fff; transform: translateY(-1px); }
+    .btn-delete {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: #FEE2E2; border: none;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: #DC2626; text-decoration: none;
+        transition: background 0.15s, color 0.15s, transform 0.15s;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+    .btn-delete:hover { background: #DC2626; color: #fff; transform: translateY(-1px); }
     .status-badge {
         border-radius: 20px; padding: 4px 12px;
         font-size: 11.5px; font-weight: 600;
@@ -119,7 +129,7 @@
                         <th>Metode</th>
                         <th>Status</th>
                         <th>Total Harga</th>
-                        <th style="width:50px;">Aksi</th>
+                        <th style="width:85px;text-align:center;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -176,9 +186,14 @@
                             </td>
                             <td style="color:#2DB523;font-weight:600;">Rp {{ number_format($pesanan->total_harga ?? 0, 0, ',', '.') }}</td>
                             <td>
-                                <a href="/admin/pesanan/{{ $pesanan->id }}" class="btn-detail" title="Detail">
-                                    <i class="bi bi-eye" style="color: var(--trolia-primary); font-size: 18px;"></i>
-                                </a>
+                                <div style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                                    <a href="/admin/pesanan/{{ $pesanan->id }}" class="btn-detail" title="Lihat Detail">
+                                        <i class="bi bi-eye" style="color: var(--trolia-primary); font-size: 17px;"></i>
+                                    </a>
+                                    <button type="button" class="btn-delete" title="Hapus Pesanan" onclick="konfirmasiHapusPesanan({{ $pesanan->id }}, '{{ $pesanan->nomor_transaksi }}')">
+                                        <i class="bi bi-trash3" style="font-size: 15px;"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -297,6 +312,34 @@
         </div>
     </div>
 </div>
+
+{{-- Modal Konfirmasi Hapus Pesanan --}}
+<div class="modal fade" id="hapusPesananModal" tabindex="-1" aria-labelledby="hapusPesananModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+        <div class="modal-content" style="border-radius: 18px; border: none; box-shadow: 0 15px 35px rgba(0,0,0,0.15);">
+            <div class="modal-body text-center p-4">
+                <div style="width: 58px; height: 58px; border-radius: 50%; background: #FEE2E2; color: #DC2626; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 16px;">
+                    <i class="bi bi-trash3-fill"></i>
+                </div>
+                <h5 style="font-weight: 700; color: #1a1a2e; margin-bottom: 8px;">Hapus Pesanan?</h5>
+                <p style="color: #64748B; font-size: 13.5px; line-height: 1.5; margin-bottom: 22px;">
+                    Apakah Anda yakin ingin menghapus pesanan <strong id="hapusNomorTransaksi" style="color: #1a1a2e;"></strong>?
+                    <br><span style="font-size: 12px; color: #94A3B8;">Stok produk akan otomatis dikembalikan ke inventaris toko.</span>
+                </p>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <button type="button" class="btn" data-bs-dismiss="modal" style="background: #F1F5F9; color: #475569; font-weight: 600; padding: 9px 20px; border-radius: 10px; font-size: 13.5px; border: none;">
+                        Batal
+                    </button>
+                    <button type="button" id="btnKonfirmasiHapus" onclick="eksekusiHapusPesanan()" class="btn" style="background: #DC2626; color: #fff; font-weight: 600; padding: 9px 22px; border-radius: 10px; font-size: 13.5px; border: none; display: inline-flex; align-items: center; gap: 6px;">
+                        <span id="btnHapusSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        <span id="btnHapusText">Ya, Hapus</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 (function() {
     const statusStyleMap = {
@@ -371,7 +414,7 @@
                     });
 
                     if (targetCard) {
-                        const tableHtml = '\n                        <div class="table-responsive">\n                            <table class="pesanan-table">\n                                <thead>\n                                    <tr>\n                                        <th style="width:50px;">No</th>\n                                        <th>Tanggal</th>\n                                        <th>ID Transaksi</th>\n                                        <th>Nama</th>\n                                        <th>Metode</th>\n                                        <th>Status</th>\n                                        <th>Total Harga</th>\n                                        <th style="width:50px;">Aksi</th>\n                                    </tr>\n                                </thead>\n                                <tbody>\n                                </tbody>\n                            </table>\n                        </div>\n                    ';
+                        const tableHtml = '\n                        <div class="table-responsive">\n                            <table class="pesanan-table">\n                                <thead>\n                                    <tr>\n                                        <th style="width:50px;">No</th>\n                                        <th>Tanggal</th>\n                                        <th>ID Transaksi</th>\n                                        <th>Nama</th>\n                                        <th>Metode</th>\n                                        <th>Status</th>\n                                        <th>Total Harga</th>\n                                        <th style="width:85px;text-align:center;">Aksi</th>\n                                    </tr>\n                                </thead>\n                                <tbody>\n                                </tbody>\n                            </table>\n                        </div>\n                    ';
                         targetCard.innerHTML = tableHtml;
                         tbody = targetCard.querySelector('.pesanan-table tbody');
                     } else {
@@ -405,7 +448,7 @@
                         + luarJamHtml
                         + '</td>'
                         + '<td style="color:#2DB523;font-weight:600;">' + formattedTotal + '</td>'
-                        + '<td><a href="' + escapeHtml(item.detail_url) + '" class="btn-detail" title="Detail"><i class="bi bi-eye" style="color: var(--trolia-primary); font-size: 18px;"></i></a></td>'
+                        + '<td><div style="display:flex;align-items:center;justify-content:center;gap:6px;"><a href="' + escapeHtml(item.detail_url) + '" class="btn-detail" title="Lihat Detail"><i class="bi bi-eye" style="color: var(--trolia-primary); font-size: 17px;"></i></a><button type="button" class="btn-delete" title="Hapus Pesanan" onclick="konfirmasiHapusPesanan(' + item.id + ', \'' + escapeHtml(item.nomor_transaksi) + '\')"><i class="bi bi-trash3" style="font-size: 15px;"></i></button></div></td>'
                         + '</tr>';
 
                     tbody.insertAdjacentHTML('afterbegin', trHtml);
@@ -1115,6 +1158,114 @@
             resultsWrap.style.display = 'none';
         }
     });
+
+    // ==========================================
+    // LOGIKA HAPUS PESANAN (MODAL & AJAX)
+    // ==========================================
+    let targetHapusId = null;
+    let targetHapusNomor = null;
+
+    window.konfirmasiHapusPesanan = function(id, nomorTransaksi) {
+        targetHapusId = id;
+        targetHapusNomor = nomorTransaksi;
+        const nomorEl = document.getElementById('hapusNomorTransaksi');
+        if (nomorEl) nomorEl.textContent = nomorTransaksi;
+        const modalEl = document.getElementById('hapusPesananModal');
+        if (modalEl) {
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        }
+    };
+
+    window.eksekusiHapusPesanan = function() {
+        if (!targetHapusId) return;
+
+        const btn = document.getElementById('btnKonfirmasiHapus');
+        const spinner = document.getElementById('btnHapusSpinner');
+        const text = document.getElementById('btnHapusText');
+
+        if (btn) btn.disabled = true;
+        if (spinner) spinner.classList.remove('d-none');
+        if (text) text.textContent = 'Menghapus...';
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+        fetch('/admin/pesanan/' + targetHapusId, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(async function(res) {
+            const data = await res.json().catch(function() { return {}; });
+            if (!res.ok) {
+                throw new Error(data.message || ('Error ' + res.status));
+            }
+            return data;
+        })
+        .then(function(data) {
+            if (btn) btn.disabled = false;
+            if (spinner) spinner.classList.add('d-none');
+            if (text) text.textContent = 'Ya, Hapus';
+
+            const modalEl = document.getElementById('hapusPesananModal');
+            if (modalEl) {
+                const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                if (modalInstance) modalInstance.hide();
+            }
+
+            if (data.success) {
+                if (typeof showToast === 'function') {
+                    showToast(data.message, 'success');
+                } else {
+                    alert(data.message);
+                }
+
+                // Cari baris di tabel dan beri animasi keluar
+                const row = document.querySelector('tr[data-pesanan-id="' + targetHapusId + '"]');
+                if (row) {
+                    row.style.transition = 'all 0.35s ease';
+                    row.style.opacity = '0';
+                    row.style.transform = 'translateX(20px)';
+                    setTimeout(function() {
+                        row.remove();
+
+                        // Kurangi angka total pesanan pada badge
+                        const totalBox = document.getElementById('js-total-pesanan-box');
+                        if (totalBox) {
+                            const match = totalBox.textContent.match(/\d+/);
+                            if (match) {
+                                const newTotal = Math.max(0, parseInt(match[0], 10) - 1);
+                                totalBox.innerHTML = '<i class="bi bi-bag"></i> Total: ' + newTotal + ' pesanan';
+                            }
+                        }
+                    }, 350);
+                }
+            } else {
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Gagal menghapus pesanan.', 'error');
+                } else {
+                    alert(data.message || 'Gagal menghapus pesanan.');
+                }
+            }
+        })
+        .catch(function(err) {
+            if (btn) btn.disabled = false;
+            if (spinner) spinner.classList.add('d-none');
+            if (text) text.textContent = 'Ya, Hapus';
+            const msg = 'Gagal menghapus pesanan: ' + (err.message || 'Terjadi kesalahan');
+            if (typeof showToast === 'function') {
+                showToast(msg, 'error');
+            } else {
+                alert(msg);
+            }
+        });
+    };
+
 </script>
+
+
 
 @endsection
