@@ -32,6 +32,16 @@
         flex-shrink: 0;
     }
     .btn-detail:hover { background: #4e73df; color: #fff; transform: translateY(-1px); }
+    .btn-edit {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: #FEF3C7; border: none;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: #D97706; text-decoration: none;
+        transition: background 0.15s, color 0.15s, transform 0.15s;
+        flex-shrink: 0;
+    }
+    .btn-edit:hover { background: #D97706; color: #fff; transform: translateY(-1px); }
+
     .btn-delete {
         width: 32px; height: 32px; border-radius: 50%;
         background: #FEE2E2; border: none;
@@ -108,6 +118,17 @@
     </div>
 </div>
 
+@if(session('success'))
+    <div class="alert alert-success d-flex align-items-center gap-2 mb-3" style="border-radius:10px; border:none; background:#E8F5E9; color:#1B5E20; font-weight:600;">
+        <i class="bi bi-check-circle-fill"></i> {{ session('success') }}
+    </div>
+@endif
+@if(session('error'))
+    <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" style="border-radius:10px; border:none; background:#FFEBEE; color:#B71C1C; font-weight:600;">
+        <i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}
+    </div>
+@endif
+
 {{-- Table Card --}}
 <div class="card" style="border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.07);border:none;">
     @if($pesanans->isEmpty())
@@ -129,7 +150,7 @@
                         <th>Metode</th>
                         <th>Status</th>
                         <th>Total Harga</th>
-                        <th style="width:85px;text-align:center;">Aksi</th>
+                        <th style="width:115px;text-align:center;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -189,6 +210,9 @@
                                 <div style="display:flex;align-items:center;justify-content:center;gap:6px;">
                                     <a href="/admin/pesanan/{{ $pesanan->id }}" class="btn-detail" title="Lihat Detail">
                                         <i class="bi bi-eye" style="color: var(--trolia-primary); font-size: 17px;"></i>
+                                    </a>
+                                    <a href="/admin/pesanan/{{ $pesanan->id }}/edit" class="btn-edit" title="Edit Pesanan">
+                                        <i class="bi bi-pencil" style="font-size: 14px;"></i>
                                     </a>
                                     <button type="button" class="btn-delete" title="Hapus Pesanan" onclick="konfirmasiHapusPesanan({{ $pesanan->id }}, '{{ $pesanan->nomor_transaksi }}')">
                                         <i class="bi bi-trash3" style="font-size: 15px;"></i>
@@ -414,7 +438,7 @@
                     });
 
                     if (targetCard) {
-                        const tableHtml = '\n                        <div class="table-responsive">\n                            <table class="pesanan-table">\n                                <thead>\n                                    <tr>\n                                        <th style="width:50px;">No</th>\n                                        <th>Tanggal</th>\n                                        <th>ID Transaksi</th>\n                                        <th>Nama</th>\n                                        <th>Metode</th>\n                                        <th>Status</th>\n                                        <th>Total Harga</th>\n                                        <th style="width:85px;text-align:center;">Aksi</th>\n                                    </tr>\n                                </thead>\n                                <tbody>\n                                </tbody>\n                            </table>\n                        </div>\n                    ';
+                        const tableHtml = '\n                        <div class="table-responsive">\n                            <table class="pesanan-table">\n                                <thead>\n                                    <tr>\n                                        <th style="width:50px;">No</th>\n                                        <th>Tanggal</th>\n                                        <th>ID Transaksi</th>\n                                        <th>Nama</th>\n                                        <th>Metode</th>\n                                        <th>Status</th>\n                                        <th>Total Harga</th>\n                                        <th style="width:115px;text-align:center;">Aksi</th>\n                                    </tr>\n                                </thead>\n                                <tbody>\n                                </tbody>\n                            </table>\n                        </div>\n                    ';
                         targetCard.innerHTML = tableHtml;
                         tbody = targetCard.querySelector('.pesanan-table tbody');
                     } else {
@@ -448,7 +472,7 @@
                         + luarJamHtml
                         + '</td>'
                         + '<td style="color:#2DB523;font-weight:600;">' + formattedTotal + '</td>'
-                        + '<td><div style="display:flex;align-items:center;justify-content:center;gap:6px;"><a href="' + escapeHtml(item.detail_url) + '" class="btn-detail" title="Lihat Detail"><i class="bi bi-eye" style="color: var(--trolia-primary); font-size: 17px;"></i></a><button type="button" class="btn-delete" title="Hapus Pesanan" onclick="konfirmasiHapusPesanan(' + item.id + ', \'' + escapeHtml(item.nomor_transaksi) + '\')"><i class="bi bi-trash3" style="font-size: 15px;"></i></button></div></td>'
+                        + '<td><div style="display:flex;align-items:center;justify-content:center;gap:6px;"><a href="' + escapeHtml(item.detail_url) + '" class="btn-detail" title="Lihat Detail"><i class="bi bi-eye" style="color: var(--trolia-primary); font-size: 17px;"></i></a><a href="/admin/pesanan/' + item.id + '/edit" class="btn-edit" title="Edit Pesanan"><i class="bi bi-pencil" style="font-size: 14px;"></i></a><button type="button" class="btn-delete" title="Hapus Pesanan" onclick="konfirmasiHapusPesanan(' + item.id + ', \'' + escapeHtml(item.nomor_transaksi) + '\')"><i class="bi bi-trash3" style="font-size: 15px;"></i></button></div></td>'
                         + '</tr>';
 
                     tbody.insertAdjacentHTML('afterbegin', trHtml);

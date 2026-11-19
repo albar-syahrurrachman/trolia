@@ -401,13 +401,99 @@ class PesananController extends Controller
             ->with('success', 'Pengambilan berhasil diverifikasi.');
     }
 
-    public function update(Request $request, Pesanan $pesanan)
+    public function edit(Pesanan $pesanan)
+    {
+        $pesanan->load([
+            'user',
+            'pembayaran',
+            'detailPesanan.barang.fotos',
+            'adminPembuat',
+            'kurirPengiriman.kurir',
+        ]);
+
+        $statusLabelMap = [
+            'pending'      => 'Pending',
+            'diproses'     => 'Diproses',
+            'dikirim'      => 'Dikirim',
+            'tiba'         => 'Tiba di Lokasi',
+            'siap_diambil' => 'Siap Diambil',
+            'selesai'      => 'Selesai',
+            'dibatalkan'   => 'Dibatalkan',
+        ];
+
+        return view('admin.pesanan.edit', compact('pesanan', 'statusLabelMap'));
+    }
+
+public function update(Request $request, Pesanan $pesanan)
     {
         $request->validate([
             'status' => 'required|in:pending,diproses,dikirim,tiba,siap_diambil,selesai,dibatalkan',
+            'alasan_pembatalan' => 'nullable|string|max:500',
+            'nama_pembeli_manual' => 'nullable|string|max:255',
+            'whatsapp_pembeli_manual' => 'nullable|string|max:50',
+            'email_pembeli_manual' => 'nullable|email|max:255',
+            'metode_pengiriman' => 'nullable|in:pickup,delivery',
+            'alamat_pengiriman' => 'nullable|string|max:1000',
+            'ongkir' => 'nullable|numeric|min:0',
+            'catatan' => 'nullable|string|max:1000',
+            'metode_pembayaran' => 'nullable|in:cash,transfer',
+            'status_pembayaran' => 'nullable|in:belum_bayar,sudah_bayar',
         ]);
 
         $statusBaru = $request->status;
+
+        // Update data pembeli manual jika ada
+        if ($request->has('nama_pembeli_manual')) {
+            $pesanan->nama_pembeli_manual = $request->nama_pembeli_manual;
+        }
+        if ($request->has('whatsapp_pembeli_manual')) {
+            $pesanan->whatsapp_pembeli_manual = $request->whatsapp_pembeli_manual;
+        }
+        if ($request->has('email_pembeli_manual')) {
+            $pesanan->email_pembeli_manual = $request->email_pembeli_manual;
+        }
+
+        // Update informasi pengiriman & catatan
+        if ($request->has('metode_pengiriman')) {
+            $pesanan->metode_pengiriman = $request->metode_pengiriman;
+        }
+        if ($request->has('alamat_pengiriman')) {
+            $pesanan->alamat_pengiriman = $request->alamat_pengiriman;
+        }
+        if ($request->has('catatan')) {
+            $pesanan->catatan = $request->catatan;
+        }
+
+        // Update ongkir & hitung ulang total jika diisi
+        if ($request->filled('ongkir')) {
+            $pesanan->ongkir = (float)$request->ongkir;
+            $pesanan->load('detailPesanan');
+            $subtotalBarang = $pesanan->detailPesanan->sum('subtotal');
+            $pesanan->total_harga = max(0, $subtotalBarang + $pesanan->ongkir - (float)($pesanan->diskon_voucher ?? 0));
+        }
+
+        // Update metode pembayaran jika diisi
+        if ($request->filled('metode_pembayaran')) {
+            $pesanan->metode_pembayaran = $request->metode_pembayaran;
+            $pesanan->metode = $request->metode_pembayaran;
+        }
+
+        // Sinkronkan data tabel pembayarans jika ada
+        $pembayaran = Pembayaran::where('pesanan_id', $pesanan->id)->first();
+        if ($pembayaran) {
+            if ($request->filled('status_pembayaran')) {
+                $pembayaran->status = $request->status_pembayaran;
+            }
+            if ($request->filled('metode_pembayaran')) {
+                $pembayaran->metode = $request->metode_pembayaran;
+            }
+            $pembayaran->jumlah = $pesanan->total_harga;
+            $pembayaran->save();
+        }
+
+        if ($request->filled('alasan_pembatalan')) {
+            $pesanan->alasan_pembatalan = $request->alasan_pembatalan;
+        }
 
         if ($pesanan->status !== $statusBaru) {
             if ($statusBaru === 'dibatalkan' && $pesanan->status !== 'dibatalkan') {
@@ -418,22 +504,22 @@ class PesananController extends Controller
                 }
 
                 if (empty($pesanan->alasan_pembatalan)) {
-                    $pesanan->alasan_pembatalan = 'Dibatalkan oleh Admin';
+                    $pesanan->alasan_pembatalan = $request->filled('alasan_pembatalan') 
+                        ? $request->alasan_pembatalan 
+                        : 'Dibatalkan oleh Admin';
                 }
                 $pesanan->dibatalkan_oleh = 'admin';
                 $pesanan->dibatalkan_at = now();
 
-                $pembayaran = Pembayaran::where('pesanan_id', $pesanan->id)->first();
                 if ($pembayaran && $pembayaran->metode === 'transfer') {
                     $pembayaran->status_refund = 'perlu_refund';
                     $pembayaran->save();
                 }
             }
 
-            $pesanan->update(['status' => $statusBaru]);
+            $pesanan->status = $statusBaru;
 
             if ($statusBaru === 'selesai') {
-                $pembayaran = Pembayaran::where('pesanan_id', $pesanan->id)->first();
                 if ($pembayaran && $pembayaran->metode === 'cash' && $pembayaran->status !== 'sudah_bayar') {
                     $pembayaran->status = 'sudah_bayar';
                     $pembayaran->save();
@@ -441,12 +527,13 @@ class PesananController extends Controller
             }
 
             $keteranganMap = [
-                'pending'    => 'Pesanan berhasil dibuat dan menunggu konfirmasi',
-                'diproses'   => 'Pesanan dikonfirmasi dan sedang diproses oleh penjual',
-                'dikirim'    => 'Pesanan sedang dalam perjalanan ke alamat kamu',
-                'tiba'       => 'Kurir telah tiba di lokasi tujuan',
-                'selesai'    => 'Pesanan telah diterima. Terima kasih sudah berbelanja!',
-                'dibatalkan' => 'Pesanan telah dibatalkan',
+                'pending'      => 'Pesanan berhasil dibuat dan menunggu konfirmasi',
+                'diproses'     => 'Pesanan dikonfirmasi dan sedang diproses oleh penjual',
+                'dikirim'      => 'Pesanan sedang dalam perjalanan ke alamat kamu',
+                'tiba'         => 'Kurir telah tiba di lokasi tujuan',
+                'siap_diambil' => 'Pesanan siap diambil di toko',
+                'selesai'      => 'Pesanan telah diterima. Terima kasih sudah berbelanja!',
+                'dibatalkan'   => 'Pesanan telah dibatalkan',
             ];
 
             \App\Models\PesananTracking::create([
@@ -480,7 +567,9 @@ class PesananController extends Controller
             );
         }
 
-        return redirect('/admin/pesanan');
+        $pesanan->save();
+
+        return redirect('/admin/pesanan')->with('success', 'Pesanan ' . $pesanan->nomor_transaksi . ' berhasil diperbarui!');
     }
 
     public function tandaiRefund(Request $request, Pesanan $pesanan)

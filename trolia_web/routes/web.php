@@ -119,6 +119,7 @@ Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])
         Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])->name('admin.pesanan.show');
         Route::get('/pesanan/{pesanan}/invoice', [PesananController::class, 'invoice'])->name('admin.pesanan.invoice');
         Route::get('/pesanan/{pesanan}/data', [PesananController::class, 'detailData'])->name('admin.pesanan.detail-data');
+        Route::get('/pesanan/{pesanan}/edit', [PesananController::class, 'edit'])->name('admin.pesanan.edit');
         Route::put('/pesanan/{pesanan}', [PesananController::class, 'update'])->name('admin.pesanan.update');
         Route::delete('/pesanan/{pesanan}', [PesananController::class, 'destroy'])->name('admin.pesanan.destroy');
         Route::post('/pesanan/{pesanan}/tandai-refund', [PesananController::class, 'tandaiRefund'])->name('admin.pesanan.tandai-refund');
