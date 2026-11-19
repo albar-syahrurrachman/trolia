@@ -118,17 +118,6 @@
     </div>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success d-flex align-items-center gap-2 mb-3" style="border-radius:10px; border:none; background:#E8F5E9; color:#1B5E20; font-weight:600;">
-        <i class="bi bi-check-circle-fill"></i> {{ session('success') }}
-    </div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" style="border-radius:10px; border:none; background:#FFEBEE; color:#B71C1C; font-weight:600;">
-        <i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}
-    </div>
-@endif
-
 {{-- Table Card --}}
 <div class="card" style="border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.07);border:none;">
     @if($pesanans->isEmpty())
