@@ -404,97 +404,170 @@ class PesananController extends Controller
     public function edit(Pesanan $pesanan)
     {
         $pesanan->load([
-            'user',
+            'user.roles',
             'pembayaran',
             'detailPesanan.barang.fotos',
             'adminPembuat',
             'kurirPengiriman.kurir',
         ]);
 
-        $statusLabelMap = [
-            'pending'      => 'Pending',
-            'diproses'     => 'Diproses',
-            'dikirim'      => 'Dikirim',
-            'tiba'         => 'Tiba di Lokasi',
-            'siap_diambil' => 'Siap Diambil',
-            'selesai'      => 'Selesai',
-            'dibatalkan'   => 'Dibatalkan',
-        ];
+        $products = \App\Models\Barang::where('is_aktif', true)
+            ->with(['stokBarang'])
+            ->get()
+            ->map(function ($b) {
+                return [
+                    'id'           => $b->id,
+                    'nama'         => $b->nama,
+                    'harga'        => (float) $b->harga,
+                    'harga_silver' => (float) ($b->harga_silver ?? $b->harga),
+                    'harga_gold'   => (float) ($b->harga_gold ?? $b->harga),
+                    'stok'         => (int) ($b->stokBarang->jumlah ?? 0),
+                ];
+            });
 
-        return view('admin.pesanan.edit', compact('pesanan', 'statusLabelMap'));
+        $initialRows = $pesanan->detailPesanan->map(function ($detail) {
+            return [
+                'barang_id'       => $detail->barang_id,
+                'jumlah'          => (int) $detail->jumlah,
+                'harga_satuan'    => (float) $detail->harga_satuan,
+                'subtotal'        => (float) $detail->subtotal,
+                'is_manual_price' => true,
+            ];
+        })->values();
+
+        $initialMode = $pesanan->user_id ? 'akun_terdaftar' : 'manual';
+        $initialTier = $pesanan->tipe_harga ?? ($pesanan->user->member_tier ?? 'bronze');
+
+        return view('admin.pesanan.edit', compact(
+            'pesanan',
+            'products',
+            'initialRows',
+            'initialMode',
+            'initialTier'
+        ));
     }
 
-public function update(Request $request, Pesanan $pesanan)
+    public function update(Request $request, Pesanan $pesanan)
     {
         $request->validate([
-            'status' => 'required|in:pending,diproses,dikirim,tiba,siap_diambil,selesai,dibatalkan',
-            'alasan_pembatalan' => 'nullable|string|max:500',
-            'nama_pembeli_manual' => 'nullable|string|max:255',
+            'mode'                    => 'nullable|in:akun_terdaftar,manual',
+            'user_id'                 => 'nullable|exists:users,id',
+            'nama_pembeli_manual'     => 'nullable|string|max:255',
+            'member_tier_manual'      => 'nullable|in:bronze,silver,gold',
             'whatsapp_pembeli_manual' => 'nullable|string|max:50',
-            'email_pembeli_manual' => 'nullable|email|max:255',
-            'metode_pengiriman' => 'nullable|in:pickup,delivery',
-            'alamat_pengiriman' => 'nullable|string|max:1000',
-            'ongkir' => 'nullable|numeric|min:0',
-            'catatan' => 'nullable|string|max:1000',
-            'metode_pembayaran' => 'nullable|in:cash,transfer',
-            'status_pembayaran' => 'nullable|in:belum_bayar,sudah_bayar',
+            'email_pembeli_manual'    => 'nullable|email|max:255',
+            'metode_pembayaran'       => 'nullable|in:cash,transfer',
+            'tanggal_transaksi'       => 'nullable|date',
+            'status'                  => 'required|in:pending,diproses,dikirim,tiba,siap_diambil,selesai,dibatalkan',
+            'alasan_pembatalan'       => 'nullable|string|max:500',
+            'items_json'              => 'nullable|string',
+            'bukti_transfer'          => 'nullable|image|max:2048',
         ]);
 
-        $statusBaru = $request->status;
+        $mode = $request->input('mode', $pesanan->user_id ? 'akun_terdaftar' : 'manual');
+        $tier = $request->input('member_tier_manual', $pesanan->tipe_harga ?? 'bronze');
 
-        // Update data pembeli manual jika ada
-        if ($request->has('nama_pembeli_manual')) {
-            $pesanan->nama_pembeli_manual = $request->nama_pembeli_manual;
-        }
-        if ($request->has('whatsapp_pembeli_manual')) {
-            $pesanan->whatsapp_pembeli_manual = $request->whatsapp_pembeli_manual;
-        }
-        if ($request->has('email_pembeli_manual')) {
-            $pesanan->email_pembeli_manual = $request->email_pembeli_manual;
-        }
-
-        // Update informasi pengiriman & catatan
-        if ($request->has('metode_pengiriman')) {
-            $pesanan->metode_pengiriman = $request->metode_pengiriman;
-        }
-        if ($request->has('alamat_pengiriman')) {
-            $pesanan->alamat_pengiriman = $request->alamat_pengiriman;
-        }
-        if ($request->has('catatan')) {
-            $pesanan->catatan = $request->catatan;
-        }
-
-        // Update ongkir & hitung ulang total jika diisi
-        if ($request->filled('ongkir')) {
-            $pesanan->ongkir = (float)$request->ongkir;
-            $pesanan->load('detailPesanan');
-            $subtotalBarang = $pesanan->detailPesanan->sum('subtotal');
-            $pesanan->total_harga = max(0, $subtotalBarang + $pesanan->ongkir - (float)($pesanan->diskon_voucher ?? 0));
+        if ($mode === 'akun_terdaftar') {
+            if ($request->filled('user_id')) {
+                $user = User::find($request->user_id);
+                if ($user) {
+                    $pesanan->user_id = $user->id;
+                    $pesanan->nama_pembeli_manual = null;
+                    $pesanan->whatsapp_pembeli_manual = $user->whatsapp;
+                    $pesanan->email_pembeli_manual = $user->email;
+                    $tier = in_array($user->member_tier ?? 'bronze', ['bronze', 'silver', 'gold'], true) ? $user->member_tier : 'bronze';
+                }
+            }
+        } else {
+            $pesanan->user_id = null;
+            if ($request->has('nama_pembeli_manual')) {
+                $pesanan->nama_pembeli_manual = $request->nama_pembeli_manual;
+            }
+            if ($request->has('whatsapp_pembeli_manual')) {
+                $pesanan->whatsapp_pembeli_manual = $request->whatsapp_pembeli_manual;
+            }
+            if ($request->has('email_pembeli_manual')) {
+                $pesanan->email_pembeli_manual = $request->email_pembeli_manual;
+            }
         }
 
-        // Update metode pembayaran jika diisi
+        $pesanan->tipe_harga = $tier;
+        $pesanan->role_pembeli_manual = self::MANUAL_ROLE_BY_TIER[$tier] ?? 'pelanggan';
+
+        if ($request->filled('tanggal_transaksi')) {
+            $pesanan->created_at = \Carbon\Carbon::parse($request->tanggal_transaksi)->setTimeFrom($pesanan->created_at ?? now());
+        }
+
+        // Update items jika ada items_json
+        if ($request->filled('items_json')) {
+            $newItems = json_decode($request->items_json, true);
+            if (is_array($newItems) && count($newItems) > 0) {
+                $pesanan->load('detailPesanan');
+
+                // 1. Kembalikan stok lama jika status sebelumnya bukan dibatalkan
+                if ($pesanan->status !== 'dibatalkan') {
+                    foreach ($pesanan->detailPesanan as $oldDetail) {
+                        \App\Models\StokBarang::where('barang_id', $oldDetail->barang_id)
+                            ->increment('jumlah', $oldDetail->jumlah);
+                    }
+                }
+
+                // 2. Kurangi stok baru jika status baru bukan dibatalkan
+                if ($request->status !== 'dibatalkan') {
+                    foreach ($newItems as $item) {
+                        if (!empty($item['barang_id']) && !empty($item['jumlah'])) {
+                            \App\Models\StokBarang::where('barang_id', $item['barang_id'])
+                                ->decrement('jumlah', (int) $item['jumlah']);
+                        }
+                    }
+                }
+
+                // 3. Hapus detail lama dan masukkan detail baru
+                $pesanan->detailPesanan()->delete();
+                $totalBarang = 0;
+                foreach ($newItems as $item) {
+                    if (!empty($item['barang_id']) && !empty($item['jumlah'])) {
+                        $hargaSatuan = (float) ($item['harga_satuan'] ?? 0);
+                        $subtotal = $hargaSatuan * (int) $item['jumlah'];
+                        $totalBarang += $subtotal;
+
+                        \App\Models\DetailPesanan::create([
+                            'pesanan_id'   => $pesanan->id,
+                            'barang_id'    => $item['barang_id'],
+                            'jumlah'       => (int) $item['jumlah'],
+                            'harga_satuan' => $hargaSatuan,
+                            'subtotal'     => $subtotal,
+                        ]);
+                    }
+                }
+
+                $pesanan->total_harga = max(0, $totalBarang + (float)($pesanan->ongkir ?? 0) - (float)($pesanan->diskon_voucher ?? 0));
+            }
+        }
+
+        // Metode Pembayaran & Bukti Transfer
         if ($request->filled('metode_pembayaran')) {
             $pesanan->metode_pembayaran = $request->metode_pembayaran;
             $pesanan->metode = $request->metode_pembayaran;
         }
 
-        // Sinkronkan data tabel pembayarans jika ada
-        $pembayaran = Pembayaran::where('pesanan_id', $pesanan->id)->first();
-        if ($pembayaran) {
-            if ($request->filled('status_pembayaran')) {
-                $pembayaran->status = $request->status_pembayaran;
-            }
-            if ($request->filled('metode_pembayaran')) {
-                $pembayaran->metode = $request->metode_pembayaran;
-            }
-            $pembayaran->jumlah = $pesanan->total_harga;
-            $pembayaran->save();
+        $pembayaran = Pembayaran::firstOrNew(['pesanan_id' => $pesanan->id]);
+        if ($request->filled('metode_pembayaran')) {
+            $pembayaran->metode = $request->metode_pembayaran;
         }
+        $pembayaran->jumlah = $pesanan->total_harga;
+
+        if ($request->hasFile('bukti_transfer')) {
+            $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer', 'public');
+            $pembayaran->bukti_transfer = $buktiPath;
+        }
+        $pembayaran->save();
 
         if ($request->filled('alasan_pembatalan')) {
             $pesanan->alasan_pembatalan = $request->alasan_pembatalan;
         }
 
+        $statusBaru = $request->status;
         if ($pesanan->status !== $statusBaru) {
             if ($statusBaru === 'dibatalkan' && $pesanan->status !== 'dibatalkan') {
                 $pesanan->load('detailPesanan');
@@ -542,7 +615,6 @@ public function update(Request $request, Pesanan $pesanan)
                 'keterangan'  => $keteranganMap[$statusBaru] ?? 'Status diperbarui',
             ]);
 
-            // Sinkronkan status ke kurir_pengiriman jika pesanan ini punya kurir yang ditugaskan
             $statusKurirMap = [
                 'dikirim' => 'menuju_lokasi',
                 'tiba'    => 'tiba',
@@ -560,11 +632,13 @@ public function update(Request $request, Pesanan $pesanan)
                 }
             }
 
-            \App\Services\NotificationService::notifPelangganStatusPesanan(
-                $pesanan->user_id,
-                $pesanan->id,
-                $statusBaru
-            );
+            if ($pesanan->user_id) {
+                \App\Services\NotificationService::notifPelangganStatusPesanan(
+                    $pesanan->user_id,
+                    $pesanan->id,
+                    $statusBaru
+                );
+            }
         }
 
         $pesanan->save();
