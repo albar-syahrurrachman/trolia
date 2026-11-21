@@ -165,9 +165,16 @@ class IncomeController extends Controller
             ->with('success', 'Pemasukan berhasil diperbarui.');
     }
 
-    public function destroy(Income $income)
+    public function destroy(Request $request, Income $income)
     {
         $income->delete();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Pemasukan berhasil dihapus.',
+            ]);
+        }
 
         return redirect()
             ->route('admin.incomes.index')
