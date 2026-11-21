@@ -47,16 +47,26 @@
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
     }
-    /* Icon-only circular delete button (match Kategori pattern) */
-    .btn-hapus {
+    .btn-action-edit {
         width: 32px; height: 32px; border-radius: 50%;
-        background: #FFF0F0; border: none;
+        background: #FEF3C7; border: none;
         display: inline-flex; align-items: center; justify-content: center;
-        color: #e53935; cursor: pointer;
-        transition: background 0.15s;
+        color: #D97706; text-decoration: none;
+        transition: background 0.15s, transform 0.15s;
         flex-shrink: 0;
     }
-    .btn-hapus:hover { background: #e53935; color: #fff; }
+    .btn-action-edit:hover { background: #D97706; color: #fff; transform: translateY(-1px); }
+
+    .btn-action-delete {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: #FEE2E2; border: none;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: #DC2626; text-decoration: none;
+        transition: background 0.15s, transform 0.15s;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+    .btn-action-delete:hover { background: #DC2626; color: #fff; transform: translateY(-1px); }
 </style>
 
 {{-- Header --}}
@@ -100,16 +110,18 @@
                             <td class="col-isi"><div class="col-isi-wrapper"><span class="col-isi-text">{{ \Illuminate\Support\Str::limit($info->message, 80) }}</span></div></td>
                             <td>
                                 @if($info->kategori_info === 'update_aplikasi')
-                                    <span style="color:#9aa1a6;">Update Aplikasi</span>
+                                    <span class="badge" style="background:#EFF6FF;color:#1D4ED8;border-radius:20px;padding:4px 10px;font-size:11.5px;font-weight:600;"><i class="bi bi-rocket-takeoff me-1"></i> Update</span>
+                                @elseif($info->kategori_info === 'pemeliharaan')
+                                    <span class="badge" style="background:#FEF3C7;color:#B45309;border-radius:20px;padding:4px 10px;font-size:11.5px;font-weight:600;"><i class="bi bi-tools me-1"></i> Maintenance</span>
                                 @else
-                                    <span style="color:#9aa1a6;">Info Umum</span>
+                                    <span class="badge" style="background:#DCFCE7;color:#15803D;border-radius:20px;padding:4px 10px;font-size:11.5px;font-weight:600;"><i class="bi bi-megaphone me-1"></i> Pengumuman</span>
                                 @endif
                             </td>
                             <td class="col-dibuat" style="color:#888;font-size:13px;">{{ $info->created_at->format('d M Y, H:i') }}</td>
                             <td>
                                 <div class="d-flex gap-2">
-                                    <a href="{{ route('admin.notifikasi-info.edit', 1) }}?batch_id={{ $info->batch_id }}&title={{ urlencode($info->title) }}&created_at={{ $info->created_at->format('Y-m-d') }}" class="btn-edit" title="Edit" style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#FFF0D4;color:#FFB800;border:none;text-decoration:none;">
-                                        <i class="bi bi-pencil"></i>
+                                    <a href="{{ route('admin.notifikasi-info.edit', 1) }}?batch_id={{ $info->batch_id }}&title={{ urlencode($info->title) }}&created_at={{ $info->created_at->format('Y-m-d') }}" class="btn-action-edit" title="Edit">
+                                        <i class="bi bi-pencil" style="font-size:13.5px;"></i>
                                     </a>
                                     <form action="{{ route('admin.notifikasi-info.destroy', 1) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus notifikasi info ini?');">
                                         @csrf
@@ -117,8 +129,8 @@
                                         <input type="hidden" name="batch_id" value="{{ $info->batch_id }}">
                                         <input type="hidden" name="title" value="{{ $info->title }}">
                                         <input type="hidden" name="created_at" value="{{ $info->created_at->format('Y-m-d') }}">
-                                        <button type="submit" class="btn-hapus" title="Hapus">
-                                            <i class="bi bi-trash"></i>
+                                        <button type="submit" class="btn-action-delete" title="Hapus">
+                                            <i class="bi bi-trash3" style="font-size:14px;"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -153,9 +165,12 @@
 
         let html = '';
         infos.forEach(function(info, index) {
-            const tipeHtml = info.kategori_info === 'update_aplikasi'
-                ? '<span style="color:#9aa1a6;">Update Aplikasi</span>'
-                : '<span style="color:#9aa1a6;">Info Umum</span>';
+            let tipeHtml = '<span class="badge" style="background:#DCFCE7;color:#15803D;border-radius:20px;padding:4px 10px;font-size:11.5px;font-weight:600;"><i class="bi bi-megaphone me-1"></i> Pengumuman</span>';
+            if (info.kategori_info === 'update_aplikasi') {
+                tipeHtml = '<span class="badge" style="background:#EFF6FF;color:#1D4ED8;border-radius:20px;padding:4px 10px;font-size:11.5px;font-weight:600;"><i class="bi bi-rocket-takeoff me-1"></i> Update</span>';
+            } else if (info.kategori_info === 'pemeliharaan') {
+                tipeHtml = '<span class="badge" style="background:#FEF3C7;color:#B45309;border-radius:20px;padding:4px 10px;font-size:11.5px;font-weight:600;"><i class="bi bi-tools me-1"></i> Maintenance</span>';
+            }
 
             const editUrl = '/admin/notifikasi-info/1/edit?batch_id=' + encodeURIComponent(info.batch_id || '') + '&title=' + encodeURIComponent(info.title || '') + '&created_at=' + encodeURIComponent(info.created_at_raw || '');
 
@@ -168,8 +183,8 @@
                     <td class="col-dibuat" style="color:#888;font-size:13px;">${escapeHtml(info.created_at)}</td>
                     <td>
                         <div class="d-flex gap-2">
-                            <a href="${editUrl}" style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#E6F4FF;color:#0ea5e9;border:none;text-decoration:none;" title="Edit">
-                                <i class="bi bi-pencil"></i>
+                            <a href="${editUrl}" class="btn-action-edit" title="Edit">
+                                <i class="bi bi-pencil" style="font-size:13.5px;"></i>
                             </a>
                             <form action="/admin/notifikasi-info/1" method="POST" onsubmit="return confirm('Yakin ingin menghapus notifikasi info ini?');">
                                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
@@ -177,8 +192,8 @@
                                 <input type="hidden" name="batch_id" value="${escapeHtml(info.batch_id || '')}">
                                 <input type="hidden" name="title" value="${escapeHtml(info.title)}">
                                 <input type="hidden" name="created_at" value="${escapeHtml(info.created_at_raw || '')}">
-                                <button type="submit" class="btn-hapus" title="Hapus">
-                                    <i class="bi bi-trash"></i>
+                                <button type="submit" class="btn-action-delete" title="Hapus">
+                                    <i class="bi bi-trash3" style="font-size:14px;"></i>
                                 </button>
                             </form>
                         </div>

@@ -130,7 +130,33 @@ class NotifikasiInfoController extends Controller
 
     public function create()
     {
-        return view('admin.notifikasi-info.create');
+        $baseQuery = Notification::where('type', 'info_admin')
+            ->where('related_type', 'info_broadcast');
+
+        $totalNotifikasi = (clone $baseQuery)->whereNotNull('batch_id')->distinct('batch_id')->count('batch_id')
+            + (clone $baseQuery)->whereNull('batch_id')->count();
+
+        $bulanIni = (clone $baseQuery)->where('created_at', '>=', now()->startOfMonth())->whereNotNull('batch_id')->distinct('batch_id')->count('batch_id')
+            + (clone $baseQuery)->where('created_at', '>=', now()->startOfMonth())->whereNull('batch_id')->count();
+
+        $pelangganCount = User::whereHas('roles', fn ($q) => $q->where('name', 'pelanggan')->where('guard_name', 'api'))->count();
+        $mitraCount = User::whereHas('roles', fn ($q) => $q->where('name', 'mitra')->where('guard_name', 'api'))->count();
+        $kurirCount = User::whereHas('roles', fn ($q) => $q->where('name', 'kurir')->where('guard_name', 'api'))->count();
+        $totalAudiens = $pelangganCount + $mitraCount + $kurirCount;
+
+        $perangkatAktif = class_exists(\App\Models\FcmToken::class) ? \App\Models\FcmToken::distinct('user_id')->count('user_id') : 0;
+
+        $stats = [
+            'total_notifikasi' => $totalNotifikasi,
+            'bulan_ini' => $bulanIni,
+            'perangkat_aktif' => $perangkatAktif,
+            'total_audiens' => $totalAudiens,
+            'pelanggan_count' => $pelangganCount,
+            'mitra_count' => $mitraCount,
+            'kurir_count' => $kurirCount,
+        ];
+
+        return view('admin.notifikasi-info.create', compact('stats'));
     }
 
     public function store(Request $request)
@@ -138,7 +164,8 @@ class NotifikasiInfoController extends Controller
         $request->validate([
             'judul' => 'required|string|max:255',
             'isi' => 'required|string',
-            'tipe' => 'required|in:update_aplikasi,info_umum',
+            'tipe' => 'required|in:update_aplikasi,info_umum,pemeliharaan',
+            'target' => 'nullable|in:semua,pelanggan,mitra',
             'versi_aplikasi' => 'required_if:tipe,update_aplikasi|nullable|string|max:20',
             'link_download' => 'required_if:tipe,update_aplikasi|nullable|url|max:500',
         ]);
@@ -146,13 +173,20 @@ class NotifikasiInfoController extends Controller
         $judul = $request->input('judul');
         $isi = $request->input('isi');
         $tipe = $request->input('tipe');
-        $kategoriInfo = $tipe === 'update_aplikasi' ? $tipe : null;
+        $target = $request->input('target', 'semua');
+        $kategoriInfo = $tipe;
         $versiAplikasi = $tipe === 'update_aplikasi' ? $request->input('versi_aplikasi') : null;
         $linkDownload = $tipe === 'update_aplikasi' ? $request->input('link_download') : null;
 
-        $rolesPenerima = $tipe === 'update_aplikasi'
-            ? ['pelanggan', 'mitra', 'kurir']
-            : ['pelanggan', 'mitra'];
+        if ($target === 'pelanggan') {
+            $rolesPenerima = ['pelanggan'];
+        } elseif ($target === 'mitra') {
+            $rolesPenerima = ['mitra'];
+        } else {
+            $rolesPenerima = $tipe === 'update_aplikasi'
+                ? ['pelanggan', 'mitra', 'kurir']
+                : ['pelanggan', 'mitra'];
+        }
 
         $recipients = User::whereHas('roles', fn ($q) => $q->whereIn('name', $rolesPenerima)->where('guard_name', 'api'))->get();
         $batchId = (string) \Illuminate\Support\Str::uuid();
