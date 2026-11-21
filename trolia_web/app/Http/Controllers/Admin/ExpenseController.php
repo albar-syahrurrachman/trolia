@@ -17,7 +17,7 @@ class ExpenseController extends Controller
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
 
-        $expenses = Expense::with(['category', 'product', 'user'])
+        $expensesQuery = Expense::with(['category', 'product', 'user'])
             ->when($categoryId, function ($query, $value) {
                 $query->where('expense_category_id', $value);
             })
@@ -28,15 +28,18 @@ class ExpenseController extends Controller
                 $query->whereDate('tanggal', '<=', $value);
             })
             ->orderByDesc('tanggal')
-            ->orderByDesc('created_at')
-            ->get();
+            ->orderByDesc('created_at');
+
+        $allFilteredExpenses = (clone $expensesQuery)->get();
 
         $summary = [
-            'total' => $expenses->sum('total_pengeluaran'),
-            'gas' => $expenses->filter(fn ($expense) => ($expense->category->nama ?? null) === 'Isi Ulang GAS')->sum('total_pengeluaran'),
-            'galon' => $expenses->filter(fn ($expense) => ($expense->category->nama ?? null) === 'Isi Ulang Galon')->sum('total_pengeluaran'),
-            'operasional' => $expenses->filter(fn ($expense) => ($expense->category->nama ?? null) === 'Operasional')->sum('total_pengeluaran'),
+            'total' => $allFilteredExpenses->sum('total_pengeluaran'),
+            'gas' => $allFilteredExpenses->filter(fn ($expense) => ($expense->category->nama ?? null) === 'Isi Ulang GAS')->sum('total_pengeluaran'),
+            'galon' => $allFilteredExpenses->filter(fn ($expense) => ($expense->category->nama ?? null) === 'Isi Ulang Galon')->sum('total_pengeluaran'),
+            'operasional' => $allFilteredExpenses->filter(fn ($expense) => ($expense->category->nama ?? null) === 'Operasional')->sum('total_pengeluaran'),
         ];
+
+        $expenses = $expensesQuery->paginate(50)->withQueryString();
 
         $categories = ExpenseCategory::orderBy('nama')->get();
 

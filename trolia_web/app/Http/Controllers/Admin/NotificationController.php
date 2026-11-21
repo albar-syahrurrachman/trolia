@@ -21,7 +21,7 @@ class NotificationController extends Controller
 
         $notifications = (clone $notificationsQuery)
             ->orderBy('created_at', 'desc')
-            ->paginate(20);
+            ->paginate(50);
 
         $totalCount = (clone $notificationsQuery)->count();
         $unreadCount = (clone $notificationsQuery)->where('is_read', false)->count();
@@ -36,7 +36,7 @@ class NotificationController extends Controller
         $notifications = Notification::whereIn('type', self::ADMIN_TYPES)
             ->where('user_id', auth()->id())
             ->orderBy('created_at', 'desc')
-            ->paginate(20, ['*'], 'page', $page);
+            ->paginate(50, ['*'], 'page', $page);
 
         $totalCount = Notification::whereIn('type', self::ADMIN_TYPES)
             ->where('user_id', auth()->id())

@@ -61,7 +61,7 @@ class ReviewController extends Controller
             $query->orderByDesc('created_at');
         }
 
-        $reviews = $query->paginate(15);
+        $reviews = $query->paginate(50);
         $products = Barang::all();
 
         $allReviewsQuery = UlasanBarang::where('is_deleted', false);

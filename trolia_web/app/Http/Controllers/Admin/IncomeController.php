@@ -93,7 +93,7 @@ class IncomeController extends Controller
             'lain' => $combined->where('kategori', 'Lain-lain')->sum('total'),
         ];
 
-        $perPage = 20;
+        $perPage = 50;
         $page = LengthAwarePaginator::resolveCurrentPage();
         $paginator = new LengthAwarePaginator(
             $combined->forPage($page, $perPage)->values(),
