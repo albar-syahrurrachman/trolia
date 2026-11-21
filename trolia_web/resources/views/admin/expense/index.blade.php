@@ -34,20 +34,53 @@
     .category-galon { background:#E3F2FD; color:#0D47A1; }
     .category-operasional { background:#F1F3F5; color:#495057; }
     .category-default { background:#F1F3F5; color:#495057; }
+
+    /* Stat Card Nominal Styling (Selalu 1 Baris & Responsif) */
+    .stat-nominal {
+        font-size: clamp(16px, 1.25vw, 20px);
+        font-weight: 700;
+        color: #1a1a2e;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: block;
+        line-height: 1.25;
+    }
+    .stat-nominal .currency {
+        font-size: 0.82em;
+        font-weight: 600;
+        color: #64748B;
+        margin-right: 2px;
+    }
+    .stat-card-icon {
+        width: 44px !important;
+        height: 44px !important;
+        border-radius: 10px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+        background: #E8F5E9 !important;
+        color: #2DB523 !important;
+        font-size: 19px !important;
+    }
+
+    /* Action Buttons (Konsisten dengan Pesanan & Pemasukan) */
     .btn-action {
         width: 32px; height: 32px; border-radius: 50%;
         border: none;
         display: inline-flex; align-items: center; justify-content: center;
         text-decoration: none;
-        transition: background 0.15s;
+        transition: background 0.15s, transform 0.15s;
         flex-shrink: 0;
+        cursor: pointer;
     }
-    .btn-action-view { background:#E8F5E9; color:#1B5E20; }
-    .btn-action-view:hover { background:#1B5E20; color:#fff; }
-    .btn-action-edit { background:#FFF3E0; color:#E65100; }
-    .btn-action-edit:hover { background:#E65100; color:#fff; }
-    .btn-action-delete { background:#FFEBEE; color:#C62828; }
-    .btn-action-delete:hover { background:#C62828; color:#fff; }
+    .btn-action-view { background: #EEF2FF; color: #4e73df; }
+    .btn-action-view:hover { background: #4e73df; color: #fff; transform: translateY(-1px); }
+    .btn-action-edit { background: #FEF3C7; color: #D97706; }
+    .btn-action-edit:hover { background: #D97706; color: #fff; transform: translateY(-1px); }
+    .btn-action-delete { background: #FEE2E2; color: #DC2626; }
+    .btn-action-delete:hover { background: #DC2626; color: #fff; transform: translateY(-1px); }
 </style>
 
 {{-- Header --}}
@@ -61,14 +94,17 @@
     </a>
 </div>
 
+{{-- Stat Cards (Selalu 1 Baris & Rapi) --}}
 <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; width: 100%;">
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Pengeluaran</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" style="color:#1a1a2e;">Rp {{ number_format((float) $summary['total'], 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Pengeluaran</p>
+                        <div class="stat-nominal" title="Rp {{ number_format((float) $summary['total'], 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format((float) $summary['total'], 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-wallet2"></i>
@@ -80,11 +116,13 @@
 
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Isi Ulang Gas</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" style="color:#1a1a2e;">Rp {{ number_format((float) $summary['gas'], 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Isi Ulang Gas</p>
+                        <div class="stat-nominal" title="Rp {{ number_format((float) $summary['gas'], 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format((float) $summary['gas'], 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-fire"></i>
@@ -96,11 +134,13 @@
 
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Isi Ulang Galon</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" style="color:#1a1a2e;">Rp {{ number_format((float) $summary['galon'], 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Isi Ulang Galon</p>
+                        <div class="stat-nominal" title="Rp {{ number_format((float) $summary['galon'], 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format((float) $summary['galon'], 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-droplet-fill"></i>
@@ -112,11 +152,13 @@
 
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Operasional</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" style="color:#1a1a2e;">Rp {{ number_format((float) $summary['operasional'], 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Operasional</p>
+                        <div class="stat-nominal" title="Rp {{ number_format((float) $summary['operasional'], 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format((float) $summary['operasional'], 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-gear-fill"></i>
@@ -128,7 +170,7 @@
 </div>
 
 {{-- Filter Card --}}
-<div class="card mb-3">
+<div class="card mb-3" style="border-radius:12px;border:none;box-shadow:0 2px 12px rgba(0,0,0,0.05);">
     <div class="card-body">
         <form method="GET" action="{{ route('admin.expenses.index') }}" class="row g-3 align-items-end">
             <div class="col-md-4">
@@ -157,7 +199,7 @@
 </div>
 
 {{-- Table Card --}}
-<div class="card">
+<div class="card" style="border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.07);border:none;">
     @if($expenses->isEmpty())
         <div class="card-body">
             <div style="text-align:center;padding:40px 0;color:#aaa;">
@@ -170,7 +212,7 @@
             <table class="expenses-table">
                 <thead>
                     <tr>
-                        <th style="width:50px;">No</th>
+                        <th style="width:50px;text-align:center;">No</th>
                         <th>Tanggal</th>
                         <th>Kategori</th>
                         <th>Produk</th>
@@ -178,7 +220,7 @@
                         <th>Total</th>
                         <th>Catatan</th>
                         <th>Diinput oleh</th>
-                        <th style="width:80px;">Aksi</th>
+                        <th style="width:115px;text-align:center;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -194,7 +236,7 @@
                             $notes = $expense->catatan ?: '-';
                         @endphp
                         <tr>
-                            <td style="color:#888;">{{ method_exists($expenses, 'firstItem') ? ($expenses->firstItem() ?? 0) + $loop->index : $loop->iteration }}</td>
+                            <td style="color:#888;text-align:center;">{{ method_exists($expenses, 'firstItem') ? ($expenses->firstItem() ?? 0) + $loop->index : $loop->iteration }}</td>
                             <td style="color:#888;">{{ $expense->tanggal ? $expense->tanggal->format('d M Y') : '-' }}</td>
                             <td>
                                 <span class="category-badge {{ $categoryClass }}">{{ $categoryName }}</span>
@@ -206,8 +248,8 @@
                                 <span title="{{ $notes === '-' ? '' : $notes }}" class="d-inline-block text-truncate" style="max-width:220px;">{{ $notes }}</span>
                             </td>
                             <td style="color:#666;">{{ $expense->user->name ?? '-' }}</td>
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
+                            <td style="text-align:center;">
+                                <div style="display:flex;align-items:center;justify-content:center;gap:6px;">
                                     <a href="{{ route('admin.expenses.show', $expense) }}" class="btn-action btn-action-view" title="Lihat Detail">
                                         <i class="bi bi-eye"></i>
                                     </a>
@@ -218,7 +260,7 @@
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn-action btn-action-delete" title="Hapus">
-                                            <i class="bi bi-trash"></i>
+                                            <i class="bi bi-trash3"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -228,6 +270,11 @@
                 </tbody>
             </table>
         </div>
+        @if(method_exists($expenses, 'links'))
+            <div class="px-4 pb-4">
+                {!! $expenses->links() !!}
+            </div>
+        @endif
     @endif
 </div>
 @endsection

@@ -73,6 +73,36 @@
     .method-delivery { background: #E3F2FD; color: #0D47A1; }
     .method-pickup { background: #E8F5E9; color: #1B5E20; }
 
+    /* Stat Card Nominal Styling (Selalu 1 Baris & Responsif) */
+    .stat-nominal {
+        font-size: clamp(16px, 1.25vw, 20px);
+        font-weight: 700;
+        color: #1a1a2e;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: block;
+        line-height: 1.25;
+    }
+    .stat-nominal .currency {
+        font-size: 0.82em;
+        font-weight: 600;
+        color: #64748B;
+        margin-right: 2px;
+    }
+    .stat-card-icon {
+        width: 44px !important;
+        height: 44px !important;
+        border-radius: 10px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+        background: #E8F5E9 !important;
+        color: #2DB523 !important;
+        font-size: 19px !important;
+    }
+
     .pagination {
         justify-content: flex-end;
         margin-top: 16px;
@@ -111,15 +141,17 @@
     </a>
 </div>
 
-{{-- Stat Cards --}}
+{{-- Stat Cards (Selalu 1 Baris & Rapi) --}}
 <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; width: 100%;">
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Pemasukan</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" style="color:#1a1a2e;">Rp {{ number_format((float) $summary['total'], 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Pemasukan</p>
+                        <div class="stat-nominal" title="Rp {{ number_format((float) $summary['total'], 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format((float) $summary['total'], 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-credit-card-fill"></i>
@@ -131,11 +163,13 @@
 
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Penjualan Gas</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" style="color:#1a1a2e;">Rp {{ number_format((float) $summary['gas'], 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Penjualan Gas</p>
+                        <div class="stat-nominal" title="Rp {{ number_format((float) $summary['gas'], 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format((float) $summary['gas'], 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-fire"></i>
@@ -147,11 +181,13 @@
 
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Penjualan Galon</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" style="color:#1a1a2e;">Rp {{ number_format((float) $summary['galon'], 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Penjualan Galon</p>
+                        <div class="stat-nominal" title="Rp {{ number_format((float) $summary['galon'], 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format((float) $summary['galon'], 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-droplet-fill"></i>
@@ -163,11 +199,13 @@
 
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Lain-lain</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" style="color:#1a1a2e;">Rp {{ number_format((float) $summary['lain'], 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Lain-lain</p>
+                        <div class="stat-nominal" title="Rp {{ number_format((float) $summary['lain'], 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format((float) $summary['lain'], 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-cash-stack"></i>
