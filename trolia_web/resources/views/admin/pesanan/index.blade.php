@@ -75,31 +75,7 @@
         padding: 6px 10px; font-size: 11.5px; white-space: nowrap;
         color: #F57F17; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
     }
-    .pagination {
-        justify-content: flex-end;
-        margin-top: 16px;
-    }
-    .pagination .page-link {
-        color: #2DB523;
-        border-radius: 999px;
-        border: 1px solid #2DB523;
-        margin: 0 0.15rem;
-        padding: 0.45rem 0.85rem;
-    }
-    .pagination .page-item.active .page-link {
-        background: #2DB523;
-        border-color: #2DB523;
-        color: #fff;
-        box-shadow: none;
-    }
-    .pagination .page-link:hover {
-        background: rgba(45,181,35,0.1);
-    }
-    .pagination .page-item.disabled .page-link {
-        color: #999;
-        border-color: #e0e0e0;
-        cursor: not-allowed;
-    }
+
 </style>
 
 {{-- Header --}}

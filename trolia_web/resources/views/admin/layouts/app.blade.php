@@ -72,34 +72,76 @@
             font-size: 1.35rem;
         }
 
-        /* Admin pagination */
+        /* Admin modern clean pagination */
+        .pagination-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 14px 0 4px 0;
+            width: 100%;
+        }
+        .pagination-info {
+            font-size: 13px;
+            color: #64748B;
+            font-weight: 500;
+        }
+        .pagination-info .fw-bold {
+            color: #1E293B;
+            font-weight: 600;
+        }
         .pagination {
-            gap: 0.35rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 0;
+            padding-left: 0;
+            list-style: none;
+        }
+        .pagination .page-item {
+            margin: 0;
         }
         .pagination .page-link {
-            min-width: 2.25rem;
-            min-height: 2.25rem;
+            min-width: 36px;
+            height: 36px;
+            padding: 0 11px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            color: #198754;
-            border-radius: 0.45rem;
-            border-color: #d8e9df;
-        }
-        .pagination .page-item.active .page-link {
-            background-color: #198754;
-            border-color: #198754;
-            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px !important;
+            text-decoration: none;
+            transition: all 0.15s ease-in-out;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
         }
         .pagination .page-link:hover {
-            color: #146c43;
-            background-color: #e9f7ef;
-            border-color: #b9dfc8;
+            color: #1E293B;
+            background: #F1F5F9;
+            border-color: #CBD5E1;
+            transform: translateY(-1px);
+        }
+        .pagination .page-item.active .page-link {
+            background: #2DB523 !important;
+            border-color: #2DB523 !important;
+            color: #FFFFFF !important;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(45, 181, 35, 0.25) !important;
+            cursor: default;
+            transform: none;
         }
         .pagination .page-item.disabled .page-link {
-            color: #9aa9a0;
-            background-color: #f8faf9;
-            border-color: #e5eee8;
+            color: #94A3B8 !important;
+            background: #F8FAFC !important;
+            border-color: #E2E8F0 !important;
+            opacity: 0.75;
+            cursor: not-allowed;
+            box-shadow: none !important;
+            transform: none;
         }
 
         /* Layout wrapper */
