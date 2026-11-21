@@ -19,21 +19,36 @@
         border-bottom-color: #e0e0e0;
     }
 
-    /* Stat Card Icon Styling */
-    .stat-card-icon {
-        width: 48px;
-        height: 48px;
-        border-radius: 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        font-size: 24px;
+    /* Stat Card Nominal Styling (Selalu 1 Baris & Responsif) */
+    .stat-nominal {
+        font-size: clamp(16px, 1.3vw, 22px) !important;
+        font-weight: 700 !important;
+        color: #1a1a2e !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        display: block !important;
+        line-height: 1.25 !important;
+    }
+    .stat-nominal .currency {
+        font-size: 0.82em;
+        font-weight: 600;
+        color: #64748B;
+        margin-right: 2px;
     }
 
+    /* Stat Card Icon Styling */
     .stat-card-icon {
-        background: #E8F5E9;
-        color: #2DB523;
+        width: 44px !important;
+        height: 44px !important;
+        border-radius: 10px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+        font-size: 20px !important;
+        background: #E8F5E9 !important;
+        color: #2DB523 !important;
     }
 
 
@@ -72,15 +87,15 @@
     <div style="font-size:14px;color:#999;background:#f8f9fa;padding:8px 16px;border-radius:8px;"> {{ $dateStr }}</div>
 </div>
 
-<!-- Statistics Cards -->
+<!-- Statistics Cards (Selalu 1 Baris & Rapi) -->
 <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; width: 100%;">
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Pelanggan Terdaftar</p>
-                        <h3 class="mb-0 fw-bold" id="js-total-users" style="color:#1a1a2e;">{{ $totalUsers ?? 2456 }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Pelanggan Terdaftar</p>
+                        <div class="stat-nominal" id="js-total-users">{{ $totalUsers ?? 2456 }}</div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-people-fill"></i>
@@ -91,11 +106,11 @@
     </div>
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Kurir Terdaftar</p>
-                        <h3 class="mb-0 fw-bold" id="js-total-kurir" style="color:#1a1a2e;">{{ $totalKurir ?? 24 }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Kurir Terdaftar</p>
+                        <div class="stat-nominal" id="js-total-kurir">{{ $totalKurir ?? 24 }}</div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-truck"></i>
@@ -106,11 +121,11 @@
     </div>
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Mitra Terdaftar</p>
-                        <h3 class="mb-0 fw-bold" id="js-total-mitra" style="color:#1a1a2e;">{{ $totalMitra ?? 17 }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Mitra Terdaftar</p>
+                        <div class="stat-nominal" id="js-total-mitra">{{ $totalMitra ?? 17 }}</div>
                     </div>
                     <div class="stat-card-icon">
                         <i class="bi bi-shop"></i>
@@ -124,11 +139,11 @@
 <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; width: 100%;">
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Produk Aktif</p>
-                        <h3 class="mb-0 fw-bold" id="js-total-barang" style="color:#1a1a2e;">{{ $totalBarang ?? 1245 }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Produk Aktif</p>
+                        <div class="stat-nominal" id="js-total-barang">{{ $totalBarang ?? 1245 }}</div>
                     </div>
                     <div class="stat-card-icon"><i class="bi bi-box-seam-fill"></i></div>
                 </div>
@@ -137,11 +152,13 @@
     </div>
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Pendapatan Hari Ini</p>
-                        <h3 class="mb-0 fw-bold" id="js-pendapatan-hari-ini" style="color:#1a1a2e;">Rp {{ number_format($pendapatanHariIni ?? 2450000, 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Pendapatan Hari Ini</p>
+                        <div class="stat-nominal" id="js-pendapatan-hari-ini" title="Rp {{ number_format($pendapatanHariIni ?? 2450000, 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format($pendapatanHariIni ?? 2450000, 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon"><i class="bi bi-calendar-check"></i></div>
                 </div>
@@ -150,11 +167,11 @@
     </div>
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Pesanan Hari Ini</p>
-                        <h3 class="mb-0 fw-bold" id="js-pesanan-hari-ini" style="color:#1a1a2e;">{{ $pesananHariIni ?? 0 }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Pesanan Hari Ini</p>
+                        <div class="stat-nominal" id="js-pesanan-hari-ini">{{ $pesananHariIni ?? 0 }}</div>
                     </div>
                     <div class="stat-card-icon"><i class="bi bi-bag-check"></i></div>
                 </div>
@@ -166,11 +183,13 @@
 <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; width: 100%;">
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Pendapatan</p>
-                        <h3 class="mb-0 fw-bold" id="js-total-pendapatan" style="color:#1a1a2e;">Rp {{ number_format($totalPendapatan ?? 8560000, 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Pendapatan</p>
+                        <div class="stat-nominal" id="js-total-pendapatan" title="Rp {{ number_format($totalPendapatan ?? 8560000, 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format($totalPendapatan ?? 8560000, 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon"><i class="bi bi-credit-card-fill"></i></div>
                 </div>
@@ -179,11 +198,13 @@
     </div>
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Pengeluaran</p>
-                        <h3 class="mb-0 fw-bold" id="js-total-pengeluaran" style="color:#1a1a2e;">Rp {{ number_format($totalPengeluaran ?? 0, 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Pengeluaran</p>
+                        <div class="stat-nominal" id="js-total-pengeluaran" title="Rp {{ number_format($totalPengeluaran ?? 0, 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format($totalPengeluaran ?? 0, 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon"><i class="bi bi-wallet2"></i></div>
                 </div>
@@ -192,11 +213,13 @@
     </div>
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Laba Bersih</p>
-                        <h3 class="mb-0 fw-bold" id="js-laba-bersih" style="color:#1a1a2e;">Rp {{ number_format($labaBersih ?? 0, 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Laba Bersih</p>
+                        <div class="stat-nominal" id="js-laba-bersih" title="Rp {{ number_format($labaBersih ?? 0, 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format($labaBersih ?? 0, 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon"><i class="bi bi-graph-up-arrow"></i></div>
                 </div>
@@ -208,11 +231,13 @@
 <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; width: 100%;">
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Pendapatan COD</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" id="js-total-pendapatan-cod" style="color:#1a1a2e;">Rp {{ number_format($totalPendapatanCod ?? 0, 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Pendapatan COD</p>
+                        <div class="stat-nominal" id="js-total-pendapatan-cod" title="Rp {{ number_format($totalPendapatanCod ?? 0, 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format($totalPendapatanCod ?? 0, 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon"><i class="bi bi-wallet2"></i></div>
                 </div>
@@ -221,11 +246,13 @@
     </div>
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Pendapatan Cash (Tunai Langsung)</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" id="js-total-pendapatan-cash" style="color:#1a1a2e;">Rp {{ number_format($totalCash ?? 0, 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Pendapatan Cash (Tunai Langsung)</p>
+                        <div class="stat-nominal" id="js-total-pendapatan-cash" title="Rp {{ number_format($totalCash ?? 0, 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format($totalCash ?? 0, 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon"><i class="bi bi-cash-stack"></i></div>
                 </div>
@@ -234,11 +261,13 @@
     </div>
     <div style="flex: 1; min-width: 0;">
         <div class="card card-modern h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted mb-2" style="font-size:13px;">Total Pendapatan Transfer Manual</p>
-                        <h3 class="mb-0 text-lg sm:text-xl font-bold truncate max-w-full" id="js-total-pendapatan-transfer" style="color:#1a1a2e;">Rp {{ number_format($totalPendapatanTransfer ?? 0, 0, ',', '.') }}</h3>
+            <div class="card-body" style="padding: 1.15rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-muted mb-1 text-truncate" style="font-size:13px; font-weight: 500;">Total Pendapatan Transfer Manual</p>
+                        <div class="stat-nominal" id="js-total-pendapatan-transfer" title="Rp {{ number_format($totalPendapatanTransfer ?? 0, 0, ',', '.') }}">
+                            <span class="currency">Rp</span>{{ number_format($totalPendapatanTransfer ?? 0, 0, ',', '.') }}
+                        </div>
                     </div>
                     <div class="stat-card-icon"><i class="bi bi-bank"></i></div>
                 </div>
@@ -463,7 +492,7 @@
 <script>
 (function() {
     function formatRupiah(value) {
-        return 'Rp ' + Math.round(value).toLocaleString('id-ID');
+        return '<span class="currency">Rp</span>' + Math.round(value).toLocaleString('id-ID');
     }
 
     function renderTopProducts(products) {
@@ -505,22 +534,37 @@
             if (elMitra) elMitra.textContent = data.totalMitra;
 
             const elPendapatan = document.getElementById('js-total-pendapatan');
-            if (elPendapatan) elPendapatan.textContent = formatRupiah(data.totalPendapatan);
+            if (elPendapatan) {
+                elPendapatan.innerHTML = formatRupiah(data.totalPendapatan);
+                elPendapatan.title = 'Rp ' + Math.round(data.totalPendapatan).toLocaleString('id-ID');
+            }
 
             const elPendapatanCod = document.getElementById('js-total-pendapatan-cod');
-            if (elPendapatanCod) elPendapatanCod.textContent = formatRupiah(data.totalPendapatanCod || 0);
+            if (elPendapatanCod) {
+                elPendapatanCod.innerHTML = formatRupiah(data.totalPendapatanCod || 0);
+                elPendapatanCod.title = 'Rp ' + Math.round(data.totalPendapatanCod || 0).toLocaleString('id-ID');
+            }
 
             const elPendapatanCash = document.getElementById('js-total-pendapatan-cash');
-            if (elPendapatanCash) elPendapatanCash.textContent = formatRupiah(data.totalCash || 0);
+            if (elPendapatanCash) {
+                elPendapatanCash.innerHTML = formatRupiah(data.totalCash || 0);
+                elPendapatanCash.title = 'Rp ' + Math.round(data.totalCash || 0).toLocaleString('id-ID');
+            }
 
             const elPendapatanTransfer = document.getElementById('js-total-pendapatan-transfer');
-            if (elPendapatanTransfer) elPendapatanTransfer.textContent = formatRupiah(data.totalPendapatanTransfer || 0);
+            if (elPendapatanTransfer) {
+                elPendapatanTransfer.innerHTML = formatRupiah(data.totalPendapatanTransfer || 0);
+                elPendapatanTransfer.title = 'Rp ' + Math.round(data.totalPendapatanTransfer || 0).toLocaleString('id-ID');
+            }
 
             const elBarang = document.getElementById('js-total-barang');
             if (elBarang) elBarang.textContent = data.totalBarang;
 
             const elPendapatanHariIni = document.getElementById('js-pendapatan-hari-ini');
-            if (elPendapatanHariIni) elPendapatanHariIni.textContent = formatRupiah(data.pendapatanHariIni);
+            if (elPendapatanHariIni) {
+                elPendapatanHariIni.innerHTML = formatRupiah(data.pendapatanHariIni);
+                elPendapatanHariIni.title = 'Rp ' + Math.round(data.pendapatanHariIni).toLocaleString('id-ID');
+            }
 
             const elPesananHariIni = document.getElementById('js-pesanan-hari-ini');
             if (elPesananHariIni) elPesananHariIni.textContent = data.pesananHariIni;
