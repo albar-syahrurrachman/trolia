@@ -774,6 +774,134 @@ class HubAuthService
         }
     }
 
+    public function getUserAddresses(string $uuid): array
+    {
+        try {
+            $headers = $this->internalHeaders(true);
+            if ($headers === null) {
+                return $this->missingInternalSecret('getUserAddresses');
+            }
+
+            $response = Http::withHeaders($headers)
+                ->acceptJson()
+                ->timeout(5)
+                ->get($this->endpoint('/api/v1/internal/users/' . rawurlencode($uuid) . '/addresses'));
+            $responseData = $response->json();
+
+            if ($response->successful()
+                && is_array($responseData)
+                && ($responseData['success'] ?? false) === true
+                && is_array($responseData['data'] ?? null)
+            ) {
+                return [
+                    'success' => true,
+                    'status' => $response->status(),
+                    'data' => $responseData['data'],
+                ];
+            }
+
+            return [
+                'success' => false,
+                'status' => $response->status(),
+                'message' => (string) data_get($responseData, 'message', 'Gagal memuat alamat dari Hub Auth'),
+                'data' => [],
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure('getUserAddresses', $e, ['uuid' => $uuid]);
+
+            return [
+                'success' => false,
+                'status' => 503,
+                'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
+                'data' => [],
+            ];
+        }
+    }
+
+    public function syncUserAddress(string $uuid, array $addressData): array
+    {
+        try {
+            $headers = $this->internalHeaders(true);
+            if ($headers === null) {
+                return $this->missingInternalSecret('syncUserAddress');
+            }
+
+            $payload = array_merge($addressData, [
+                'source_app' => 'trolia',
+            ]);
+
+            $response = Http::withHeaders($headers)
+                ->acceptJson()
+                ->timeout(5)
+                ->post($this->endpoint('/api/v1/internal/users/' . rawurlencode($uuid) . '/addresses'), $payload);
+            $responseData = $response->json();
+
+            if ($response->successful()
+                && is_array($responseData)
+                && ($responseData['success'] ?? false) === true
+            ) {
+                return [
+                    'success' => true,
+                    'status' => $response->status(),
+                    'data' => is_array($responseData['data'] ?? null) ? $responseData['data'] : [],
+                ];
+            }
+
+            return [
+                'success' => false,
+                'status' => $response->status(),
+                'message' => (string) data_get($responseData, 'message', 'Gagal menyinkronkan alamat ke Hub Auth'),
+                'data' => [],
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure('syncUserAddress', $e, ['uuid' => $uuid]);
+
+            return [
+                'success' => false,
+                'status' => 503,
+                'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
+                'data' => [],
+            ];
+        }
+    }
+
+    public function deleteUserAddress(string $uuid, int $hubAddressId): array
+    {
+        try {
+            $headers = $this->internalHeaders(true);
+            if ($headers === null) {
+                return $this->missingInternalSecret('deleteUserAddress');
+            }
+
+            $response = Http::withHeaders($headers)
+                ->acceptJson()
+                ->timeout(5)
+                ->delete($this->endpoint('/api/v1/internal/users/' . rawurlencode($uuid) . '/addresses/' . $hubAddressId));
+            $responseData = $response->json();
+
+            if ($response->successful()) {
+                return [
+                    'success' => true,
+                    'status' => $response->status(),
+                ];
+            }
+
+            return [
+                'success' => false,
+                'status' => $response->status(),
+                'message' => (string) data_get($responseData, 'message', 'Gagal menghapus alamat dari Hub Auth'),
+            ];
+        } catch (Throwable $e) {
+            $this->logFailure('deleteUserAddress', $e, ['uuid' => $uuid, 'hub_address_id' => $hubAddressId]);
+
+            return [
+                'success' => false,
+                'status' => 503,
+                'message' => 'Layanan autentikasi terpusat sedang tidak tersedia',
+            ];
+        }
+    }
+
     public function syncLocalUser(User $user, ?array $payload = null): bool
     {
         if ($payload === null) {

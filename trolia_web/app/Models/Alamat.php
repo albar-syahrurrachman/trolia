@@ -11,10 +11,12 @@ class Alamat extends Model
 
     protected $fillable = [
         'user_id',
+        'hub_address_id',
         'label',
         'nama_penerima',
         'nomor_whatsapp',
         'alamat_lengkap',
+        'patokan',
         'is_utama',
         'latitude',
         'longitude',
