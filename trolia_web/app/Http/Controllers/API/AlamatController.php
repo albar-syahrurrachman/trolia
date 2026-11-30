@@ -25,6 +25,37 @@ class AlamatController extends Controller
         // Sync with ecosystem (Hub Auth API) if user has central UUID
         if (! empty($user->uuid)) {
             try {
+                // 1. Dorong alamat lokal yang belum memiliki hub_address_id ke Hub Auth
+                $unSynced = $user->alamats()->whereNull('hub_address_id')->get();
+                foreach ($unSynced as $localAddr) {
+                    $pushRes = $this->hubAuth->syncUserAddress($user->uuid, [
+                        'label'           => $localAddr->label,
+                        'nama_penerima'   => $localAddr->nama_penerima,
+                        'recipient_name'  => $localAddr->nama_penerima,
+                        'nomor_whatsapp'  => $localAddr->nomor_whatsapp,
+                        'nomor_telepon'   => $localAddr->nomor_whatsapp,
+                        'recipient_phone' => $localAddr->nomor_whatsapp,
+                        'phone'           => $localAddr->nomor_whatsapp,
+                        'alamat_lengkap'  => $localAddr->alamat_lengkap,
+                        'full_address'    => $localAddr->alamat_lengkap,
+                        'detail'          => $localAddr->alamat_lengkap,
+                        'address_text'    => $localAddr->alamat_lengkap,
+                        'patokan'         => $localAddr->patokan,
+                        'benchmark'       => $localAddr->patokan,
+                        'latitude'        => $localAddr->latitude,
+                        'lat'             => $localAddr->latitude,
+                        'longitude'       => $localAddr->longitude,
+                        'lng'             => $localAddr->longitude,
+                        'is_utama'        => (bool) $localAddr->is_utama,
+                        'is_primary'      => (bool) $localAddr->is_utama,
+                    ]);
+
+                    if (($pushRes['success'] ?? false) && isset($pushRes['data']['id'])) {
+                        $localAddr->update(['hub_address_id' => $pushRes['data']['id']]);
+                    }
+                }
+
+                // 2. Tarik alamat dari Hub Auth (misal yang dibuat dari Cukon)
                 $hubResult = $this->hubAuth->getUserAddresses($user->uuid);
                 if (($hubResult['success'] ?? false) && is_array($hubResult['data'] ?? null)) {
                     foreach ($hubResult['data'] as $hubAddr) {
@@ -34,9 +65,9 @@ class AlamatController extends Controller
                         }
 
                         $existing = $user->alamats()->where('hub_address_id', $hubId)->first();
-                        $alamatLengkap = $hubAddr['alamat_lengkap'] ?? ($hubAddr['full_address'] ?? ($hubAddr['detail'] ?? ''));
+                        $alamatLengkap = $hubAddr['alamat_lengkap'] ?? ($hubAddr['full_address'] ?? ($hubAddr['detail'] ?? ($hubAddr['address_text'] ?? '')));
                         $namaPenerima = $hubAddr['nama_penerima'] ?? ($hubAddr['recipient_name'] ?? ($user->name ?? 'Penerima'));
-                        $nomorWhatsapp = $hubAddr['nomor_whatsapp'] ?? ($hubAddr['recipient_phone'] ?? ($user->phone ?? '081234567890'));
+                        $nomorWhatsapp = $hubAddr['nomor_whatsapp'] ?? ($hubAddr['recipient_phone'] ?? ($hubAddr['phone'] ?? ($user->phone ?? '081234567890')));
                         $patokan = $hubAddr['patokan'] ?? ($hubAddr['benchmark'] ?? null);
                         $isUtama = (bool) ($hubAddr['is_utama'] ?? ($hubAddr['is_primary'] ?? false));
                         $lat = $hubAddr['latitude'] ?? ($hubAddr['lat'] ?? null);
@@ -44,26 +75,26 @@ class AlamatController extends Controller
 
                         if ($existing) {
                             $existing->update([
-                                'label' => $hubAddr['label'] ?? $existing->label,
-                                'nama_penerima' => $namaPenerima ?: $existing->nama_penerima,
+                                'label'          => $hubAddr['label'] ?? $existing->label,
+                                'nama_penerima'  => $namaPenerima ?: $existing->nama_penerima,
                                 'nomor_whatsapp' => $nomorWhatsapp ?: $existing->nomor_whatsapp,
                                 'alamat_lengkap' => $alamatLengkap ?: $existing->alamat_lengkap,
-                                'patokan' => $patokan ?? $existing->patokan,
-                                'is_utama' => $isUtama,
-                                'latitude' => $lat ?? $existing->latitude,
-                                'longitude' => $lng ?? $existing->longitude,
+                                'patokan'        => $patokan ?? $existing->patokan,
+                                'is_utama'       => $isUtama,
+                                'latitude'       => $lat ?? $existing->latitude,
+                                'longitude'      => $lng ?? $existing->longitude,
                             ]);
                         } else {
                             $user->alamats()->create([
                                 'hub_address_id' => $hubId,
-                                'label' => $hubAddr['label'] ?? 'Alamat Tersimpan',
-                                'nama_penerima' => $namaPenerima,
+                                'label'          => $hubAddr['label'] ?? 'Alamat Tersimpan',
+                                'nama_penerima'  => $namaPenerima,
                                 'nomor_whatsapp' => $nomorWhatsapp,
                                 'alamat_lengkap' => $alamatLengkap,
-                                'patokan' => $patokan,
-                                'is_utama' => $isUtama,
-                                'latitude' => $lat,
-                                'longitude' => $lng,
+                                'patokan'        => $patokan,
+                                'is_utama'       => $isUtama,
+                                'latitude'       => $lat,
+                                'longitude'      => $lng,
                             ]);
                         }
                     }
@@ -129,18 +160,29 @@ class AlamatController extends Controller
             'longitude'      => $validated['longitude'] ?? null,
         ]);
 
-        // Sync to Hub Auth
+        // Sync to Hub Auth with all alias keys
         if (! empty($user->uuid)) {
             try {
                 $hubRes = $this->hubAuth->syncUserAddress($user->uuid, [
-                    'label' => $validated['label'],
-                    'recipient_name' => $validated['nama_penerima'],
+                    'label'           => $validated['label'],
+                    'nama_penerima'   => $validated['nama_penerima'],
+                    'recipient_name'  => $validated['nama_penerima'],
+                    'nomor_whatsapp'  => $validated['nomor_whatsapp'],
+                    'nomor_telepon'   => $validated['nomor_whatsapp'],
                     'recipient_phone' => $validated['nomor_whatsapp'],
-                    'full_address' => $validated['alamat_lengkap'],
-                    'benchmark' => $patokan,
-                    'latitude' => $validated['latitude'] ?? null,
-                    'longitude' => $validated['longitude'] ?? null,
-                    'is_primary' => $isUtama,
+                    'phone'           => $validated['nomor_whatsapp'],
+                    'alamat_lengkap'  => $validated['alamat_lengkap'],
+                    'full_address'    => $validated['alamat_lengkap'],
+                    'detail'          => $validated['alamat_lengkap'],
+                    'address_text'    => $validated['alamat_lengkap'],
+                    'patokan'         => $patokan,
+                    'benchmark'       => $patokan,
+                    'latitude'        => $validated['latitude'] ?? null,
+                    'lat'             => $validated['latitude'] ?? null,
+                    'longitude'       => $validated['longitude'] ?? null,
+                    'lng'             => $validated['longitude'] ?? null,
+                    'is_utama'        => $isUtama,
+                    'is_primary'      => $isUtama,
                 ]);
 
                 if (($hubRes['success'] ?? false) && isset($hubRes['data']['id'])) {
@@ -200,15 +242,26 @@ class AlamatController extends Controller
         if (! empty($user->uuid)) {
             try {
                 $this->hubAuth->syncUserAddress($user->uuid, [
-                    'hub_address_id' => $alamat->hub_address_id,
-                    'label' => $alamat->label,
-                    'recipient_name' => $alamat->nama_penerima,
+                    'hub_address_id'  => $alamat->hub_address_id,
+                    'label'           => $alamat->label,
+                    'nama_penerima'   => $alamat->nama_penerima,
+                    'recipient_name'  => $alamat->nama_penerima,
+                    'nomor_whatsapp'  => $alamat->nomor_whatsapp,
+                    'nomor_telepon'   => $alamat->nomor_whatsapp,
                     'recipient_phone' => $alamat->nomor_whatsapp,
-                    'full_address' => $alamat->alamat_lengkap,
-                    'benchmark' => $alamat->patokan,
-                    'latitude' => $alamat->latitude,
-                    'longitude' => $alamat->longitude,
-                    'is_primary' => (bool) $alamat->is_utama,
+                    'phone'           => $alamat->nomor_whatsapp,
+                    'alamat_lengkap'  => $alamat->alamat_lengkap,
+                    'full_address'    => $alamat->alamat_lengkap,
+                    'detail'          => $alamat->alamat_lengkap,
+                    'address_text'    => $alamat->alamat_lengkap,
+                    'patokan'         => $alamat->patokan,
+                    'benchmark'       => $alamat->patokan,
+                    'latitude'        => $alamat->latitude,
+                    'lat'             => $alamat->latitude,
+                    'longitude'       => $alamat->longitude,
+                    'lng'             => $alamat->longitude,
+                    'is_utama'        => (bool) $alamat->is_utama,
+                    'is_primary'      => (bool) $alamat->is_utama,
                 ]);
             } catch (\Throwable $e) {
                 Log::warning('Trolia AlamatController update sync warning: ' . $e->getMessage());
@@ -292,7 +345,8 @@ class AlamatController extends Controller
             try {
                 $this->hubAuth->syncUserAddress($user->uuid, [
                     'hub_address_id' => $alamat->hub_address_id,
-                    'is_primary' => true,
+                    'is_primary'     => true,
+                    'is_utama'       => true,
                 ]);
             } catch (\Throwable $e) {
                 Log::warning('Trolia AlamatController setUtama sync warning: ' . $e->getMessage());
