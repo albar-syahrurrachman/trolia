@@ -22,47 +22,22 @@ class AlamatController extends Controller
     {
         $user = $request->user();
 
-        // Sync with ecosystem (Hub Auth API) if user has central UUID
+        // Sync with ecosystem (Hub Auth API) if user has central UUID (termasuk sinkronisasi penghapusan)
         if (! empty($user->uuid)) {
             try {
-                // 1. Dorong alamat lokal yang belum memiliki hub_address_id ke Hub Auth
-                $unSynced = $user->alamats()->whereNull('hub_address_id')->get();
-                foreach ($unSynced as $localAddr) {
-                    $pushRes = $this->hubAuth->syncUserAddress($user->uuid, [
-                        'label'           => $localAddr->label,
-                        'nama_penerima'   => $localAddr->nama_penerima,
-                        'recipient_name'  => $localAddr->nama_penerima,
-                        'nomor_whatsapp'  => $localAddr->nomor_whatsapp,
-                        'nomor_telepon'   => $localAddr->nomor_whatsapp,
-                        'recipient_phone' => $localAddr->nomor_whatsapp,
-                        'phone'           => $localAddr->nomor_whatsapp,
-                        'alamat_lengkap'  => $localAddr->alamat_lengkap,
-                        'full_address'    => $localAddr->alamat_lengkap,
-                        'detail'          => $localAddr->alamat_lengkap,
-                        'address_text'    => $localAddr->alamat_lengkap,
-                        'patokan'         => $localAddr->patokan,
-                        'benchmark'       => $localAddr->patokan,
-                        'latitude'        => $localAddr->latitude,
-                        'lat'             => $localAddr->latitude,
-                        'longitude'       => $localAddr->longitude,
-                        'lng'             => $localAddr->longitude,
-                        'is_utama'        => (bool) $localAddr->is_utama,
-                        'is_primary'      => (bool) $localAddr->is_utama,
-                    ]);
-
-                    if (($pushRes['success'] ?? false) && isset($pushRes['data']['id'])) {
-                        $localAddr->update(['hub_address_id' => $pushRes['data']['id']]);
-                    }
-                }
-
-                // 2. Tarik alamat dari Hub Auth (misal yang dibuat dari Cukon)
+                // 1. Tarik daftar alamat aktif dari Hub Auth (Single Source of Truth)
                 $hubResult = $this->hubAuth->getUserAddresses($user->uuid);
+
                 if (($hubResult['success'] ?? false) && is_array($hubResult['data'] ?? null)) {
-                    foreach ($hubResult['data'] as $hubAddr) {
+                    $hubAddresses = $hubResult['data'];
+                    $activeHubIds = [];
+
+                    foreach ($hubAddresses as $hubAddr) {
                         $hubId = $hubAddr['id'] ?? null;
                         if (! $hubId) {
                             continue;
                         }
+                        $activeHubIds[] = (int) $hubId;
 
                         $existing = $user->alamats()->where('hub_address_id', $hubId)->first();
                         $alamatLengkap = $hubAddr['alamat_lengkap'] ?? ($hubAddr['full_address'] ?? ($hubAddr['detail'] ?? ($hubAddr['address_text'] ?? '')));
@@ -96,6 +71,54 @@ class AlamatController extends Controller
                                 'latitude'       => $lat,
                                 'longitude'      => $lng,
                             ]);
+                        }
+                    }
+
+                    // 2. PRUNING: Hapus alamat lokal yang memiliki hub_address_id tetapi sudah tidak ada di Hub Auth
+                    // (artinya telah dihapus dari aplikasi ekosistem lain seperti Cukon)
+                    $user->alamats()
+                        ->whereNotNull('hub_address_id')
+                        ->whereNotIn('hub_address_id', $activeHubIds)
+                        ->delete();
+
+                    // 3. Cek alamat lokal yang belum memiliki hub_address_id
+                    $unSynced = $user->alamats()->whereNull('hub_address_id')->get();
+                    foreach ($unSynced as $localAddr) {
+                        // Cek apakah sebenarnya sudah ada di Hub Auth berdasarkan kesamaan label & alamat
+                        $matchedHub = collect($hubAddresses)->first(function ($ha) use ($localAddr) {
+                            $haDetail = $ha['alamat_lengkap'] ?? ($ha['full_address'] ?? ($ha['detail'] ?? ($ha['address_text'] ?? '')));
+                            return $ha['label'] === $localAddr->label && $haDetail === $localAddr->alamat_lengkap;
+                        });
+
+                        if ($matchedHub && isset($matchedHub['id'])) {
+                            $localAddr->update(['hub_address_id' => $matchedHub['id']]);
+                        } else {
+                            // Dorong ke Hub Auth sebagai alamat baru
+                            $pushRes = $this->hubAuth->syncUserAddress($user->uuid, [
+                                'label'           => $localAddr->label,
+                                'nama_penerima'   => $localAddr->nama_penerima,
+                                'recipient_name'  => $localAddr->nama_penerima,
+                                'nomor_whatsapp'  => $localAddr->nomor_whatsapp,
+                                'nomor_telepon'   => $localAddr->nomor_whatsapp,
+                                'recipient_phone' => $localAddr->nomor_whatsapp,
+                                'phone'           => $localAddr->nomor_whatsapp,
+                                'alamat_lengkap'  => $localAddr->alamat_lengkap,
+                                'full_address'    => $localAddr->alamat_lengkap,
+                                'detail'          => $localAddr->alamat_lengkap,
+                                'address_text'    => $localAddr->alamat_lengkap,
+                                'patokan'         => $localAddr->patokan,
+                                'benchmark'       => $localAddr->patokan,
+                                'latitude'        => $localAddr->latitude,
+                                'lat'             => $localAddr->latitude,
+                                'longitude'       => $localAddr->longitude,
+                                'lng'             => $localAddr->longitude,
+                                'is_utama'        => (bool) $localAddr->is_utama,
+                                'is_primary'      => (bool) $localAddr->is_utama,
+                            ]);
+
+                            if (($pushRes['success'] ?? false) && isset($pushRes['data']['id'])) {
+                                $localAddr->update(['hub_address_id' => $pushRes['data']['id']]);
+                            }
                         }
                     }
                 }
@@ -293,9 +316,28 @@ class AlamatController extends Controller
         $hubAddressId = $alamat->hub_address_id;
         $userUuid = $user->uuid;
 
+        // Jika hub_address_id belum tersimpan, cari ID-nya di Hub Auth sebelum dihapus
+        if (empty($hubAddressId) && ! empty($userUuid)) {
+            try {
+                $hubList = $this->hubAuth->getUserAddresses($userUuid);
+                if (($hubList['success'] ?? false) && is_array($hubList['data'] ?? null)) {
+                    foreach ($hubList['data'] as $ha) {
+                        $haDetail = $ha['alamat_lengkap'] ?? ($ha['full_address'] ?? ($ha['detail'] ?? ($ha['address_text'] ?? '')));
+                        if ($ha['label'] === $alamat->label && $haDetail === $alamat->alamat_lengkap) {
+                            $hubAddressId = $ha['id'];
+                            break;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Trolia lookup hubAddressId for delete warning: ' . $e->getMessage());
+            }
+        }
+
         $wasUtama = $alamat->is_utama;
         $alamat->delete();
 
+        // Hapus dari Hub Auth API secara instan
         if ($hubAddressId && ! empty($userUuid)) {
             try {
                 $this->hubAuth->deleteUserAddress($userUuid, (int) $hubAddressId);
