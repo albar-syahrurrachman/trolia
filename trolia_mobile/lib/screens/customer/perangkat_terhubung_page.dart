@@ -163,8 +163,12 @@ class _PerangkatTerhubungPageState extends State<PerangkatTerhubungPage> {
             constraints: BoxConstraints(
               maxWidth: ResponsiveHelper.maxContentWidth(context),
             ),
-            child: ListView(
-              padding: EdgeInsets.all(ResponsiveHelper.wp(context, 4.3)),
+            child: RefreshIndicator(
+              color: primaryGreen,
+              onRefresh: _loadDeviceInfo,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.all(ResponsiveHelper.wp(context, 4.3)),
               children: [
                 _buildDeviceCard(
                   icon: Icons.smartphone_rounded,
@@ -274,6 +278,7 @@ class _PerangkatTerhubungPageState extends State<PerangkatTerhubungPage> {
           ),
         ),
       ),
+    ),
     );
   }
 

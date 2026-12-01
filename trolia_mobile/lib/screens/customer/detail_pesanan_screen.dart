@@ -33,7 +33,8 @@ class DetailPesananScreen extends StatefulWidget {
   State<DetailPesananScreen> createState() => _DetailPesananScreenState();
 }
 
-class _DetailPesananScreenState extends State<DetailPesananScreen> {
+class _DetailPesananScreenState extends State<DetailPesananScreen>
+    with WidgetsBindingObserver {
   final StorageService _storageService = StorageService();
 
   List<DetailPesananModel> _details = [];
@@ -51,10 +52,24 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadDetail();
   }
 
-  Future<void> _loadDetail() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _loadDetail(silent: true);
+    }
+  }
+
+  Future<void> _loadDetail({bool silent = false}) async {
     try {
       final token = await _storageService.getToken() ?? '';
       final results = await Future.wait([
@@ -80,7 +95,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       });
       _loadTracking();
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _errorMessage = e.toString();
         _isLoading = false;
@@ -375,8 +390,12 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         _activePesanan.alamatPengiriman != 'Ambil di Toko' &&
         _activePesanan.status != 'selesai' &&
         _activePesanan.status != 'dibatalkan';
-    return SingleChildScrollView(
-      // FIX: card terakhir ("Rincian Pembayaran") sebelumnya kelihatan
+    return RefreshIndicator(
+      color: primaryGreen,
+      onRefresh: () => _loadDetail(silent: true),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // FIX: card terakhir ("Rincian Pembayaran") sebelumnya kelihatan
       // kepotong/mepet ke gesture-nav bar karena padding bawah cuma
       // simetris (sama dengan sisi lain), tanpa jarak tambahan untuk
       // safe area gesture-nav/tombol nav di ujung scroll. Sekarang
@@ -423,6 +442,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             _buildInvoiceButton(),
           ],
         ],
+        ),
       ),
     );
   }

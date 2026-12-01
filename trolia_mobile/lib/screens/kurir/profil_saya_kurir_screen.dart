@@ -18,7 +18,8 @@ class ProfilSayaKurirScreen extends StatefulWidget {
   State<ProfilSayaKurirScreen> createState() => _ProfilSayaKurirScreenState();
 }
 
-class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
+class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen>
+    with WidgetsBindingObserver {
   static const Color primaryGreen = Color(0xFF2A8A26);
   static const Color kBgGrey = Color(0xFFF5F5F5);
 
@@ -42,6 +43,7 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _nameCtrl = TextEditingController();
     _emailCtrl = TextEditingController();
     _emailChangePasswordCtrl = TextEditingController();
@@ -50,13 +52,21 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _emailChangePasswordCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _loadUserData() async {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _loadUserData(silent: true);
+    }
+  }
+
+  Future<void> _loadUserData({bool silent = false}) async {
     try {
       final userName = await _storageService.getUsername();
       final userEmail = await _storageService.getEmail();
@@ -91,7 +101,7 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _userName = 'Kurir';
         _userEmail = '-';
@@ -355,8 +365,12 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
                     child: CircularProgressIndicator(color: primaryGreen),
                   ),
                 )
-              : SingleChildScrollView(
-                  child: Padding(
+              : RefreshIndicator(
+                  color: primaryGreen,
+                  onRefresh: () => _loadUserData(silent: true),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
                     child: Column(
                       children: [
@@ -517,6 +531,7 @@ class _ProfilSayaKurirScreenState extends State<ProfilSayaKurirScreen> {
                 ],
               ),
             ),
+                  ),
           ),
           if (_showEditPanel)
             GestureDetector(
