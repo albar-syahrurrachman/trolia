@@ -57,7 +57,7 @@ class UserController extends Controller
         return view('admin.users.show', compact('user'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, HubAuthService $hubAuthService)
     {
         try {
             $validated = $request->validate([
@@ -99,6 +99,25 @@ class UserController extends Controller
                 ->where('guard_name', 'api')
                 ->firstOrFail();
             $user->assignRole($role);
+
+            $hubPhone = preg_replace('/^0/', '62', $validated['whatsapp']);
+            $hubResult = $hubAuthService->registerExisting([
+                'name'     => $user->name,
+                'email'    => $user->email,
+                'phone'    => $hubPhone,
+                'password' => $user->password,
+            ]);
+
+            if (($hubResult['success'] ?? false) === true && !empty($hubResult['uuid'])) {
+                $user->uuid = $hubResult['uuid'];
+                $user->save();
+            } else {
+                \Illuminate\Support\Facades\Log::warning('Admin UserController@store failed to sync user to Hub Auth', [
+                    'user_id' => $user->id,
+                    'email'   => $user->email,
+                    'result'  => $hubResult,
+                ]);
+            }
 
             return response()->json(['success' => true, 'message' => 'Akun berhasil dibuat'], 201);
         } catch (\Exception $e) {

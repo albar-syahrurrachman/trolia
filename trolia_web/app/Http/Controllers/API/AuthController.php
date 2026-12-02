@@ -177,26 +177,8 @@ class AuthController extends Controller
             }
 
             if ($user && empty($user->uuid) && Hash::check($validated['password'], $user->password)) {
-                $hubResult = $hubAuthService->registerExisting([
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'phone' => $user->whatsapp,
-                    'password' => $user->password,
-                ]);
-
-                if (($hubResult['success'] ?? false) === true) {
-                    $user->uuid = $hubResult['uuid'] ?? null;
-                    $user->save();
-                } else {
-                    Log::error('AuthController@login registerExisting failed for local user', [
-                        'user_id' => $user->id,
-                        'email' => $user->email,
-                        'result' => $hubResult,
-                    ]);
-
-                    return response()->json([
-                        'message' => 'Layanan autentikasi terpusat sedang tidak tersedia, silakan coba lagi nanti',
-                    ], 503);
+                if ($errorResponse = $this->migrateLocalUserToHub($user, $hubAuthService)) {
+                    return $errorResponse;
                 }
             } else {
                 return response()->json([
@@ -204,9 +186,21 @@ class AuthController extends Controller
                 ], 401);
             }
         } elseif (($hubResult['reason'] ?? null) === 'user_not_found') {
-            return response()->json([
-                'message' => $hubResult['message'] ?? 'Email atau nomor WhatsApp belum terdaftar. Silakan daftar terlebih dahulu.',
-            ], 404);
+            if ($user && empty($user->uuid)) {
+                if (!Hash::check($validated['password'], $user->password)) {
+                    return response()->json([
+                        'message' => 'Kata sandi yang Anda masukkan salah.',
+                    ], 401);
+                }
+
+                if ($errorResponse = $this->migrateLocalUserToHub($user, $hubAuthService)) {
+                    return $errorResponse;
+                }
+            } else {
+                return response()->json([
+                    'message' => $hubResult['message'] ?? 'Email atau nomor WhatsApp belum terdaftar. Silakan daftar terlebih dahulu.',
+                ], 404);
+            }
         } elseif (($hubResult['reason'] ?? null) === 'service_unavailable') {
             if (!$user || !Hash::check($validated['password'], $user->password)) {
                 return response()->json([
@@ -478,5 +472,36 @@ class AuthController extends Controller
         );
 
         return response()->json($result['body'], $result['status_code']);
+    }
+
+    /**
+     * Sinkronkan user lokal yang belum memiliki Hub Auth UUID ke layanan autentikasi terpusat.
+     */
+    private function migrateLocalUserToHub(User $user, HubAuthService $hubAuthService): ?\Illuminate\Http\JsonResponse
+    {
+        $hubPhone = preg_replace('/^0/', '62', (string) $user->whatsapp);
+        $hubResult = $hubAuthService->registerExisting([
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $hubPhone,
+            'password' => $user->password,
+        ]);
+
+        if (($hubResult['success'] ?? false) === true) {
+            $user->uuid = $hubResult['uuid'] ?? null;
+            $user->save();
+
+            return null;
+        }
+
+        Log::error('AuthController@login registerExisting failed for local user', [
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'result' => $hubResult,
+        ]);
+
+        return response()->json([
+            'message' => 'Layanan autentikasi terpusat sedang tidak tersedia, silakan coba lagi nanti',
+        ], 503);
     }
 }
