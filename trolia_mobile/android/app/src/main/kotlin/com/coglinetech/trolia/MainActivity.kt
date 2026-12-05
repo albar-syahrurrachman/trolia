@@ -1,4 +1,4 @@
-package com.pastelindo.trolia
+package com.coglinetech.trolia
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -17,7 +17,7 @@ plugins {
 }
 
 android {
-    namespace = "com.pastelindo.trolia"
+    namespace = "com.coglinetech.trolia"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -34,7 +34,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.pastelindo.trolia"
+        applicationId = "com.coglinetech.trolia"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
