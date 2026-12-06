@@ -69,4 +69,4 @@ trolia/
 
 ## License
 
-**TODO:** `trolia_web/composer.json` specifies `MIT`, but a `LICENSE` file has not been added to the repository root yet.
+Licensed under the [MIT License](LICENSE).
