@@ -22,7 +22,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDTj0a2FpK31_xeUPzbb1I7AY-xXQUvjIA',
-    appId: '1:395322383549:android:b877524b5616f201e9ebd4',
+    appId: '1:395322383549:android:321a32450f7d6fb3e9ebd4',
     messagingSenderId: '395322383549',
     projectId: 'trolia-8e4ca',
     storageBucket: 'trolia-8e4ca.firebasestorage.app',
