@@ -4,13 +4,18 @@
 !.env.example
 *.jks
 *.keystore
+*.pem
+*.p12
 **/key.properties
 **/storage/*.key
 **/storage/firebase-service-account.json
 
-# Build & dependencies
+# Build, dependencies & IDE
 **/build/
 **/.dart_tool/
 vendor/
 node_modules/
+.idea/
+.vscode/
+*.iml
 *.log
