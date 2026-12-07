@@ -451,6 +451,18 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
       title: 'Trolia',
       debugShowCheckedModeBanner: false,
       navigatorKey: NotificationHelper.navigatorKey,
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(
+            textScaler: mediaQuery.textScaler.clamp(
+              minScaleFactor: 0.85,
+              maxScaleFactor: 1.25,
+            ),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2DB523)),

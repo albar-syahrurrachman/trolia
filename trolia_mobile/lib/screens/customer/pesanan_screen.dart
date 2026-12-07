@@ -79,8 +79,10 @@ class _PesananScreenState extends State<PesananScreen> {
       }
       await _fetchPesanans();
     } catch (e) {
+      debugPrint('Error loading pesanan: $e');
+      if (!mounted) return;
       setState(() => _isLoading = false);
-      _showErrorSnackBar('Error loading pesanan: $e');
+      _showErrorSnackBar('Gagal memuat daftar pesanan. Periksa koneksi internet Anda.');
     }
   }
 
@@ -106,10 +108,11 @@ class _PesananScreenState extends State<PesananScreen> {
         if (!silent) _isLoading = false;
       });
     } catch (e) {
+      debugPrint('Error fetching pesanan: $e');
       if (!mounted) return;
       if (!silent) {
         setState(() => _isLoading = false);
-        _showErrorSnackBar('Error: $e');
+        _showErrorSnackBar('Gagal memuat pesanan. Silakan coba lagi.');
       }
     }
   }
