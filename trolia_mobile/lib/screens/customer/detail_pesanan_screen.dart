@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:trolia_mobile/helpers/error_message_helper.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -97,7 +98,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen>
     } catch (e) {
       if (!mounted || silent) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = friendlyErrorMessage(e);
         _isLoading = false;
       });
     }

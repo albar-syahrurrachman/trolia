@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
+import 'package:trolia_mobile/helpers/error_message_helper.dart';
 import '../../helpers/pesanan_format_helper.dart';
 import '../../helpers/notification_helper.dart';
 import '../../helpers/responsive_helper.dart';
@@ -55,8 +56,9 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = friendlyErrorMessage(e);
         _isLoading = false;
       });
     }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:trolia_mobile/helpers/error_message_helper.dart';
 import '../../helpers/notification_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../services/notification_service.dart';
@@ -55,7 +56,7 @@ class _NotifikasiKurirScreenState extends State<NotifikasiKurirScreen> with Widg
       if (!silent) {
         setState(() {
           _hasError = true;
-          _errorMessage = e.toString();
+          _errorMessage = friendlyErrorMessage(e);
           _isLoading = false;
         });
       }

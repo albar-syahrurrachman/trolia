@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:trolia_mobile/helpers/error_message_helper.dart';
 import '../../helpers/notification_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../services/notification_service.dart';
@@ -77,9 +78,10 @@ class _PemberitahuanScreenState extends State<PemberitahuanScreen>
         _isLoadingPromo = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _hasErrorPromo = true;
-        _errorMessagePromo = e.toString();
+        _errorMessagePromo = friendlyErrorMessage(e);
         _isLoadingPromo = false;
       });
     }
@@ -98,9 +100,10 @@ class _PemberitahuanScreenState extends State<PemberitahuanScreen>
         _isLoadingInfo = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _hasErrorInfo = true;
-        _errorMessageInfo = e.toString();
+        _errorMessageInfo = friendlyErrorMessage(e);
         _isLoadingInfo = false;
       });
     }

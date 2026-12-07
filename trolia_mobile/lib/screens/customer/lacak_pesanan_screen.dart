@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:trolia_mobile/helpers/error_message_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../models/pesanan_model.dart';
 import '../../services/pesanan_service.dart';
@@ -100,7 +101,7 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> with WidgetsBin
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = e.toString();
+        _errorMessage = friendlyErrorMessage(e);
       });
     }
   }
