@@ -35,7 +35,7 @@ class AuthController extends Controller
             'nama'     => ['required', 'string', 'max:255'],
             'whatsapp' => ['required', 'string', 'regex:/^08[0-9]{8,11}$/', 'unique:users,whatsapp'],
             'email'    => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
             'role'     => ['required', 'string', 'in:pelanggan,mitra'],
         ]);
 

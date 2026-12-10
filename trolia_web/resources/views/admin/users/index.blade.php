@@ -287,7 +287,7 @@
                         <label for="userPassword" class="form-label fw-600" style="font-size:13px;color:#333;margin-bottom:8px;">Kata Sandi</label>
                         <div class="input-group">
                             <input type="password" class="form-control" id="userPassword" name="password"
-                                placeholder="Minimal 6 karakter" autocomplete="new-password"
+                                placeholder="Minimal 8 karakter" autocomplete="new-password"
                                 style="border:1px solid #ddd;padding:10px 12px;font-size:13px;">
                             <button type="button" class="password-toggle-btn" onclick="togglePassword()" id="toggleBtn">
                                 <i class="bi bi-eye" id="togglePasswordIcon"></i>
@@ -541,8 +541,8 @@ function submitForm() {
         document.getElementById('emailError').style.display = 'block';
         hasError = true;
     }
-    if (password.length < 6) {
-        document.getElementById('passwordError').textContent = 'Kata sandi minimal 6 karakter.';
+    if (password.length < 8) {
+        document.getElementById('passwordError').textContent = 'Kata sandi minimal 8 karakter.';
         document.getElementById('passwordError').style.display = 'block';
         hasError = true;
     }
@@ -689,8 +689,8 @@ function submitEditForm() {
         document.getElementById('editEmailError').style.display = 'block';
         hasError = true;
     }
-    if (password.length > 0 && password.length < 6) {
-        document.getElementById('editPasswordError').textContent = 'Kata sandi minimal 6 karakter.';
+    if (password.length > 0 && password.length < 8) {
+        document.getElementById('editPasswordError').textContent = 'Kata sandi minimal 8 karakter.';
         document.getElementById('editPasswordError').style.display = 'block';
         hasError = true;
     }

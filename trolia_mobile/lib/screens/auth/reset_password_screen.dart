@@ -89,8 +89,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       NotificationHelper.showError('Semua kolom harus diisi');
       return;
     }
-    if (_passwordCtrl.text.length < 6) {
-      NotificationHelper.showError('Kata sandi minimal 6 karakter');
+    if (_passwordCtrl.text.length < 8) {
+      NotificationHelper.showError('Kata sandi minimal 8 karakter');
       return;
     }
     if (_passwordCtrl.text != _konfirmasiCtrl.text) {

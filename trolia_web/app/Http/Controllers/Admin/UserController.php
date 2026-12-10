@@ -64,7 +64,7 @@ class UserController extends Controller
                 'name'     => 'required|string|regex:/^[a-zA-Z\\s]+$/|max:255',
                 'whatsapp' => 'required|regex:/^[0-9]+$/|max:15|unique:users,whatsapp',
                 'email'    => 'required|email|regex:/@gmail\\.com$/|unique:users,email',
-                'password' => 'required|min:6',
+                'password' => 'required|min:8',
                 'role'     => 'required|in:pelanggan,mitra,kurir',
                 'member_tier' => ['nullable', 'in:bronze,silver,gold'],
                 'jenis_kelamin' => 'nullable|in:Laki-laki,Perempuan',
@@ -74,7 +74,7 @@ class UserController extends Controller
                 'whatsapp.unique' => 'Nomor telepon sudah terdaftar.',
                 'email.regex' => 'Email harus menggunakan format @gmail.com.',
                 'email.unique' => 'Email sudah terdaftar.',
-                'password.min' => 'Kata sandi minimal 6 karakter.',
+                'password.min' => 'Kata sandi minimal 8 karakter.',
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
@@ -132,7 +132,7 @@ class UserController extends Controller
                 'name'     => 'required|string|regex:/^[a-zA-Z\\s]+$/|max:255',
                 'whatsapp' => ['required', 'regex:/^[0-9]+$/', 'max:15', Rule::unique('users', 'whatsapp')->ignore($user->id)],
                 'email'    => ['required', 'email', 'regex:/@gmail\\.com$/', Rule::unique('users', 'email')->ignore($user->id)],
-                'password' => 'nullable|min:6',
+                'password' => 'nullable|min:8',
                 'tanggal_lahir' => 'nullable|date',
                 'member_tier' => ['nullable', 'in:bronze,silver,gold'],
                 'jenis_kelamin' => 'nullable|in:Laki-laki,Perempuan',
@@ -147,7 +147,7 @@ class UserController extends Controller
                 'whatsapp.unique' => 'Nomor telepon sudah terdaftar.',
                 'email.regex' => 'Email harus menggunakan format @gmail.com.',
                 'email.unique' => 'Email sudah terdaftar.',
-                'password.min' => 'Kata sandi minimal 6 karakter.',
+                'password.min' => 'Kata sandi minimal 8 karakter.',
                 'tanggal_lahir.date' => 'Format tanggal lahir tidak valid.',
                 'status_pernikahan.in' => 'Status pernikahan tidak valid.',
                 'foto_ktp.image' => 'Foto KTP harus berupa gambar.',
