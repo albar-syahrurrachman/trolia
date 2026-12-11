@@ -28,6 +28,10 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
   List<BarangModel> _rekomendasiBarangs = [];
   List<KategoriModel> _kategoris = [];
   int? _selectedKategoriId;
+  double? _minimumHarga;
+  double? _maksimumHarga;
+  bool _hanyaPromo = false;
+  bool _hanyaStokTersedia = false;
   bool _isLoading = true;
   String _token = '';
 
@@ -82,6 +86,20 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
     return 'Rp${price.toStringAsFixed(0).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.')}';
   }
 
+  int get _activeFilterCount {
+    return (_selectedKategoriId != null ? 1 : 0) +
+        (_minimumHarga != null || _maksimumHarga != null ? 1 : 0) +
+        (_hanyaPromo ? 1 : 0) +
+        (_hanyaStokTersedia ? 1 : 0);
+  }
+
+  String? get _selectedKategoriName {
+    for (final kategori in _kategoris) {
+      if (kategori.id == _selectedKategoriId) return kategori.nama;
+    }
+    return null;
+  }
+
   List<BarangModel> get _filteredBarangs {
     final keyword = _searchController.text.trim().toLowerCase();
     return _rekomendasiBarangs.where((b) {
@@ -90,7 +108,19 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
           b.kategoriBarangId == _selectedKategoriId;
       final matchSearch =
           keyword.isEmpty || b.nama.toLowerCase().contains(keyword);
-      return matchKategori && matchSearch;
+      final matchMinimumHarga =
+          _minimumHarga == null || b.harga >= _minimumHarga!;
+      final matchMaksimumHarga =
+          _maksimumHarga == null || b.harga <= _maksimumHarga!;
+      final matchPromo =
+          !_hanyaPromo || (b.diskonAktif && b.hargaDiskon != null);
+      final matchStok = !_hanyaStokTersedia || b.stok > 0;
+      return matchKategori &&
+          matchSearch &&
+          matchMinimumHarga &&
+          matchMaksimumHarga &&
+          matchPromo &&
+          matchStok;
     }).toList();
   }
 
@@ -256,7 +286,7 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                     ),
                   ),
 
-                  _buildKategoriSection(),
+                  _buildFilterSection(),
 
                   Padding(
                     padding: EdgeInsets.fromLTRB(
@@ -268,14 +298,11 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                     child: Row(
                       children: [
                         Text(
-                          _selectedKategoriId == null
-                              ? 'Semua Produk'
-                              : _kategoris
-                                    .firstWhere(
-                                      (k) => k.id == _selectedKategoriId,
-                                      orElse: () => _kategoris.first,
-                                    )
-                                    .nama,
+                          _searchController.text.trim().isNotEmpty
+                              ? 'Hasil Pencarian'
+                              : _activeFilterCount > 0
+                              ? 'Hasil Filter'
+                              : 'Semua Produk',
                           style: TextStyle(
                             fontSize: ResponsiveHelper.sp(context, 14),
                             fontWeight: FontWeight.w800,
@@ -283,33 +310,14 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                           ),
                         ),
                         Spacer(),
-                        if (_selectedKategoriId != null)
-                          GestureDetector(
-                            onTap: () =>
-                                setState(() => _selectedKategoriId = null),
-                            child: Row(
-                              children: [
-                                Text(
-                                  'Reset filter',
-                                  style: TextStyle(
-                                    fontSize: ResponsiveHelper.sp(context, 12),
-                                    fontWeight: FontWeight.w600,
-                                    color: primaryGreen,
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: ResponsiveHelper.wp(context, 1.1),
-                                ),
-                                Icon(
-                                  Icons.close,
-                                  size: ResponsiveHelper.sp(context, 14),
-                                  color: primaryGreen,
-                                ),
-                              ],
-                            ),
-                          )
-                        else
-                          SizedBox.shrink(),
+                        Text(
+                          '${_filteredBarangs.length} produk',
+                          style: TextStyle(
+                            fontSize: ResponsiveHelper.sp(context, 11),
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -330,139 +338,559 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
     );
   }
 
-  Widget _buildKategoriSection() {
+  Widget _buildFilterSection() {
     if (_isLoading) return SizedBox.shrink();
-    if (_kategoris.isEmpty) return SizedBox.shrink();
 
-    final row1 = _kategoris.take((_kategoris.length / 2).ceil()).toList();
-    final row2 = _kategoris.skip((_kategoris.length / 2).ceil()).toList();
+    final activeChips = <Widget>[];
+    if (_selectedKategoriId != null) {
+      activeChips.add(
+        _buildActiveFilterChip(
+          'Kategori: ${_selectedKategoriName ?? 'Dipilih'}',
+          () => setState(() => _selectedKategoriId = null),
+        ),
+      );
+    }
+    if (_minimumHarga != null || _maksimumHarga != null) {
+      final priceLabel = _minimumHarga != null && _maksimumHarga != null
+          ? '${_formatRupiah(_minimumHarga!)} - ${_formatRupiah(_maksimumHarga!)}'
+          : _minimumHarga != null
+          ? 'Mulai ${_formatRupiah(_minimumHarga!)}'
+          : 'Maks. ${_formatRupiah(_maksimumHarga!)}';
+      activeChips.add(
+        _buildActiveFilterChip(
+          priceLabel,
+          () => setState(() {
+            _minimumHarga = null;
+            _maksimumHarga = null;
+          }),
+        ),
+      );
+    }
+    if (_hanyaPromo) {
+      activeChips.add(
+        _buildActiveFilterChip(
+          'Promo & diskon',
+          () => setState(() => _hanyaPromo = false),
+        ),
+      );
+    }
+    if (_hanyaStokTersedia) {
+      activeChips.add(
+        _buildActiveFilterChip(
+          'Stok tersedia',
+          () => setState(() => _hanyaStokTersedia = false),
+        ),
+      );
+    }
 
     return Padding(
-      padding: EdgeInsets.only(top: ResponsiveHelper.hp(context, 2.0)),
+      padding: EdgeInsets.fromLTRB(
+        ResponsiveHelper.wp(context, 4.3),
+        ResponsiveHelper.hp(context, 2.0),
+        ResponsiveHelper.wp(context, 4.3),
+        0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: ResponsiveHelper.wp(context, 4.3),
-            ),
-            child: Text(
-              'Belanja Berdasarkan Kategori',
-              style: TextStyle(
-                fontSize: ResponsiveHelper.sp(context, 14),
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E1E1E),
-              ),
-            ),
-          ),
-          SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(
-              horizontal: ResponsiveHelper.wp(context, 4.3),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: row1
-                      .map(
-                        (k) => Padding(
-                          padding: EdgeInsets.only(
-                            right: ResponsiveHelper.wp(context, 2.7),
-                          ),
-                          child: _buildKategoriItem(k),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _showFilterSheet,
+                  style: OutlinedButton.styleFrom(
+                    alignment: Alignment.centerLeft,
+                    backgroundColor: Colors.white,
+                    foregroundColor: Color(0xFF1E1E1E),
+                    side: BorderSide(color: Colors.grey.shade300),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: ResponsiveHelper.wp(context, 3.2),
+                      vertical: ResponsiveHelper.hp(context, 1.3),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.tune_rounded,
+                        color: primaryGreen,
+                        size: ResponsiveHelper.sp(context, 19),
+                      ),
+                      SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
+                      Text(
+                        'Filter',
+                        style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 13),
+                          fontWeight: FontWeight.w600,
                         ),
-                      )
-                      .toList(),
+                      ),
+                      Spacer(),
+                      if (_activeFilterCount > 0)
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: ResponsiveHelper.wp(context, 2),
+                            vertical: ResponsiveHelper.hp(context, 0.3),
+                          ),
+                          decoration: BoxDecoration(
+                            color: primaryGreen,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '$_activeFilterCount',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: ResponsiveHelper.sp(context, 10),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      SizedBox(width: ResponsiveHelper.wp(context, 1.5)),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Colors.grey.shade600,
+                      ),
+                    ],
+                  ),
                 ),
-                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                Row(
-                  children: row2
-                      .map(
-                        (k) => Padding(
-                          padding: EdgeInsets.only(
-                            right: ResponsiveHelper.wp(context, 2.7),
-                          ),
-                          child: _buildKategoriItem(k),
-                        ),
-                      )
-                      .toList(),
+              ),
+              if (_activeFilterCount > 0) ...[
+                SizedBox(width: ResponsiveHelper.wp(context, 2)),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _selectedKategoriId = null;
+                    _minimumHarga = null;
+                    _maksimumHarga = null;
+                    _hanyaPromo = false;
+                    _hanyaStokTersedia = false;
+                  }),
+                  child: Text(
+                    'Reset',
+                    style: TextStyle(
+                      color: primaryGreen,
+                      fontSize: ResponsiveHelper.sp(context, 12),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
-            ),
+            ],
           ),
+          if (activeChips.isNotEmpty) ...[
+            SizedBox(height: ResponsiveHelper.hp(context, 1)),
+            Wrap(spacing: 8, runSpacing: 4, children: activeChips),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildKategoriItem(KategoriModel kategori) {
-    final isSelected = _selectedKategoriId == kategori.id;
-    return GestureDetector(
-      onTap: () => setState(() {
-        _selectedKategoriId = isSelected ? null : kategori.id;
-      }),
-      child: SizedBox(
-        width: ResponsiveHelper.wp(context, 21.3).clamp(72.0, 92.0),
-        height: ResponsiveHelper.hp(context, 11.7).clamp(86.0, 108.0),
-        child: Column(
-          children: [
-            Container(
-              width: ResponsiveHelper.wp(context, 17.1).clamp(58.0, 72.0),
-              height: ResponsiveHelper.wp(context, 17.1).clamp(58.0, 72.0),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? primaryGreen.withOpacity(0.1)
-                    : Color(0xFFF5F5F5),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isSelected ? primaryGreen : Color(0xFFE0EFE0),
-                  width: isSelected ? 2 : 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 4,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: kategori.gambar != null && kategori.gambar!.isNotEmpty
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.network(
-                        kategori.gambar!,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Icon(
-                          Icons.category_rounded,
-                          color: Colors.grey,
-                          size: ResponsiveHelper.sp(context, 28),
-                        ),
-                      ),
-                    )
-                  : Icon(
-                      Icons.category_rounded,
-                      color: Colors.grey,
-                      size: ResponsiveHelper.sp(context, 28),
-                    ),
-            ),
-            SizedBox(height: ResponsiveHelper.hp(context, 0.6)),
-            Text(
-              kategori.nama,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: ResponsiveHelper.sp(context, 10),
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? primaryGreen : Color(0xFF1E1E1E),
-              ),
-            ),
-          ],
-        ),
+  Widget _buildActiveFilterChip(String label, VoidCallback onDeleted) {
+    return InputChip(
+      label: Text(label),
+      onDeleted: onDeleted,
+      backgroundColor: Color(0xFFEAF5E9),
+      deleteIconColor: primaryGreen,
+      side: BorderSide(color: Color(0xFFD4EAD2)),
+      visualDensity: VisualDensity.compact,
+      labelStyle: TextStyle(
+        color: primaryGreen,
+        fontSize: ResponsiveHelper.sp(context, 11),
+        fontWeight: FontWeight.w600,
       ),
     );
+  }
+
+  InputDecoration _filterInputDecoration({
+    String? labelText,
+    bool currencyPrefix = false,
+  }) {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: Colors.grey.shade300),
+    );
+    return InputDecoration(
+      labelText: labelText,
+      prefixText: currencyPrefix ? 'Rp ' : null,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: ResponsiveHelper.wp(context, 3.2),
+        vertical: ResponsiveHelper.hp(context, 1.2),
+      ),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: primaryGreen, width: 1.5),
+      ),
+    );
+  }
+
+  Widget _buildPriceField(
+    TextEditingController controller,
+    String label,
+    ValueChanged<String> onChanged,
+  ) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      onChanged: onChanged,
+      decoration: _filterInputDecoration(
+        labelText: label,
+        currencyPrefix: true,
+      ),
+    );
+  }
+
+  Widget _buildFilterSwitch({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      activeTrackColor: primaryGreen,
+      title: Text(
+        title,
+        style: TextStyle(
+          fontSize: ResponsiveHelper.sp(context, 13),
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(fontSize: ResponsiveHelper.sp(context, 11)),
+      ),
+      value: value,
+      onChanged: onChanged,
+    );
+  }
+
+  Future<void> _showFilterSheet() async {
+    FocusScope.of(context).unfocus();
+
+    final minPriceController = TextEditingController(
+      text: _minimumHarga?.toStringAsFixed(0) ?? '',
+    );
+    final maxPriceController = TextEditingController(
+      text: _maksimumHarga?.toStringAsFixed(0) ?? '',
+    );
+    int? kategoriId =
+        _kategoris.any((kategori) => kategori.id == _selectedKategoriId)
+        ? _selectedKategoriId
+        : null;
+    bool onlyPromo = _hanyaPromo;
+    bool onlyAvailable = _hanyaStokTersedia;
+    String? priceError;
+
+    _ShopFilterValues? result;
+    ModalRoute<_ShopFilterValues>? sheetRoute;
+    try {
+      result = await showModalBottomSheet<_ShopFilterValues>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) {
+          sheetRoute = ModalRoute.of<_ShopFilterValues>(sheetContext);
+          return StatefulBuilder(
+            builder: (context, setModalState) {
+              final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+              final availableHeight =
+                  (MediaQuery.sizeOf(context).height - keyboardInset)
+                      .clamp(0.0, MediaQuery.sizeOf(context).height)
+                      .toDouble();
+
+              Future<void> closeSheet([_ShopFilterValues? value]) async {
+                FocusManager.instance.primaryFocus?.unfocus();
+                await WidgetsBinding.instance.endOfFrame;
+                if (!sheetContext.mounted) return;
+                Navigator.of(sheetContext).pop(value);
+              }
+
+              return Padding(
+                padding: EdgeInsets.only(bottom: keyboardInset),
+                child: Container(
+                  constraints: BoxConstraints(maxHeight: availableHeight * 0.9),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(22),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          ResponsiveHelper.wp(context, 4.3),
+                          ResponsiveHelper.hp(context, 1.2),
+                          ResponsiveHelper.wp(context, 2.1),
+                          ResponsiveHelper.hp(context, 0.8),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Filter Produk',
+                                style: TextStyle(
+                                  fontSize: ResponsiveHelper.sp(context, 17),
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF1E1E1E),
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                setModalState(() {
+                                  kategoriId = null;
+                                  minPriceController.clear();
+                                  maxPriceController.clear();
+                                  onlyPromo = false;
+                                  onlyAvailable = false;
+                                  priceError = null;
+                                });
+                              },
+                              child: Text(
+                                'Reset',
+                                style: TextStyle(
+                                  color: primaryGreen,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: closeSheet,
+                              icon: Icon(Icons.close_rounded),
+                              color: Colors.grey.shade600,
+                              tooltip: 'Tutup',
+                            ),
+                          ],
+                        ),
+                      ),
+                      Divider(height: 1, color: Colors.grey.shade200),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(
+                            ResponsiveHelper.wp(context, 4.3),
+                            ResponsiveHelper.hp(context, 1.8),
+                            ResponsiveHelper.wp(context, 4.3),
+                            ResponsiveHelper.hp(context, 1.8),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Kategori',
+                                style: TextStyle(
+                                  fontSize: ResponsiveHelper.sp(context, 13),
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E1E1E),
+                                ),
+                              ),
+                              SizedBox(
+                                height: ResponsiveHelper.hp(context, 0.8),
+                              ),
+                              DropdownButtonFormField<int?>(
+                                key: ValueKey<int?>(kategoriId),
+                                initialValue: kategoriId,
+                                isExpanded: true,
+                                hint: Text('Semua kategori'),
+                                icon: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: primaryGreen,
+                                ),
+                                decoration: _filterInputDecoration(),
+                                items: [
+                                  DropdownMenuItem<int?>(
+                                    value: null,
+                                    child: Text('Semua kategori'),
+                                  ),
+                                  ..._kategoris.map(
+                                    (kategori) => DropdownMenuItem<int?>(
+                                      value: kategori.id,
+                                      child: Text(
+                                        kategori.nama,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                onChanged: (value) {
+                                  setModalState(() => kategoriId = value);
+                                },
+                              ),
+                              SizedBox(
+                                height: ResponsiveHelper.hp(context, 2.2),
+                              ),
+                              Text(
+                                'Rentang Harga',
+                                style: TextStyle(
+                                  fontSize: ResponsiveHelper.sp(context, 13),
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E1E1E),
+                                ),
+                              ),
+                              SizedBox(
+                                height: ResponsiveHelper.hp(context, 0.8),
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildPriceField(
+                                      minPriceController,
+                                      'Minimum',
+                                      (_) {
+                                        if (priceError != null) {
+                                          setModalState(
+                                            () => priceError = null,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: ResponsiveHelper.wp(context, 3),
+                                  ),
+                                  Expanded(
+                                    child: _buildPriceField(
+                                      maxPriceController,
+                                      'Maksimum',
+                                      (_) {
+                                        if (priceError != null) {
+                                          setModalState(
+                                            () => priceError = null,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (priceError != null) ...[
+                                SizedBox(
+                                  height: ResponsiveHelper.hp(context, 0.8),
+                                ),
+                                Text(
+                                  priceError!,
+                                  style: TextStyle(
+                                    color: Colors.red.shade700,
+                                    fontSize: ResponsiveHelper.sp(context, 11),
+                                  ),
+                                ),
+                              ],
+                              SizedBox(
+                                height: ResponsiveHelper.hp(context, 1.2),
+                              ),
+                              Divider(color: Colors.grey.shade200),
+                              _buildFilterSwitch(
+                                title: 'Promo & diskon',
+                                subtitle:
+                                    'Tampilkan produk dengan diskon aktif',
+                                value: onlyPromo,
+                                onChanged: (value) =>
+                                    setModalState(() => onlyPromo = value),
+                              ),
+                              Divider(color: Colors.grey.shade200),
+                              _buildFilterSwitch(
+                                title: 'Stok tersedia',
+                                subtitle:
+                                    'Sembunyikan produk yang sedang habis',
+                                value: onlyAvailable,
+                                onChanged: (value) =>
+                                    setModalState(() => onlyAvailable = value),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          ResponsiveHelper.wp(context, 4.3),
+                          ResponsiveHelper.hp(context, 1),
+                          ResponsiveHelper.wp(context, 4.3),
+                          ResponsiveHelper.hp(context, 1.5) +
+                              MediaQuery.paddingOf(context).bottom,
+                        ),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: ResponsiveHelper.hp(
+                            context,
+                            5.8,
+                          ).clamp(46.0, 54.0),
+                          child: ElevatedButton(
+                            onPressed: () async {
+                              final minimum = double.tryParse(
+                                minPriceController.text,
+                              );
+                              final maximum = double.tryParse(
+                                maxPriceController.text,
+                              );
+                              if (minimum != null &&
+                                  maximum != null &&
+                                  minimum > maximum) {
+                                setModalState(() {
+                                  priceError =
+                                      'Harga minimum tidak boleh melebihi harga maksimum.';
+                                });
+                                return;
+                              }
+                              await closeSheet(
+                                _ShopFilterValues(
+                                  kategoriId: kategoriId,
+                                  minimumHarga: minimum,
+                                  maksimumHarga: maximum,
+                                  hanyaPromo: onlyPromo,
+                                  hanyaStokTersedia: onlyAvailable,
+                                ),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primaryGreen,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: Text(
+                              'Terapkan Filter',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: ResponsiveHelper.sp(context, 14),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      );
+      await sheetRoute?.completed;
+    } finally {
+      minPriceController.dispose();
+      maxPriceController.dispose();
+    }
+
+    final appliedFilters = result;
+    if (appliedFilters == null || !mounted) return;
+    setState(() {
+      _selectedKategoriId = appliedFilters.kategoriId;
+      _minimumHarga = appliedFilters.minimumHarga;
+      _maksimumHarga = appliedFilters.maksimumHarga;
+      _hanyaPromo = appliedFilters.hanyaPromo;
+      _hanyaStokTersedia = appliedFilters.hanyaStokTersedia;
+    });
   }
 
   Widget _buildRekomendasiList() {
@@ -473,11 +901,14 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
       );
     }
 
-    if (_filteredBarangs.isEmpty) {
+    final filteredBarangs = _filteredBarangs;
+    if (filteredBarangs.isEmpty) {
       final emptyMessage = _searchController.text.trim().isNotEmpty
-          ? 'Coba gunakan kata kunci lain.'
-          : _selectedKategoriId != null
-          ? 'Coba pilih kategori lain atau lihat semua produk.'
+          ? _activeFilterCount > 0
+                ? 'Coba ubah kata kunci atau filter yang dipilih.'
+                : 'Coba gunakan kata kunci lain.'
+          : _activeFilterCount > 0
+          ? 'Coba ubah atau reset filter untuk melihat produk lainnya.'
           : 'Produk belum tersedia saat ini. Silakan coba lagi nanti.';
 
       return Padding(
@@ -524,23 +955,32 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
       );
     }
 
-    return SizedBox(
-      height: _productCardHeight(context),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        physics: ClampingScrollPhysics(),
-        padding: EdgeInsets.symmetric(
-          horizontal: ResponsiveHelper.wp(context, 4.3),
-        ),
-        itemCount: _filteredBarangs.length,
-        itemBuilder: (context, index) =>
-            _buildRekomendasiCard(_filteredBarangs[index]),
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.symmetric(
+        horizontal: ResponsiveHelper.wp(context, 4.3),
       ),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisExtent: _productCardHeight(context),
+        mainAxisSpacing: ResponsiveHelper.hp(context, 1.5),
+        crossAxisSpacing: ResponsiveHelper.wp(context, 2.7),
+      ),
+      itemCount: filteredBarangs.length,
+      itemBuilder: (context, index) {
+        return _buildRekomendasiCard(filteredBarangs[index]);
+      },
     );
   }
 
   double _productCardWidth(BuildContext context) {
-    return ResponsiveHelper.wp(context, 38).clamp(128.0, 170.0);
+    final horizontalPadding = ResponsiveHelper.wp(context, 4.3) * 2;
+    final columnSpacing = ResponsiveHelper.wp(context, 2.7);
+    return (ResponsiveHelper.maxContentWidth(context) -
+            horizontalPadding -
+            columnSpacing) /
+        2;
   }
 
   double _productImageHeight(BuildContext context) {
@@ -560,7 +1000,6 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
     final tersedia = barang.stok > 0;
     final hasDasarPrice =
         barang.hargaDasar > 0 && barang.hargaDasar != barang.harga;
-    final cardWidth = _productCardWidth(context);
     final imageHeight = _productImageHeight(context);
     final buttonHeight = _productButtonHeight(context);
 
@@ -578,19 +1017,8 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
         }
       },
       child: Container(
-        // FIX: card sebelumnya gak punya tinggi tetap (cuma ngikutin
-        // konten), jadi Spacer() gak punya ruang kosong yang konsisten
-        // buat didorong — hasilnya tombol "+Keranjang" jadi mepet ke
-        // harga di semua card, gak ada jarak napas kayak di halaman
-        // Beranda. Sekarang tinggi card dipaksa SAMA PERSIS dengan tinggi
-        // SizedBox pembungkus list (lihat _buildRekomendasiList), supaya
-        // Spacer() bisa menghitung ruang sisa yang sebenarnya dan mengisi
-        // gap secara proporsional — card dengan konten sedikit (gak ada
-        // diskon) otomatis dapat gap lebih besar, card dengan konten
-        // banyak (ada diskon) dapat gap lebih kecil, tapi tombol tetap
-        // sejajar di baris yang sama.
-        width: cardWidth,
-        margin: EdgeInsets.only(right: ResponsiveHelper.wp(context, 2.7)),
+        // Keep card heights consistent so actions align within each grid row.
+        width: double.infinity,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
@@ -771,4 +1199,20 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
       ),
     );
   }
+}
+
+class _ShopFilterValues {
+  const _ShopFilterValues({
+    required this.kategoriId,
+    required this.minimumHarga,
+    required this.maksimumHarga,
+    required this.hanyaPromo,
+    required this.hanyaStokTersedia,
+  });
+
+  final int? kategoriId;
+  final double? minimumHarga;
+  final double? maksimumHarga;
+  final bool hanyaPromo;
+  final bool hanyaStokTersedia;
 }
