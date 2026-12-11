@@ -223,7 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (confirm == true) {
       await context.read<UserProvider>().clearUser();
-      CustomerHomeScreen.bottomNavIndex.value = 2;
+      CustomerHomeScreen.bottomNavIndex.value = 0;
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => LoginScreen()),

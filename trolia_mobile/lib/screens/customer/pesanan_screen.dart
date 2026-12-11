@@ -82,7 +82,9 @@ class _PesananScreenState extends State<PesananScreen> {
       debugPrint('Error loading pesanan: $e');
       if (!mounted) return;
       setState(() => _isLoading = false);
-      _showErrorSnackBar('Gagal memuat daftar pesanan. Periksa koneksi internet Anda.');
+      _showErrorSnackBar(
+        'Gagal memuat daftar pesanan. Periksa koneksi internet Anda.',
+      );
     }
   }
 
@@ -535,7 +537,7 @@ class _PesananScreenState extends State<PesananScreen> {
                 height: ResponsiveHelper.hp(context, 5.4).clamp(40.0, 50.0),
                 child: ElevatedButton(
                   onPressed: () {
-                    CustomerHomeScreen.bottomNavIndex.value = 0;
+                    CustomerHomeScreen.bottomNavIndex.value = 2;
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryGreen,
@@ -1161,7 +1163,7 @@ class _PesananScreenState extends State<PesananScreen> {
               children: [
                 _outlineButton('Beli Lagi', () async {
                   if (pesanan.firstProductId == null) {
-                    CustomerHomeScreen.bottomNavIndex.value = 0;
+                    CustomerHomeScreen.bottomNavIndex.value = 2;
                     return;
                   }
                   try {
@@ -1181,10 +1183,10 @@ class _PesananScreenState extends State<PesananScreen> {
                         ),
                       );
                     } else {
-                      CustomerHomeScreen.bottomNavIndex.value = 0;
+                      CustomerHomeScreen.bottomNavIndex.value = 2;
                     }
                   } catch (e) {
-                    CustomerHomeScreen.bottomNavIndex.value = 0;
+                    CustomerHomeScreen.bottomNavIndex.value = 2;
                   }
                 }),
                 SizedBox(width: ResponsiveHelper.wp(context, 2.1)),

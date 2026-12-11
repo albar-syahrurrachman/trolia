@@ -888,7 +888,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                     ElevatedButton(
                       onPressed: () {
                         Navigator.of(context).pop();
-                        CustomerHomeScreen.bottomNavIndex.value = 0; // Belanja
+                        CustomerHomeScreen.bottomNavIndex.value = 2; // Belanja
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryGreen,

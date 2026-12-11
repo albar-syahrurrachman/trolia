@@ -37,7 +37,7 @@ import '../../utils/member_tier.dart';
 class CustomerHomeScreen extends StatefulWidget {
   const CustomerHomeScreen({Key? key}) : super(key: key);
 
-  static final ValueNotifier<int> bottomNavIndex = ValueNotifier<int>(2);
+  static final ValueNotifier<int> bottomNavIndex = ValueNotifier<int>(0);
   static final ValueNotifier<int> notifRefreshTrigger = ValueNotifier<int>(0);
 
   @override
@@ -492,13 +492,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
 
   Widget _buildBody() {
     switch (_selectedIndex) {
-      case 2:
+      case 0:
         return _buildHomeTab();
       case 3:
         return const PesananScreen();
       case 4:
         return const ProfileScreen();
-      case 0:
+      case 2:
         return const BelanjaScreen();
       case 1:
         return const PromoScreen();
@@ -1524,9 +1524,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
             children: [
               _navItem(
                 0,
-                Icons.storefront_outlined,
-                Icons.storefront_rounded,
-                'Belanja',
+                Icons.home_outlined,
+                Icons.home_rounded,
+                'Beranda',
               ),
               _navItem(
                 1,
@@ -1534,7 +1534,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
                 Icons.local_offer_rounded,
                 'Promo',
               ),
-              _navItem(2, Icons.home_outlined, Icons.home_rounded, 'Beranda'),
+              _navItem(
+                2,
+                Icons.storefront_outlined,
+                Icons.storefront_rounded,
+                'Belanja',
+              ),
               _navItem(
                 3,
                 Icons.receipt_long_outlined,
@@ -1564,7 +1569,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     return Expanded(
       child: GestureDetector(
         onTap: () {
-          if (index == 2 && _selectedIndex == 2) {
+          if (index == 0 && _selectedIndex == 0) {
             setState(() {
               _selectedKategoriId = null;
               _searchController.clear();
