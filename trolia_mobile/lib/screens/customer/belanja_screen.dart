@@ -64,9 +64,7 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
 
   @override
   void dispose() {
-    BelanjaScreen._promoFilterRequest.removeListener(
-      _handlePromoFilterRequest,
-    );
+    BelanjaScreen._promoFilterRequest.removeListener(_handlePromoFilterRequest);
     _searchController.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -541,14 +539,14 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
     bool currencyPrefix = false,
   }) {
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: Colors.grey.shade300),
     );
     return InputDecoration(
       labelText: labelText,
       prefixText: currencyPrefix ? 'Rp ' : null,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Color(0xFFF9FAF9),
       contentPadding: EdgeInsets.symmetric(
         horizontal: ResponsiveHelper.wp(context, 3.2),
         vertical: ResponsiveHelper.hp(context, 1.2),
@@ -556,9 +554,41 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
       border: border,
       enabledBorder: border,
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: primaryGreen, width: 1.5),
       ),
+    );
+  }
+
+  Widget _buildFilterSectionHeading({
+    required IconData icon,
+    required String title,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: Color(0xFFEAF4EA),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            icon,
+            size: ResponsiveHelper.sp(context, 17),
+            color: primaryGreen,
+          ),
+        ),
+        SizedBox(width: ResponsiveHelper.wp(context, 2.5)),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: ResponsiveHelper.sp(context, 14),
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1E1E1E),
+          ),
+        ),
+      ],
     );
   }
 
@@ -580,27 +610,74 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
   }
 
   Widget _buildFilterSwitch({
+    required IconData icon,
     required String title,
     required String subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      activeTrackColor: primaryGreen,
-      title: Text(
-        title,
-        style: TextStyle(
-          fontSize: ResponsiveHelper.sp(context, 13),
-          fontWeight: FontWeight.w600,
+    final borderRadius = BorderRadius.circular(14);
+
+    return Material(
+      color: Color(0xFFF7F9F7),
+      borderRadius: borderRadius,
+      child: InkWell(
+        borderRadius: borderRadius,
+        onTap: () => onChanged(!value),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: ResponsiveHelper.wp(context, 3),
+            vertical: ResponsiveHelper.hp(context, 1),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  icon,
+                  size: ResponsiveHelper.sp(context, 18),
+                  color: primaryGreen,
+                ),
+              ),
+              SizedBox(width: ResponsiveHelper.wp(context, 3)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 13),
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1E1E1E),
+                      ),
+                    ),
+                    SizedBox(height: ResponsiveHelper.hp(context, 0.25)),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 11),
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: value,
+                activeTrackColor: primaryGreen,
+                onChanged: onChanged,
+              ),
+            ],
+          ),
         ),
       ),
-      subtitle: Text(
-        subtitle,
-        style: TextStyle(fontSize: ResponsiveHelper.sp(context, 11)),
-      ),
-      value: value,
-      onChanged: onChanged,
     );
   }
 
@@ -629,6 +706,10 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+        sheetAnimationStyle: const AnimationStyle(
+          duration: Duration(milliseconds: 160),
+          reverseDuration: Duration(milliseconds: 130),
+        ),
         builder: (sheetContext) {
           sheetRoute = ModalRoute.of<_ShopFilterValues>(sheetContext);
           return StatefulBuilder(
@@ -660,48 +741,84 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Padding(
+                        padding: EdgeInsets.only(
+                          top: ResponsiveHelper.hp(context, 1),
+                        ),
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade300,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                      Padding(
                         padding: EdgeInsets.fromLTRB(
                           ResponsiveHelper.wp(context, 4.3),
                           ResponsiveHelper.hp(context, 1.2),
                           ResponsiveHelper.wp(context, 2.1),
-                          ResponsiveHelper.hp(context, 0.8),
+                          ResponsiveHelper.hp(context, 1),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Filter Produk',
+                                    style: TextStyle(
+                                      fontSize: ResponsiveHelper.sp(
+                                        context,
+                                        18,
+                                      ),
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF1E1E1E),
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    setModalState(() {
+                                      kategoriId = null;
+                                      minPriceController.clear();
+                                      maxPriceController.clear();
+                                      onlyPromo = false;
+                                      onlyAvailable = false;
+                                      priceError = null;
+                                    });
+                                  },
+                                  child: Text(
+                                    'Reset',
+                                    style: TextStyle(
+                                      color: primaryGreen,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: closeSheet,
+                                  icon: Icon(Icons.close_rounded),
+                                  color: Colors.grey.shade600,
+                                  tooltip: 'Tutup',
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: Color(0xFFF3F5F3),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Padding(
+                              padding: EdgeInsets.only(
+                                left: ResponsiveHelper.wp(context, 0.5),
+                              ),
                               child: Text(
-                                'Filter Produk',
+                                'Atur hasil belanja sesuai kebutuhanmu',
                                 style: TextStyle(
-                                  fontSize: ResponsiveHelper.sp(context, 17),
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF1E1E1E),
+                                  fontSize: ResponsiveHelper.sp(context, 12),
+                                  color: Colors.grey.shade600,
                                 ),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                setModalState(() {
-                                  kategoriId = null;
-                                  minPriceController.clear();
-                                  maxPriceController.clear();
-                                  onlyPromo = false;
-                                  onlyAvailable = false;
-                                  priceError = null;
-                                });
-                              },
-                              child: Text(
-                                'Reset',
-                                style: TextStyle(
-                                  color: primaryGreen,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              onPressed: closeSheet,
-                              icon: Icon(Icons.close_rounded),
-                              color: Colors.grey.shade600,
-                              tooltip: 'Tutup',
                             ),
                           ],
                         ),
@@ -718,17 +835,11 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Kategori',
-                                style: TextStyle(
-                                  fontSize: ResponsiveHelper.sp(context, 13),
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1E1E1E),
-                                ),
+                              _buildFilterSectionHeading(
+                                icon: Icons.category_outlined,
+                                title: 'Kategori',
                               ),
-                              SizedBox(
-                                height: ResponsiveHelper.hp(context, 0.8),
-                              ),
+                              SizedBox(height: ResponsiveHelper.hp(context, 1)),
                               DropdownButtonFormField<int?>(
                                 key: ValueKey<int?>(kategoriId),
                                 initialValue: kategoriId,
@@ -749,7 +860,7 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                                       value: kategori.id,
                                       child: Text(
                                         kategori.nama,
-                                        maxLines: 1,
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
@@ -759,20 +870,12 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                                   setModalState(() => kategoriId = value);
                                 },
                               ),
-                              SizedBox(
-                                height: ResponsiveHelper.hp(context, 2.2),
+                              SizedBox(height: ResponsiveHelper.hp(context, 2)),
+                              _buildFilterSectionHeading(
+                                icon: Icons.payments_outlined,
+                                title: 'Rentang Harga',
                               ),
-                              Text(
-                                'Rentang Harga',
-                                style: TextStyle(
-                                  fontSize: ResponsiveHelper.sp(context, 13),
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1E1E1E),
-                                ),
-                              ),
-                              SizedBox(
-                                height: ResponsiveHelper.hp(context, 0.8),
-                              ),
+                              SizedBox(height: ResponsiveHelper.hp(context, 1)),
                               Row(
                                 children: [
                                   Expanded(
@@ -819,10 +922,10 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                                 ),
                               ],
                               SizedBox(
-                                height: ResponsiveHelper.hp(context, 1.2),
+                                height: ResponsiveHelper.hp(context, 1.6),
                               ),
-                              Divider(color: Colors.grey.shade200),
                               _buildFilterSwitch(
+                                icon: Icons.local_offer_outlined,
                                 title: 'Promo & diskon',
                                 subtitle:
                                     'Tampilkan produk dengan diskon aktif',
@@ -830,8 +933,9 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                                 onChanged: (value) =>
                                     setModalState(() => onlyPromo = value),
                               ),
-                              Divider(color: Colors.grey.shade200),
+                              SizedBox(height: ResponsiveHelper.hp(context, 1)),
                               _buildFilterSwitch(
+                                icon: Icons.inventory_2_outlined,
                                 title: 'Stok tersedia',
                                 subtitle:
                                     'Sembunyikan produk yang sedang habis',
@@ -887,7 +991,7 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: primaryGreen,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               elevation: 0,
                             ),
@@ -1022,7 +1126,7 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
   }
 
   double _productCardHeight(BuildContext context) {
-    return _productImageHeight(context) + 124;
+    return _productImageHeight(context) + 140;
   }
 
   double _productButtonHeight(BuildContext context) {
@@ -1133,7 +1237,7 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
                   children: [
                     Text(
                       barang.nama,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: ResponsiveHelper.sp(context, 11.5),

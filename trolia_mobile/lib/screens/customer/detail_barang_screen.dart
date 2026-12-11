@@ -1084,9 +1084,11 @@ class _DetailBarangScreenState extends State<DetailBarangScreen> with WidgetsBin
               Expanded(
                 child: Text(
                   _barang.nama,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: ResponsiveHelper.sp(context, 18), fontWeight: FontWeight.w800,
-                    height: 1.0, color: const Color(0xFF1E1E1E),
+                    height: 1.15, color: const Color(0xFF1E1E1E),
                   ),
                 ),
               ),

@@ -415,8 +415,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
                   _buildMemberTierCard(),
                   SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                  _buildProgressCard(),
-                  SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                  if (_calculateCompletedFields() < 5) ...[
+                    _buildProgressCard(),
+                    SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                  ],
                   _buildMenuSection(),
                   SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
                   ContainerInfo(

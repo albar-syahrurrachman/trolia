@@ -1366,7 +1366,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
                   selectedKategori != null
                       ? selectedKategori.nama
                       : 'Pilihan Untukmu',
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 15,
@@ -1443,7 +1443,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     // Tinggi gambar + tinggi konten (nama, stok, harga, tombol) + padding.
     // Ada buffer ekstra supaya tetap aman kalau font sedikit membesar akibat
     // pengaturan ukuran teks sistem (aksesibilitas) di device user.
-    return _productImageHeight(context) + 124;
+    return _productImageHeight(context) + 140;
   }
 
   double _productButtonHeight(BuildContext context) {
@@ -1554,7 +1554,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
                   children: [
                     Text(
                       barang.nama,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: ResponsiveHelper.sp(context, 11.5),
