@@ -117,9 +117,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (!mounted) return;
         setState(() {
           _toko = data.isNotEmpty
-              ? TokoModel.fromJson(
-                  Map<String, dynamic>.from(data.first as Map),
-                )
+              ? TokoModel.fromJson(Map<String, dynamic>.from(data.first as Map))
               : null;
         });
       }
@@ -140,7 +138,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final bukaParts = _toko!.jamBuka!.split(':');
     final tutupParts = _toko!.jamTutup!.split(':');
     final bukaMinutes = int.parse(bukaParts[0]) * 60 + int.parse(bukaParts[1]);
-    final tutupMinutes = int.parse(tutupParts[0]) * 60 + int.parse(tutupParts[1]);
+    final tutupMinutes =
+        int.parse(tutupParts[0]) * 60 + int.parse(tutupParts[1]);
 
     return nowMinutes < bukaMinutes || nowMinutes >= tutupMinutes;
   }
@@ -151,7 +150,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final now = TimeOfDay.now();
     final nowMinutes = now.hour * 60 + now.minute;
     final tutupParts = _toko!.jamTutup!.split(':');
-    final tutupMinutes = int.parse(tutupParts[0]) * 60 + int.parse(tutupParts[1]);
+    final tutupMinutes =
+        int.parse(tutupParts[0]) * 60 + int.parse(tutupParts[1]);
 
     return nowMinutes >= tutupMinutes ? 'besok' : 'hari ini';
   }
@@ -385,10 +385,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _pickPaymentProofImage(ImageSource source) async {
     try {
       final picker = ImagePicker();
-      final picked = await picker.pickImage(
-        source: source,
-        imageQuality: 50,
-      );
+      final picked = await picker.pickImage(source: source, imageQuality: 50);
       if (picked != null) {
         setState(() {
           _selectedImage = File(picked.path);
@@ -498,7 +495,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: ConstrainedBox(
             // Cap lebar konten di tablet/layar besar, konsisten dengan
             // halaman lain.
-            constraints: BoxConstraints(maxWidth: ResponsiveHelper.maxContentWidth(context)),
+            constraints: BoxConstraints(
+              maxWidth: ResponsiveHelper.maxContentWidth(context),
+            ),
             child: Column(
               children: [
                 Expanded(
@@ -507,10 +506,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     children: [
                       _buildMetodePengirimanSection(),
                       SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                      if (_metodePengiriman == 'delivery') ...[
-                        _buildAlamatSection(),
-                        SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                      ],
+                      _buildAlamatSection(),
+                      SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
                       _buildProdukSection(),
                       SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
                       _buildCatatanSection(),
@@ -634,7 +631,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           decoration: BoxDecoration(
             color: isDeliveryLocked
                 ? Colors.grey.shade100
-                : (isActive ? primaryGreen.withOpacity(0.07) : Colors.grey.shade50),
+                : (isActive
+                      ? primaryGreen.withOpacity(0.07)
+                      : Colors.grey.shade50),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isDeliveryLocked
@@ -660,7 +659,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       label,
                       style: TextStyle(
                         fontSize: ResponsiveHelper.sp(context, 12),
-                        fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isActive
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         color: isActive ? primaryGreen : Colors.grey.shade600,
                       ),
                     ),
@@ -722,34 +723,43 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
                   Text(
-                    'Alamat Pengiriman',
+                    _metodePengiriman == 'delivery'
+                        ? 'Alamat Pengiriman'
+                        : 'Alamat Tersimpan',
                     style: TextStyle(
                       fontSize: ResponsiveHelper.sp(context, 13),
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF1E1E1E),
                     ),
                   ),
-                  Spacer(),
-                  GestureDetector(
-                    onTap: () => _showPilihAlamat(provider.daftarAlamat),
-                    child: Text(
-                      'Ganti',
-                      style: TextStyle(
-                        fontSize: ResponsiveHelper.sp(context, 12),
-                        fontWeight: FontWeight.w600,
-                        color: primaryGreen,
+                  if (provider.daftarAlamat.isNotEmpty) ...[
+                    Spacer(),
+                    GestureDetector(
+                      onTap: () => _showPilihAlamat(provider.daftarAlamat),
+                      child: Text(
+                        'Ganti',
+                        style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 12),
+                          fontWeight: FontWeight.w600,
+                          color: primaryGreen,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
               SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-              _selectedAlamat == null
+              provider.daftarAlamat.isEmpty
+                  ? _buildAlamatKosong(provider)
+                  : _selectedAlamat == null
                   ? GestureDetector(
                       onTap: () => _showPilihAlamat(provider.daftarAlamat),
                       child: Container(
                         width: double.infinity,
-                        padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 3.7), vertical: ResponsiveHelper.hp(context, 1.7)),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: ResponsiveHelper.wp(context, 3.7),
+                          vertical: ResponsiveHelper.hp(context, 1.7),
+                        ),
                         decoration: BoxDecoration(
                           color: Color(0xFFF5F5F5),
                           borderRadius: BorderRadius.circular(10),
@@ -782,6 +792,130 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
+  Widget _buildAlamatKosong(AlamatProvider provider) {
+    final errorMessage = provider.errorMessage;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(ResponsiveHelper.wp(context, 3.7)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7FAF7),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE0EFE0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                errorMessage == null
+                    ? Icons.add_location_alt_outlined
+                    : Icons.error_outline_rounded,
+                color: errorMessage == null ? primaryGreen : Colors.orange,
+                size: ResponsiveHelper.sp(context, 22),
+              ),
+              SizedBox(width: ResponsiveHelper.wp(context, 2.7)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      errorMessage == null
+                          ? 'Belum ada alamat tersimpan'
+                          : 'Alamat belum bisa dimuat',
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 13),
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1E1E1E),
+                      ),
+                    ),
+                    SizedBox(height: ResponsiveHelper.hp(context, 0.4)),
+                    Text(
+                      errorMessage ??
+                          'Tambahkan alamat agar kamu bisa melanjutkan pesanan.',
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 11.5),
+                        color: Colors.grey.shade600,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+          SizedBox(
+            width: double.infinity,
+            height: ResponsiveHelper.hp(context, 5.2).clamp(42.0, 50.0),
+            child: ElevatedButton.icon(
+              onPressed: () async {
+                if (errorMessage != null) {
+                  await provider.fetchAlamat();
+                } else {
+                  await _tambahAlamat();
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryGreen,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: Icon(
+                errorMessage == null
+                    ? Icons.add_location_alt_outlined
+                    : Icons.refresh_rounded,
+                color: Colors.white,
+                size: ResponsiveHelper.sp(context, 18),
+              ),
+              label: Text(
+                errorMessage == null ? 'Tambah Alamat' : 'Coba Lagi',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: ResponsiveHelper.sp(context, 13),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _tambahAlamat() async {
+    final provider = Provider.of<AlamatProvider>(context, listen: false);
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const TambahEditAlamatPage()));
+    if (!mounted) return;
+
+    final success = await provider.fetchAlamat();
+    if (!mounted) return;
+    final alamatList = provider.daftarAlamat;
+    if (!success || alamatList.isEmpty) {
+      if (!success) {
+        NotificationHelper.showError(
+          provider.errorMessage ?? 'Gagal memuat alamat yang tersimpan',
+        );
+      }
+      return;
+    }
+
+    final alamat = alamatList.firstWhere(
+      (item) => item.isUtama,
+      orElse: () => alamatList.first,
+    );
+    setState(() => _selectedAlamat = alamat);
+
+    if (_metodePengiriman == 'delivery') {
+      await _hitungOngkirUntukAlamat(alamat);
+    }
+  }
+
   Widget _buildSelectedAlamatCard(AlamatModel alamat) {
     return Container(
       padding: EdgeInsets.all(ResponsiveHelper.wp(context, 3.2)),
@@ -795,7 +929,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         children: [
           Container(
             width: ResponsiveHelper.wp(context, 9.6).clamp(30.0, 44.0),
-              height: ResponsiveHelper.wp(context, 9.6).clamp(30.0, 44.0),
+            height: ResponsiveHelper.wp(context, 9.6).clamp(30.0, 44.0),
             decoration: BoxDecoration(
               color: primaryGreen,
               borderRadius: BorderRadius.circular(8),
@@ -824,7 +958,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     if (alamat.isUtama) ...[
                       SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 1.6), vertical: ResponsiveHelper.hp(context, 0.1)),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: ResponsiveHelper.wp(context, 1.6),
+                          vertical: ResponsiveHelper.hp(context, 0.1),
+                        ),
                         decoration: BoxDecoration(
                           color: primaryGreen,
                           borderRadius: BorderRadius.circular(4),
@@ -977,7 +1114,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
                 Text(
                   '${item.qty} ${item.barang.satuan} × ${_formatRupiah(item.barang.harga)}',
-                  style: TextStyle(fontSize: ResponsiveHelper.sp(context, 11.5), color: Colors.grey.shade500),
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 11.5),
+                    color: Colors.grey.shade500,
+                  ),
                 ),
               ],
             ),
@@ -1016,7 +1156,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.notes_rounded, color: primaryGreen, size: ResponsiveHelper.sp(context, 18)),
+              Icon(
+                Icons.notes_rounded,
+                color: primaryGreen,
+                size: ResponsiveHelper.sp(context, 18),
+              ),
               SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
               Text(
                 'Catatan (Opsional)',
@@ -1036,7 +1180,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13)),
             decoration: InputDecoration(
               hintText: 'Tambahkan catatan untuk pesanan ini...',
-              hintStyle: TextStyle(fontSize: ResponsiveHelper.sp(context, 12.5), color: Colors.grey.shade400),
+              hintStyle: TextStyle(
+                fontSize: ResponsiveHelper.sp(context, 12.5),
+                color: Colors.grey.shade400,
+              ),
               filled: true,
               fillColor: Color(0xFFF9F9F9),
               border: OutlineInputBorder(
@@ -1110,10 +1257,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
                       TextInputFormatter.withFunction((oldValue, newValue) {
-                        return newValue.copyWith(text: newValue.text.toUpperCase());
+                        return newValue.copyWith(
+                          text: newValue.text.toUpperCase(),
+                        );
                       }),
                     ],
-                    style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13)),
+                    style: TextStyle(
+                      fontSize: ResponsiveHelper.sp(context, 13),
+                    ),
                     decoration: InputDecoration(
                       hintText: 'Masukkan kode voucher',
                       hintStyle: TextStyle(
@@ -1132,12 +1283,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(
-                          color: primaryGreen,
-                          width: 1.5,
-                        ),
+                        borderSide: BorderSide(color: primaryGreen, width: 1.5),
                       ),
-                      contentPadding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 3.2), vertical: ResponsiveHelper.hp(context, 1.5)),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: ResponsiveHelper.wp(context, 3.2),
+                        vertical: ResponsiveHelper.hp(context, 1.5),
+                      ),
                     ),
                   ),
                 ),
@@ -1155,8 +1306,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     child: _isCekVoucherLoading
                         ? SizedBox(
-                            width: ResponsiveHelper.wp(context, 4.8).clamp(16.0, 26.0),
-              height: ResponsiveHelper.wp(context, 4.8).clamp(16.0, 26.0),
+                            width: ResponsiveHelper.wp(
+                              context,
+                              4.8,
+                            ).clamp(16.0, 26.0),
+                            height: ResponsiveHelper.wp(
+                              context,
+                              4.8,
+                            ).clamp(16.0, 26.0),
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               color: Colors.white,
@@ -1333,7 +1490,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
             if (index < paymentOptions.length - 1) {
               return Column(
-                children: [card, SizedBox(height: ResponsiveHelper.hp(context, 1.0))],
+                children: [
+                  card,
+                  SizedBox(height: ResponsiveHelper.hp(context, 1.0)),
+                ],
               );
             }
 
@@ -1344,7 +1504,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             child: _metodePembayaran.isEmpty
                 ? SizedBox.shrink()
                 : Padding(
-                    padding: EdgeInsets.only(top: ResponsiveHelper.hp(context, 1.5)),
+                    padding: EdgeInsets.only(
+                      top: ResponsiveHelper.hp(context, 1.5),
+                    ),
                     child: _buildDetailPembayaran(),
                   ),
           ),
@@ -1411,7 +1573,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: ResponsiveHelper.sp(context, 11), color: Colors.grey.shade500),
+                    style: TextStyle(
+                      fontSize: ResponsiveHelper.sp(context, 11),
+                      color: Colors.grey.shade500,
+                    ),
                   ),
                 ],
               ),
@@ -1475,7 +1640,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               final atasNama = rekening['atas_nama'] ?? '-';
               final isBri = namaBank.trim().toUpperCase() == 'BRI';
               return Padding(
-                padding: EdgeInsets.only(bottom: ResponsiveHelper.hp(context, 1.2)),
+                padding: EdgeInsets.only(
+                  bottom: ResponsiveHelper.hp(context, 1.2),
+                ),
                 child: Container(
                   padding: EdgeInsets.all(ResponsiveHelper.wp(context, 3.2)),
                   decoration: BoxDecoration(
@@ -1490,8 +1657,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           isBri
                               ? Image.asset(
                                   'assets/images/bri.png',
-                                  width: ResponsiveHelper.wp(context, 5.9).clamp(16.0, 30.0),
-              height: ResponsiveHelper.wp(context, 5.9).clamp(16.0, 30.0),
+                                  width: ResponsiveHelper.wp(
+                                    context,
+                                    5.9,
+                                  ).clamp(16.0, 30.0),
+                                  height: ResponsiveHelper.wp(
+                                    context,
+                                    5.9,
+                                  ).clamp(16.0, 30.0),
                                 )
                               : Icon(
                                   Icons.account_balance,
@@ -1527,7 +1700,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           GestureDetector(
                             onTap: () => _copyToClipboard(nomor),
                             child: Container(
-                              padding: EdgeInsets.all(ResponsiveHelper.wp(context, 2.1)),
+                              padding: EdgeInsets.all(
+                                ResponsiveHelper.wp(context, 2.1),
+                              ),
                               decoration: BoxDecoration(
                                 color: primaryGreen,
                                 borderRadius: BorderRadius.circular(8),
@@ -1706,7 +1881,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             children: [
               Container(
                 width: ResponsiveHelper.wp(context, 6.4).clamp(18.0, 32.0),
-              height: ResponsiveHelper.wp(context, 6.4).clamp(18.0, 32.0),
+                height: ResponsiveHelper.wp(context, 6.4).clamp(18.0, 32.0),
                 decoration: BoxDecoration(
                   color: primaryGreen,
                   shape: BoxShape.circle,
@@ -1726,7 +1901,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 Expanded(
                   child: Container(
                     width: 2,
-                    margin: EdgeInsets.symmetric(vertical: ResponsiveHelper.hp(context, 0.2)),
+                    margin: EdgeInsets.symmetric(
+                      vertical: ResponsiveHelper.hp(context, 0.2),
+                    ),
                     color: primaryGreen.withOpacity(0.25),
                   ),
                 ),
@@ -1898,7 +2075,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: primaryGreen, size: ResponsiveHelper.sp(context, 16)),
+          Icon(
+            icon,
+            color: primaryGreen,
+            size: ResponsiveHelper.sp(context, 16),
+          ),
           SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
           Expanded(
             child: Text(
@@ -2014,13 +2195,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               children: [
                 Text(
                   'Biaya Pengiriman',
-                  style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12.5), color: Colors.grey.shade600),
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 12.5),
+                    color: Colors.grey.shade600,
+                  ),
                 ),
                 Spacer(),
                 if (_isLoadingOngkir)
                   SizedBox(
                     width: ResponsiveHelper.wp(context, 3.7).clamp(16.0, 22.0),
-              height: ResponsiveHelper.wp(context, 3.7).clamp(16.0, 22.0),
+                    height: ResponsiveHelper.wp(context, 3.7).clamp(16.0, 22.0),
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       color: primaryGreen,
@@ -2059,7 +2243,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
           ],
           Padding(
-            padding: EdgeInsets.symmetric(vertical: ResponsiveHelper.hp(context, 1.2)),
+            padding: EdgeInsets.symmetric(
+              vertical: ResponsiveHelper.hp(context, 1.2),
+            ),
             child: Divider(height: 1),
           ),
           Row(
@@ -2093,7 +2279,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12.5), color: Colors.grey.shade600),
+          style: TextStyle(
+            fontSize: ResponsiveHelper.sp(context, 12.5),
+            color: Colors.grey.shade600,
+          ),
         ),
         Spacer(),
         Text(
@@ -2117,10 +2306,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _buildBottomBar() {
+    final alamatProvider = context.watch<AlamatProvider>();
+    final hasSavedAddress = alamatProvider.daftarAlamat.isNotEmpty;
     final bool requirePaymentProof =
         (_metodePembayaran == 'cash' || _metodePembayaran == 'transfer') &&
         _selectedImage == null;
-    final bool canSubmit = _metodePembayaran.isNotEmpty && !requirePaymentProof;
+    final bool requiresSelectedAddress =
+        _metodePengiriman != 'delivery' || _selectedAlamat != null;
+    final bool canSubmit =
+        hasSavedAddress &&
+        requiresSelectedAddress &&
+        _metodePembayaran.isNotEmpty &&
+        !requirePaymentProof;
+    final buttonLabel = hasSavedAddress
+        ? _tombolLabel
+        : alamatProvider.isLoading
+        ? 'Memuat Alamat...'
+        : 'Tambahkan Alamat Dulu';
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -2135,7 +2338,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 1.5), ResponsiveHelper.wp(context, 4.3), ResponsiveHelper.hp(context, 1.7)),
+          padding: EdgeInsets.fromLTRB(
+            ResponsiveHelper.wp(context, 4.3),
+            ResponsiveHelper.hp(context, 1.5),
+            ResponsiveHelper.wp(context, 4.3),
+            ResponsiveHelper.hp(context, 1.7),
+          ),
           child: Row(
             children: [
               Column(
@@ -2144,7 +2352,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 children: [
                   Text(
                     'Total Pembayaran',
-                    style: TextStyle(fontSize: ResponsiveHelper.sp(context, 11), color: Colors.grey.shade500),
+                    style: TextStyle(
+                      fontSize: ResponsiveHelper.sp(context, 11),
+                      color: Colors.grey.shade500,
+                    ),
                   ),
                   SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
                   Text(
@@ -2173,8 +2384,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     child: _isLoading
                         ? SizedBox(
-                            width: ResponsiveHelper.wp(context, 5.3).clamp(16.0, 28.0),
-              height: ResponsiveHelper.wp(context, 5.3).clamp(16.0, 28.0),
+                            width: ResponsiveHelper.wp(
+                              context,
+                              5.3,
+                            ).clamp(16.0, 28.0),
+                            height: ResponsiveHelper.wp(
+                              context,
+                              5.3,
+                            ).clamp(16.0, 28.0),
                             child: CircularProgressIndicator(
                               color: Colors.white,
                               strokeWidth: 2,
@@ -2184,14 +2401,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                _tombolLabel,
+                                buttonLabel,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: ResponsiveHelper.sp(context, 13.5),
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              SizedBox(width: ResponsiveHelper.wp(context, 1.1)),
+                              SizedBox(
+                                width: ResponsiveHelper.wp(context, 1.1),
+                              ),
                               Icon(
                                 Icons.arrow_forward_rounded,
                                 color: Colors.white,
@@ -2222,212 +2441,275 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         builder: (_, controller) => SafeArea(
           top: false,
           child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            children: [
-              SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3)),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Pilih Alamat Pengiriman',
-                    style: TextStyle(fontSize: ResponsiveHelper.sp(context, 15), fontWeight: FontWeight.w700),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              children: [
+                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-              ),
-              SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-              Expanded(
-                child: daftarAlamat.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.location_off_outlined,
-                              size: ResponsiveHelper.sp(context, 48),
-                              color: Colors.grey.shade300,
-                            ),
-                            SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-                            Text(
-                              'Belum ada alamat',
-                              style: TextStyle(color: Colors.grey.shade500),
-                            ),
-                            SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
-                            ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        TambahEditAlamatPage(),
-                                  ),
-                                ).then((_) {
-                                  Provider.of<AlamatProvider>(
+                SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ResponsiveHelper.wp(context, 4.3),
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Pilih Alamat Pengiriman',
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 15),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
+                Expanded(
+                  child: daftarAlamat.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.location_off_outlined,
+                                size: ResponsiveHelper.sp(context, 48),
+                                color: Colors.grey.shade300,
+                              ),
+                              SizedBox(
+                                height: ResponsiveHelper.hp(context, 1.5),
+                              ),
+                              Text(
+                                'Belum ada alamat',
+                                style: TextStyle(color: Colors.grey.shade500),
+                              ),
+                              SizedBox(
+                                height: ResponsiveHelper.hp(context, 2.0),
+                              ),
+                              ElevatedButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  Navigator.push(
                                     context,
-                                    listen: false,
-                                  ).fetchAlamat();
-                                });
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: primaryGreen,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: Text(
-                                'Tambah Alamat',
-                                style: TextStyle(color: Colors.white),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : ListView.builder(
-                        controller: controller,
-                        padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 4.3)),
-                        itemCount: daftarAlamat.length,
-                        itemBuilder: (_, index) {
-                          final alamat = daftarAlamat[index];
-                          final isActive = _selectedAlamat?.id == alamat.id;
-                          return GestureDetector(
-                            onTap: () {
-                              setState(() => _selectedAlamat = alamat);
-                              if (_metodePengiriman == 'delivery') {
-                                _hitungOngkirUntukAlamat(alamat);
-                              } else {
-                                setState(() {
-                                  _ongkir = 0.0;
-                                  _ongkirError = null;
-                                  _isLoadingOngkir = false;
-                                });
-                              }
-                              Navigator.pop(context);
-                            },
-                            child: Container(
-                              margin: EdgeInsets.only(bottom: ResponsiveHelper.hp(context, 1.2)),
-                              padding: EdgeInsets.all(ResponsiveHelper.wp(context, 3.7)),
-                              decoration: BoxDecoration(
-                                color: isActive
-                                    ? primaryGreen.withOpacity(0.06)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isActive
-                                      ? primaryGreen
-                                      : Colors.grey.shade200,
-                                  width: isActive ? 1.5 : 1,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: ResponsiveHelper.wp(context, 9.6).clamp(30.0, 44.0),
-              height: ResponsiveHelper.wp(context, 9.6).clamp(30.0, 44.0),
-                                    decoration: BoxDecoration(
-                                      color: isActive
-                                          ? primaryGreen
-                                          : Color(0xFFE8F5E9),
-                                      borderRadius: BorderRadius.circular(8),
+                                    MaterialPageRoute(
+                                      builder: (_) => TambahEditAlamatPage(),
                                     ),
-                                    child: Icon(
-                                      _getIconForLabel(alamat.label),
-                                      color: isActive
-                                          ? Colors.white
-                                          : primaryGreen,
-                                      size: ResponsiveHelper.sp(context, 18),
-                                    ),
+                                  ).then((_) {
+                                    Provider.of<AlamatProvider>(
+                                      context,
+                                      listen: false,
+                                    ).fetchAlamat();
+                                  });
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primaryGreen,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
-                                  SizedBox(width: ResponsiveHelper.wp(context, 2.7)),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Text(
-                                              alamat.label,
-                                              style: TextStyle(
-                                                fontSize: ResponsiveHelper.sp(context, 13),
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                            if (alamat.isUtama) ...[
-                                              SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
-                                              Container(
-                                                padding:
-                                                    EdgeInsets.symmetric(horizontal: ResponsiveHelper.wp(context, 1.6), vertical: ResponsiveHelper.hp(context, 0.1)),
-                                                decoration: BoxDecoration(
-                                                  color: primaryGreen,
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  'Tambah Alamat',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          controller: controller,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: ResponsiveHelper.wp(context, 4.3),
+                          ),
+                          itemCount: daftarAlamat.length,
+                          itemBuilder: (_, index) {
+                            final alamat = daftarAlamat[index];
+                            final isActive = _selectedAlamat?.id == alamat.id;
+                            return GestureDetector(
+                              onTap: () {
+                                setState(() => _selectedAlamat = alamat);
+                                if (_metodePengiriman == 'delivery') {
+                                  _hitungOngkirUntukAlamat(alamat);
+                                } else {
+                                  setState(() {
+                                    _ongkir = 0.0;
+                                    _ongkirError = null;
+                                    _isLoadingOngkir = false;
+                                  });
+                                }
+                                Navigator.pop(context);
+                              },
+                              child: Container(
+                                margin: EdgeInsets.only(
+                                  bottom: ResponsiveHelper.hp(context, 1.2),
+                                ),
+                                padding: EdgeInsets.all(
+                                  ResponsiveHelper.wp(context, 3.7),
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isActive
+                                      ? primaryGreen.withOpacity(0.06)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isActive
+                                        ? primaryGreen
+                                        : Colors.grey.shade200,
+                                    width: isActive ? 1.5 : 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: ResponsiveHelper.wp(
+                                        context,
+                                        9.6,
+                                      ).clamp(30.0, 44.0),
+                                      height: ResponsiveHelper.wp(
+                                        context,
+                                        9.6,
+                                      ).clamp(30.0, 44.0),
+                                      decoration: BoxDecoration(
+                                        color: isActive
+                                            ? primaryGreen
+                                            : Color(0xFFE8F5E9),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Icon(
+                                        _getIconForLabel(alamat.label),
+                                        color: isActive
+                                            ? Colors.white
+                                            : primaryGreen,
+                                        size: ResponsiveHelper.sp(context, 18),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: ResponsiveHelper.wp(context, 2.7),
+                                    ),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Text(
+                                                alamat.label,
+                                                style: TextStyle(
+                                                  fontSize: ResponsiveHelper.sp(
+                                                    context,
+                                                    13,
+                                                  ),
+                                                  fontWeight: FontWeight.w700,
                                                 ),
-                                                child: Text(
-                                                  'Utama',
-                                                  style: TextStyle(
-                                                    fontSize: ResponsiveHelper.sp(context, 9),
-                                                    color: Colors.white,
-                                                    fontWeight: FontWeight.w700,
+                                              ),
+                                              if (alamat.isUtama) ...[
+                                                SizedBox(
+                                                  width: ResponsiveHelper.wp(
+                                                    context,
+                                                    1.6,
                                                   ),
                                                 ),
-                                              ),
+                                                Container(
+                                                  padding: EdgeInsets.symmetric(
+                                                    horizontal:
+                                                        ResponsiveHelper.wp(
+                                                          context,
+                                                          1.6,
+                                                        ),
+                                                    vertical:
+                                                        ResponsiveHelper.hp(
+                                                          context,
+                                                          0.1,
+                                                        ),
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: primaryGreen,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          4,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    'Utama',
+                                                    style: TextStyle(
+                                                      fontSize:
+                                                          ResponsiveHelper.sp(
+                                                            context,
+                                                            9,
+                                                          ),
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ],
-                                          ],
-                                        ),
-                                        SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
-                                        Text(
-                                          alamat.namaPenerima,
-                                          style: TextStyle(
-                                            fontSize: ResponsiveHelper.sp(context, 11.5),
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.grey.shade700,
                                           ),
-                                        ),
-                                        SizedBox(height: ResponsiveHelper.hp(context, 0.1)),
-                                        Text(
-                                          alamat.alamatLengkap,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: ResponsiveHelper.sp(context, 11),
-                                            color: Colors.grey.shade500,
+                                          SizedBox(
+                                            height: ResponsiveHelper.hp(
+                                              context,
+                                              0.2,
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                          Text(
+                                            alamat.namaPenerima,
+                                            style: TextStyle(
+                                              fontSize: ResponsiveHelper.sp(
+                                                context,
+                                                11.5,
+                                              ),
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.grey.shade700,
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            height: ResponsiveHelper.hp(
+                                              context,
+                                              0.1,
+                                            ),
+                                          ),
+                                          Text(
+                                            alamat.alamatLengkap,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: ResponsiveHelper.sp(
+                                                context,
+                                                11,
+                                              ),
+                                              color: Colors.grey.shade500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  if (isActive)
-                                    Icon(
-                                      Icons.check_circle_rounded,
-                                      color: primaryGreen,
-                                      size: ResponsiveHelper.sp(context, 20),
-                                    ),
-                                ],
+                                    if (isActive)
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        color: primaryGreen,
+                                        size: ResponsiveHelper.sp(context, 20),
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-              ),
-              SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
-            ],
+                            );
+                          },
+                        ),
+                ),
+                SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );
@@ -2435,6 +2717,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   // ── Buat Pesanan + Bayar (digabung jadi satu aksi) ─────────────────────────
   Future<void> _buatPesanan() async {
+    final alamatProvider = Provider.of<AlamatProvider>(context, listen: false);
+    if (alamatProvider.daftarAlamat.isEmpty) {
+      NotificationHelper.showWarning(
+        'Tambahkan alamat terlebih dahulu sebelum membuat pesanan.',
+      );
+      return;
+    }
+
     if (_metodePengiriman == 'delivery' && _selectedAlamat == null) {
       NotificationHelper.showWarning('Pilih alamat pengiriman terlebih dahulu');
       return;
@@ -2516,7 +2806,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           pesanan.totalHarga,
         );
       } else {
-        NotificationHelper.showWarning('Pilih metode pembayaran terlebih dahulu');
+        NotificationHelper.showWarning(
+          'Pilih metode pembayaran terlebih dahulu',
+        );
         return;
       }
 

@@ -3,13 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../providers/cart_provider.dart';
-import '../../providers/alamat_provider.dart';
 import '../../services/barang_service.dart';
 import '../../services/storage_service.dart';
 import '../../models/barang_model.dart';
 import '../../helpers/cart_helper.dart';
 import '../../helpers/notification_helper.dart';
-import 'cara_belanja_screen.dart';
 import 'checkout_screen.dart';
 import 'customer_home_screen.dart';
 
@@ -918,13 +916,6 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
 
   // ── Checkout logic ────────────────────────────────────────────────────────
   void _checkout(BuildContext context, CartProvider cart) {
-    final alamatProvider =
-        Provider.of<AlamatProvider>(context, listen: false);
-    if (alamatProvider.daftarAlamat.isEmpty) {
-      _showNoAlamatSheet(context);
-      return;
-    }
-
     // Ambil hanya item yang diselect
     final selectedItems = cart.items
         .where((e) => _selectedIds.contains(e.barang.id))
@@ -933,73 +924,6 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CheckoutScreen(selectedItems: selectedItems),
-      ),
-    );
-  }
-
-  void _showNoAlamatSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetCtx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        padding: EdgeInsets.fromLTRB(
-          ResponsiveHelper.wp(sheetCtx, 4.3), ResponsiveHelper.hp(sheetCtx, 2.2),
-          ResponsiveHelper.wp(sheetCtx, 4.3),
-          ResponsiveHelper.bottomSafeAreaPadding(sheetCtx) + ResponsiveHelper.hp(sheetCtx, 2.5),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40, height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            SizedBox(height: ResponsiveHelper.hp(sheetCtx, 2.5)),
-            Icon(Icons.location_off_outlined,
-                size: ResponsiveHelper.sp(sheetCtx, 48), color: primaryGreen),
-            SizedBox(height: ResponsiveHelper.hp(sheetCtx, 1.5)),
-            Text('Belum Ada Alamat',
-                style: TextStyle(fontSize: ResponsiveHelper.sp(sheetCtx, 16), fontWeight: FontWeight.w700)),
-            SizedBox(height: ResponsiveHelper.hp(sheetCtx, 1.0)),
-            Text(
-              'Tambahkan alamat pengiriman terlebih dahulu sebelum checkout.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: ResponsiveHelper.sp(sheetCtx, 13), color: Colors.grey.shade600, height: 1.5),
-            ),
-            SizedBox(height: ResponsiveHelper.hp(sheetCtx, 2.5)),
-            SizedBox(
-              width: double.infinity,
-              height: ResponsiveHelper.hp(sheetCtx, 6.2).clamp(46.0, 56.0),
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.of(sheetCtx).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const CaraBelanjaScreen()),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryGreen,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-                child: Text('Tambah Alamat',
-                    style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w700, fontSize: ResponsiveHelper.sp(sheetCtx, 14))),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

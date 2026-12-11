@@ -23,14 +23,11 @@ import 'favorit_screen.dart';
 import 'cara_belanja_screen.dart';
 import 'kotak_masuk_screen.dart';
 import 'pemberitahuan_screen.dart';
-import 'pilih_cara_belanja_sheet.dart';
 import 'belanja_screen.dart';
 import 'promo_screen.dart';
-import 'keranjang_screen.dart';
 import 'member_detail_screen.dart';
 import '../../helpers/cart_helper.dart';
 import '../../providers/cart_provider.dart';
-import '../../providers/alamat_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/member_tier.dart';
 
@@ -546,6 +543,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
   // ══════════════════════════════════════
   Widget _buildHomeTab() {
     final bestSellerBarangs = _filteredBarangs.take(2).toList();
+    final emptyMessage = _searchController.text.trim().isNotEmpty
+        ? 'Coba gunakan kata kunci lain.'
+        : _selectedKategoriId != null
+        ? 'Coba pilih kategori lain atau lihat semua produk.'
+        : 'Produk akan segera tersedia. Silakan coba lagi nanti.';
 
     return RefreshIndicator(
       color: primaryGreen,
@@ -592,11 +594,25 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'Tidak ada produk ditemukan',
+                            'Belum ada produk yang cocok',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey.shade500,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              color: Colors.grey.shade700,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 28),
+                            child: Text(
+                              emptyMessage,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade500,
+                                height: 1.4,
+                              ),
                             ),
                           ),
                         ],

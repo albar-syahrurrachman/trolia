@@ -474,6 +474,12 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
     }
 
     if (_filteredBarangs.isEmpty) {
+      final emptyMessage = _searchController.text.trim().isNotEmpty
+          ? 'Coba gunakan kata kunci lain.'
+          : _selectedKategoriId != null
+          ? 'Coba pilih kategori lain atau lihat semua produk.'
+          : 'Produk belum tersedia saat ini. Silakan coba lagi nanti.';
+
       return Padding(
         padding: EdgeInsets.symmetric(
           vertical: ResponsiveHelper.hp(context, 4.9),
@@ -489,11 +495,27 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
               ),
               SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
               Text(
-                'Tidak ada produk ditemukan',
+                'Belum ada produk yang cocok',
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: ResponsiveHelper.sp(context, 13),
-                  color: Colors.grey.shade500,
-                  fontWeight: FontWeight.w600,
+                  fontSize: ResponsiveHelper.sp(context, 14),
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: ResponsiveHelper.hp(context, 0.6)),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveHelper.wp(context, 8),
+                ),
+                child: Text(
+                  emptyMessage,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: ResponsiveHelper.sp(context, 12),
+                    color: Colors.grey.shade500,
+                    height: 1.4,
+                  ),
                 ),
               ),
             ],
