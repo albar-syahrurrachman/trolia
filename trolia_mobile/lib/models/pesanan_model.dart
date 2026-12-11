@@ -4,6 +4,7 @@ import 'toko_model.dart';
 class PesananModel {
   final int id;
   final int userId;
+  final String? namaPembeli;
   final String status;
   final double totalHarga;
   final String alamatPengiriman;
@@ -31,6 +32,7 @@ class PesananModel {
   PesananModel({
     required this.id,
     required this.userId,
+    this.namaPembeli,
     required this.status,
     required this.totalHarga,
     required this.alamatPengiriman,
@@ -65,6 +67,7 @@ class PesananModel {
     return PesananModel(
       id: json['id'] as int? ?? 0,
       userId: json['user_id'] as int? ?? 0,
+      namaPembeli: json['nama_pembeli']?.toString(),
       status: json['status'] as String? ?? '',
       totalHarga:
           double.tryParse(json['total_harga']?.toString() ?? '0') ?? 0.0,
@@ -109,6 +112,7 @@ class PesananModel {
     return {
       'id': id,
       'user_id': userId,
+      'nama_pembeli': namaPembeli,
       'status': status,
       'total_harga': totalHarga,
       'alamat_pengiriman': alamatPengiriman,

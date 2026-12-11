@@ -473,6 +473,7 @@ class _DetailPengirimanScreenState extends State<DetailPengirimanScreen> with Wi
 
   Widget _buildPesananCard() {
     final pesanan = widget.pengiriman.pesanan;
+    final namaPembeli = pesanan?.namaPembeli?.trim();
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(ResponsiveHelper.wp(context, 4.3)),
@@ -487,6 +488,14 @@ class _DetailPengirimanScreenState extends State<DetailPengirimanScreen> with Wi
           const SizedBox(height: 12),
           if (pesanan != null) ...[
             _infoRow(Icons.tag, 'ID Pesanan', PesananFormatHelper.formatNomorTransaksi(pesanan.id, pesanan.createdAt)),
+            const SizedBox(height: 8),
+            _infoRow(
+              Icons.person_outline,
+              'Nama Pembeli',
+              namaPembeli == null || namaPembeli.isEmpty
+                  ? 'Tidak tersedia'
+                  : namaPembeli,
+            ),
             const SizedBox(height: 8),
             _infoRow(
               Icons.location_on_outlined,
@@ -578,30 +587,57 @@ class _DetailPengirimanScreenState extends State<DetailPengirimanScreen> with Wi
               // Tinggi peta proporsional ke tinggi layar (bukan fixed 180px)
               // supaya di tablet petanya tidak terlihat kekecilan.
               height: ResponsiveHelper.hp(context, 22).clamp(160.0, 260.0),
-              child: FlutterMap(
-                options: MapOptions(
-                  initialCenter: destination,
-                  initialZoom: 15,
-                  interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
-                ),
+              child: Stack(
                 children: [
-                  TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.example.trolia_mobile',
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: destination,
-                        width: 40,
-                        height: 40,
-                        child: const Icon(
-                          Icons.location_on,
-                          color: Color(0xFF2A8A26),
-                          size: 32,
+                  Positioned.fill(
+                    child: FlutterMap(
+                      options: MapOptions(
+                        initialCenter: destination,
+                        initialZoom: 15,
+                        interactionOptions: const InteractionOptions(
+                          flags:
+                              InteractiveFlag.drag |
+                              InteractiveFlag.flingAnimation |
+                              InteractiveFlag.pinchZoom |
+                              InteractiveFlag.doubleTapZoom,
                         ),
                       ),
-                    ],
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                          userAgentPackageName: 'com.coglinetech.trolia',
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: destination,
+                              width: 40,
+                              height: 40,
+                              child: const Icon(
+                                Icons.location_on,
+                                color: Color(0xFF2A8A26),
+                                size: 32,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 4,
+                    right: 4,
+                    bottom: 4,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -610,15 +646,17 @@ class _DetailPengirimanScreenState extends State<DetailPengirimanScreen> with Wi
           ],
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton.icon(
+            child: ElevatedButton(
               onPressed: _openGoogleMaps,
-              icon: const Icon(Icons.map, color: Colors.white),
-              label: Text('Buka di Google Maps', style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14))),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryGreen,
                 foregroundColor: Colors.white,
                 padding: EdgeInsets.symmetric(vertical: ResponsiveHelper.hp(context, 1.7)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: Text(
+                'Buka di Google Maps',
+                style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14)),
               ),
             ),
           ),

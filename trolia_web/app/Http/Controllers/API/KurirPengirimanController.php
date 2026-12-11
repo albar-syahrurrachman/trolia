@@ -58,17 +58,27 @@ class KurirPengirimanController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
-        $pengiriman = KurirPengiriman::with([
-            'pesanan.pembayaran',
-            'pesanan.detailPesanan.barang',
-            'kurir',
-        ])->findOrFail($id);
+        $pengiriman = KurirPengiriman::query()
+            ->where('kurir_id', $request->user()->id)
+            ->with([
+                'pesanan.user:id,name',
+                'pesanan.pembayaran',
+                'pesanan.detailPesanan.barang',
+                'kurir',
+            ])
+            ->findOrFail($id);
 
         $pesanan = $pengiriman->pesanan;
         $pesananArray = $pesanan ? $pesanan->toArray() : null;
         if ($pesananArray !== null) {
+            $namaPembeli = $pesanan->user?->name;
+            $pesananArray['nama_pembeli'] =
+                is_string($namaPembeli) && trim($namaPembeli) !== ''
+                    ? $namaPembeli
+                    : $pesanan->nama_pembeli_manual;
+            unset($pesananArray['user']);
             $pesananArray['metode_pembayaran'] = $pesanan->pembayaran?->metode ?? null;
         }
 
@@ -96,6 +106,7 @@ class KurirPengirimanController extends Controller
         }
 
         $pengiriman->load([
+            'pesanan.user:id,name',
             'pesanan.pembayaran',
             'pesanan.detailPesanan.barang',
             'kurir',
@@ -104,6 +115,12 @@ class KurirPengirimanController extends Controller
         $pesanan = $pengiriman->pesanan;
         $pesananArray = $pesanan ? $pesanan->toArray() : null;
         if ($pesananArray !== null) {
+            $namaPembeli = $pesanan->user?->name;
+            $pesananArray['nama_pembeli'] =
+                is_string($namaPembeli) && trim($namaPembeli) !== ''
+                    ? $namaPembeli
+                    : $pesanan->nama_pembeli_manual;
+            unset($pesananArray['user']);
             $pesananArray['metode_pembayaran'] = $pesanan->pembayaran?->metode ?? null;
         }
 
