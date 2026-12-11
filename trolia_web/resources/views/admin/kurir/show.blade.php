@@ -84,7 +84,7 @@
                 </div>
                 <div class="mt-3">
                     <p class="text-muted mb-1" style="font-size:12px;">Alamat Pengiriman</p>
-                    <p class="mb-0" style="font-size:14px;line-height:1.6;">{{ $kurir->pesanan->alamat_pengiriman ?? '-' }}</p>
+                    <p class="mb-0" style="font-size:14px;line-height:1.6;">{{ remove_plus_codes_from_address($kurir->pesanan->alamat_pengiriman ?? '-') }}</p>
                 </div>
                 <div class="mt-3">
                     <p class="text-muted mb-1" style="font-size:12px;">Total Harga</p>

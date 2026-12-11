@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../helpers/location_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../models/alamat_model.dart';
 import '../../providers/alamat_provider.dart';
@@ -63,7 +64,9 @@ class _TambahEditAlamatPageState extends State<TambahEditAlamatPage> {
     final alamat = widget.alamatToEdit!;
     _namaController.text = alamat.namaPenerima;
     _whatsappController.text = alamat.nomorWhatsapp;
-    _alamatController.text = alamat.alamatLengkap;
+    _alamatController.text = LocationHelper.removePlusCodes(
+      alamat.alamatLengkap,
+    );
     _isUtama = alamat.isUtama;
     _latitude = alamat.latitude;
     _longitude = alamat.longitude;
@@ -171,7 +174,9 @@ class _TambahEditAlamatPageState extends State<TambahEditAlamatPage> {
           label: label,
           namaPenerima: _namaController.text.trim(),
           nomorWhatsapp: _whatsappController.text.trim(),
-          alamatLengkap: _alamatController.text.trim(),
+          alamatLengkap: LocationHelper.removePlusCodes(
+            _alamatController.text.trim(),
+          ),
           isUtama: _isUtama,
           latitude: _latitude,
           longitude: _longitude,
@@ -182,7 +187,9 @@ class _TambahEditAlamatPageState extends State<TambahEditAlamatPage> {
           label: label,
           namaPenerima: _namaController.text.trim(),
           nomorWhatsapp: _whatsappController.text.trim(),
-          alamatLengkap: _alamatController.text.trim(),
+          alamatLengkap: LocationHelper.removePlusCodes(
+            _alamatController.text.trim(),
+          ),
           isUtama: _isUtama,
           latitude: _latitude,
           longitude: _longitude,

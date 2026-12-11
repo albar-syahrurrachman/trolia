@@ -15,16 +15,37 @@ class BelanjaScreen extends StatefulWidget {
 
   static final ValueNotifier<int> _promoFilterRequest = ValueNotifier<int>(0);
   static bool _promoFilterPending = false;
+  static final ValueNotifier<int> _homeFilterRequest = ValueNotifier<int>(0);
+  static _ShopNavigationRequest? _pendingHomeFilterRequest;
 
   static void requestPromoFilter() {
+    _pendingHomeFilterRequest = null;
     _promoFilterPending = true;
     _promoFilterRequest.value++;
+  }
+
+  static void requestCategoryFilter(int categoryId) {
+    _promoFilterPending = false;
+    _pendingHomeFilterRequest = _ShopNavigationRequest(categoryId: categoryId);
+    _homeFilterRequest.value++;
+  }
+
+  static void requestAllProducts() {
+    _promoFilterPending = false;
+    _pendingHomeFilterRequest = const _ShopNavigationRequest(categoryId: null);
+    _homeFilterRequest.value++;
   }
 
   static bool _consumePromoFilterRequest() {
     final pending = _promoFilterPending;
     _promoFilterPending = false;
     return pending;
+  }
+
+  static _ShopNavigationRequest? _consumeHomeFilterRequest() {
+    final request = _pendingHomeFilterRequest;
+    _pendingHomeFilterRequest = null;
+    return request;
   }
 
   @override
@@ -52,9 +73,14 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
   @override
   void initState() {
     super.initState();
+    final homeFilterRequest = BelanjaScreen._consumeHomeFilterRequest();
+    if (homeFilterRequest != null) {
+      _selectedKategoriId = homeFilterRequest.categoryId;
+    }
     if (BelanjaScreen._consumePromoFilterRequest()) {
       _hanyaPromo = true;
     }
+    BelanjaScreen._homeFilterRequest.addListener(_handleHomeFilterRequest);
     BelanjaScreen._promoFilterRequest.addListener(_handlePromoFilterRequest);
     _loadData();
     _searchFocus.addListener(() {
@@ -64,10 +90,27 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
 
   @override
   void dispose() {
+    BelanjaScreen._homeFilterRequest.removeListener(_handleHomeFilterRequest);
     BelanjaScreen._promoFilterRequest.removeListener(_handlePromoFilterRequest);
     _searchController.dispose();
     _searchFocus.dispose();
     super.dispose();
+  }
+
+  void _handleHomeFilterRequest() {
+    if (!mounted) return;
+    final request = BelanjaScreen._consumeHomeFilterRequest();
+    if (request == null) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _selectedKategoriId = request.categoryId;
+      _minimumHarga = null;
+      _maksimumHarga = null;
+      _hanyaPromo = false;
+      _hanyaStokTersedia = false;
+      _searchController.clear();
+    });
   }
 
   void _handlePromoFilterRequest() {
@@ -1353,4 +1396,10 @@ class _ShopFilterValues {
   final double? maksimumHarga;
   final bool hanyaPromo;
   final bool hanyaStokTersedia;
+}
+
+class _ShopNavigationRequest {
+  const _ShopNavigationRequest({required this.categoryId});
+
+  final int? categoryId;
 }

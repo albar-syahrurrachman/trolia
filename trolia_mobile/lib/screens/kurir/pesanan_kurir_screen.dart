@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:trolia_mobile/helpers/error_message_helper.dart';
+import '../../helpers/location_helper.dart';
 import '../../helpers/pesanan_format_helper.dart';
 import '../../helpers/notification_helper.dart';
 import '../../helpers/responsive_helper.dart';
@@ -130,11 +131,39 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
     }
   }
 
+  IconData _statusIcon(String status) {
+    switch (status) {
+      case 'menunggu_konfirmasi':
+        return Icons.schedule_outlined;
+      case 'diterima':
+        return Icons.check_circle_outline;
+      case 'ditolak':
+        return Icons.cancel_outlined;
+      case 'menuju_lokasi':
+        return Icons.local_shipping_outlined;
+      case 'tiba':
+        return Icons.location_on_outlined;
+      case 'selesai':
+        return Icons.check_circle_outline;
+      default:
+        return Icons.info_outline;
+    }
+  }
+
   String _formatRupiah(double price) {
     return 'Rp${price.toStringAsFixed(0).replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
       (match) => '.',
     )}';
+  }
+
+  String _formatWaktuRiwayat(KurirPengirimanModel pengiriman) {
+    final label = pengiriman.status == 'selesai' ? 'Selesai' : 'Ditolak';
+    final waktu = PesananFormatHelper.formatTanggalWaktu(
+      pengiriman.updatedAt,
+    );
+    if (waktu == null) return 'Waktu ${label.toLowerCase()} tidak tersedia';
+    return '$label · $waktu';
   }
 
   @override
@@ -213,25 +242,95 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
   }
 
   Widget _buildBody() {
-    final menungguKonfirmasi = _pengirimanList.where((p) => p.status == 'menunggu_konfirmasi').toList();
-    final aktif = _pengirimanList.where((p) => ['diterima', 'menuju_lokasi', 'tiba'].contains(p.status)).toList();
-    final adaData = menungguKonfirmasi.isNotEmpty || aktif.isNotEmpty;
+    final aktif = _pengirimanList
+        .where(
+          (p) => [
+            'menunggu_konfirmasi',
+            'diterima',
+            'menuju_lokasi',
+            'tiba',
+          ].contains(p.status),
+        )
+        .toList();
+    final riwayat = _pengirimanList
+        .where((p) => ['selesai', 'ditolak'].contains(p.status))
+        .toList()
+      ..sort((a, b) {
+        final aTime =
+            DateTime.tryParse(a.createdAt) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        final bTime =
+            DateTime.tryParse(b.createdAt) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        return bTime.compareTo(aTime);
+      });
 
-    return RefreshIndicator(
-      color: const Color(0xFF2A8A26),
-      onRefresh: _loadData,
-      child: adaData
-          ? _buildList()
-          : _buildEmpty(),
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          Container(
+            margin: EdgeInsets.fromLTRB(
+              ResponsiveHelper.wp(context, 4.3),
+              ResponsiveHelper.hp(context, 1.5),
+              ResponsiveHelper.wp(context, 4.3),
+              ResponsiveHelper.hp(context, 1),
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE9EFE9),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: TabBar(
+              dividerColor: Colors.transparent,
+              indicatorSize: TabBarIndicatorSize.tab,
+              indicatorPadding: const EdgeInsets.all(4),
+              indicator: BoxDecoration(
+                color: const Color(0xFF2A8A26),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              labelColor: Colors.white,
+              unselectedLabelColor: Colors.grey.shade700,
+              labelStyle: TextStyle(
+                fontSize: ResponsiveHelper.sp(context, 13),
+                fontWeight: FontWeight.w700,
+              ),
+              unselectedLabelStyle: TextStyle(
+                fontSize: ResponsiveHelper.sp(context, 13),
+                fontWeight: FontWeight.w600,
+              ),
+              tabs: [
+                Tab(text: 'Aktif (${aktif.length})'),
+                Tab(text: 'Riwayat (${riwayat.length})'),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _buildTabContent(aktif, isHistory: false),
+                _buildTabContent(riwayat, isHistory: true),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildEmpty() {
-    // FIX: sebelumnya pakai SizedBox(height: size.height * 0.3) untuk
-    // mendorong konten ke tengah — ini rawan meleset di landscape/tablet
-    // (30% tinggi layar bisa jadi kegedean/kekecilan). Sekarang pakai
-    // LayoutBuilder + Center supaya konten selalu center secara vertikal
-    // di device apa pun, sambil tetap scrollable (pull-to-refresh jalan).
+  Widget _buildTabContent(
+    List<KurirPengirimanModel> orders, {
+    required bool isHistory,
+  }) {
+    return RefreshIndicator(
+      color: const Color(0xFF2A8A26),
+      onRefresh: _loadData,
+      child: orders.isEmpty
+          ? _buildEmpty(isHistory: isHistory)
+          : _buildList(orders, isHistory: isHistory),
+    );
+  }
+
+  Widget _buildEmpty({required bool isHistory}) {
     return LayoutBuilder(
       builder: (context, constraints) {
         return ListView(
@@ -245,18 +344,18 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.delivery_dining, size: ResponsiveHelper.wp(context, 21.3), color: Colors.grey),
+                      Icon(
+                        isHistory ? Icons.history_rounded : Icons.delivery_dining,
+                        size: ResponsiveHelper.wp(context, 21.3),
+                        color: Colors.grey,
+                      ),
                       SizedBox(height: ResponsiveHelper.hp(context, 2)),
                       Text(
-                        'Tidak ada tugas pengiriman aktif saat ini',
+                        isHistory
+                            ? 'Belum ada riwayat pengiriman'
+                            : 'Belum ada pesanan aktif',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: ResponsiveHelper.sp(context, 16), color: Colors.grey),
-                      ),
-                      SizedBox(height: ResponsiveHelper.hp(context, 1)),
-                      Text(
-                        'Pesanan yang sudah selesai bisa dilihat di tab Riwayat',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey.shade400),
                       ),
                     ],
                   ),
@@ -269,10 +368,18 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
     );
   }
 
-  Widget _buildList() {
-    final menungguKonfirmasi = _pengirimanList.where((p) => p.status == 'menunggu_konfirmasi').toList();
-    final aktif = _pengirimanList.where((p) => ['diterima', 'menuju_lokasi', 'tiba'].contains(p.status)).toList();
-
+  Widget _buildList(
+    List<KurirPengirimanModel> orders, {
+    required bool isHistory,
+  }) {
+    final menungguKonfirmasi = orders
+        .where((p) => p.status == 'menunggu_konfirmasi')
+        .toList();
+    final aktif = orders
+        .where(
+          (p) => ['diterima', 'menuju_lokasi', 'tiba'].contains(p.status),
+        )
+        .toList();
     return ListView(
       padding: EdgeInsets.fromLTRB(
         ResponsiveHelper.wp(context, 4.3),
@@ -282,7 +389,8 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
         ResponsiveHelper.wp(context, 4.3) + ResponsiveHelper.bottomSafeAreaPadding(context),
       ),
       children: [
-        if (menungguKonfirmasi.isNotEmpty) ...[
+        if (isHistory) ...orders.map((p) => _buildCard(p)),
+        if (!isHistory && menungguKonfirmasi.isNotEmpty) ...[
           Text(
             'Menunggu Konfirmasi',
             style: TextStyle(
@@ -295,7 +403,7 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
           ...menungguKonfirmasi.map((p) => _buildCard(p)),
           const SizedBox(height: 16),
         ],
-        if (aktif.isNotEmpty) ...[
+        if (!isHistory && aktif.isNotEmpty) ...[
           Text(
             'Pengiriman Aktif',
             style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14), fontWeight: FontWeight.bold),
@@ -308,6 +416,10 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
   }
 
   Widget _buildCard(KurirPengirimanModel pengiriman) {
+    final isHistory = ['selesai', 'ditolak'].contains(pengiriman.status);
+    final waktuPesanan = PesananFormatHelper.formatTanggalWaktu(
+      pengiriman.pesanan?.createdAt,
+    );
     return GestureDetector(
       onTap: () async {
         final token = _token;
@@ -344,10 +456,18 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(ResponsiveHelper.wp(context, 3.7)),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE8EFE7)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.035),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,30 +485,74 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _statusColor(pengiriman.status).withOpacity(0.1),
+                  color: _statusColor(pengiriman.status).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _statusColor(pengiriman.status)),
-                ),
-                child: Text(
-                  _statusLabel(pengiriman.status),
-                  style: TextStyle(
-                    color: _statusColor(pengiriman.status),
-                    fontSize: ResponsiveHelper.sp(context, 11),
-                    fontWeight: FontWeight.w600,
+                  border: Border.all(
+                    color: _statusColor(pengiriman.status).withValues(alpha: 0.28),
                   ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _statusIcon(pengiriman.status),
+                      size: ResponsiveHelper.sp(context, 12),
+                      color: _statusColor(pengiriman.status),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _statusLabel(pengiriman.status),
+                      style: TextStyle(
+                        color: _statusColor(pengiriman.status),
+                        fontSize: ResponsiveHelper.sp(context, 11),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
             const SizedBox(height: 10),
             if (pengiriman.pesanan != null) ...[
+              if (!isHistory) ...[
+                Row(
+                  children: [
+                    Icon(
+                      Icons.event_outlined,
+                      size: ResponsiveHelper.sp(context, 14),
+                      color: const Color(0xFF2A8A26),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        waktuPesanan == null
+                            ? 'Tanggal pemesanan tidak tersedia'
+                            : 'Pesanan dibuat · $waktuPesanan',
+                        style: TextStyle(
+                          fontSize: ResponsiveHelper.sp(context, 12),
+                          color: Colors.grey.shade700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
               Row(
                 children: [
                   const Icon(Icons.location_on_outlined, size: 16, color: Color(0xFF2A8A26)),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      pengiriman.pesanan!.alamatPengiriman,
-                      style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey),
+                      LocationHelper.removePlusCodes(
+                        pengiriman.pesanan!.alamatPengiriman,
+                      ),
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 12),
+                        color: Colors.grey.shade700,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -400,10 +564,19 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
                 children: [
                   const Icon(Icons.payments_outlined, size: 16, color: Color(0xFF2A8A26)),
                   const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Total pesanan',
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 12),
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                  ),
                   Text(
                     _formatRupiah(pengiriman.pesanan!.totalHarga),
                     style: TextStyle(
-                      fontSize: ResponsiveHelper.sp(context, 13),
+                      fontSize: ResponsiveHelper.sp(context, 12),
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFF2A8A26),
                     ),
@@ -411,19 +584,62 @@ class _PesananKurirScreenState extends State<PesananKurirScreen> with WidgetsBin
                 ],
               ),
             ],
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(
-                  'Lihat Detail →',
-                  style: TextStyle(
-                    fontSize: ResponsiveHelper.sp(context, 12),
+            if (isHistory) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule_outlined,
+                    size: ResponsiveHelper.sp(context, 14),
                     color: const Color(0xFF2A8A26),
-                    fontWeight: FontWeight.w600,
                   ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _formatWaktuRiwayat(pengiriman),
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 12),
+                        color: Colors.grey.shade700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
                 ),
-              ],
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F8F0),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Lihat Detail',
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 11),
+                        color: const Color(0xFF2A8A26),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: ResponsiveHelper.sp(context, 13),
+                      color: const Color(0xFF2A8A26),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),

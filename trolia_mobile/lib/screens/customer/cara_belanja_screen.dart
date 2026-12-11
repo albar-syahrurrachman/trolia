@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:convert';
+import '../../helpers/location_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../models/alamat_model.dart';
 import '../../providers/alamat_provider.dart';
@@ -381,7 +382,8 @@ class _CaraBelanjaScreenState extends State<CaraBelanjaScreen> {
                     ),
                     SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
                     Expanded(
-                      child: Text(alamat.alamatLengkap,
+                      child: Text(
+                          LocationHelper.removePlusCodes(alamat.alamatLengkap),
                           style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12), color: Colors.grey.shade700, height: 1.4)),
                     ),
                   ],

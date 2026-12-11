@@ -41,6 +41,16 @@ class CustomerHomeScreen extends StatefulWidget {
     bottomNavIndex.value = 1;
   }
 
+  static void openShop({int? categoryId}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (categoryId == null) {
+      BelanjaScreen.requestAllProducts();
+    } else {
+      BelanjaScreen.requestCategoryFilter(categoryId);
+    }
+    bottomNavIndex.value = 1;
+  }
+
   @override
   State<CustomerHomeScreen> createState() => _CustomerHomeScreenState();
 }
@@ -63,7 +73,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
 
   List<BarangModel> _barangs = [];
   List<KategoriModel> _kategoris = [];
-  int? _selectedKategoriId;
 
   bool _isLoading = true;
   bool _isLoadingLokasi = true;
@@ -148,20 +157,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
   void didUpdateWidget(covariant CustomerHomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     setState(() {
-      _selectedKategoriId = null;
       _searchController.clear();
     });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_selectedKategoriId != null) {
-      setState(() {
-        _selectedKategoriId = null;
-        _searchController.clear();
-      });
-    }
   }
 
   @override
@@ -197,7 +194,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     final newIndex = CustomerHomeScreen.bottomNavIndex.value;
     setState(() {
       _selectedIndex = newIndex;
-      _selectedKategoriId = null;
       _searchController.clear();
     });
     // Refresh lokasi setiap kali user kembali ke tab Beranda
@@ -300,8 +296,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
             );
           }
 
-          final alamatLengkap =
-              alamatDipilih['alamat_lengkap'] as String? ?? '';
+          final alamatLengkap = LocationHelper.removePlusCodes(
+            alamatDipilih['alamat_lengkap'] as String? ?? '',
+          );
           final displayAlamat = alamatLengkap.contains(',')
               ? alamatLengkap.split(',').first.trim()
               : alamatLengkap;
@@ -455,12 +452,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
   List<BarangModel> get _filteredBarangs {
     final keyword = _searchController.text.trim().toLowerCase();
     final barangs = _barangs.where((b) {
-      final matchKategori =
-          _selectedKategoriId == null ||
-          b.kategoriBarangId == _selectedKategoriId;
       final matchSearch =
           keyword.isEmpty || b.nama.toLowerCase().contains(keyword);
-      return matchKategori && matchSearch;
+      return matchSearch;
     }).toList();
 
     barangs.sort((a, b) {
@@ -547,8 +541,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     final bestSellerBarangs = _filteredBarangs.take(2).toList();
     final emptyMessage = _searchController.text.trim().isNotEmpty
         ? 'Coba gunakan kata kunci lain.'
-        : _selectedKategoriId != null
-        ? 'Coba pilih kategori lain atau lihat semua produk.'
         : 'Produk akan segera tersedia. Silakan coba lagi nanti.';
 
     return RefreshIndicator(
@@ -1169,7 +1161,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
               }
 
               return GestureDetector(
-                onTap: _showAllCategories,
+                onTap: CustomerHomeScreen.openShop,
                 behavior: HitTestBehavior.opaque,
                 child: Column(
                   children: [
@@ -1209,98 +1201,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     );
   }
 
-  void _showAllCategories() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        height: MediaQuery.sizeOf(sheetContext).height * 0.78,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 12, 12),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Semua Kategori',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1E1E1E),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(sheetContext),
-                    icon: const Icon(Icons.close_rounded),
-                    color: Colors.grey,
-                    tooltip: 'Tutup',
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: GridView.builder(
-                padding: EdgeInsets.fromLTRB(
-                  ResponsiveHelper.wp(context, 4),
-                  4,
-                  ResponsiveHelper.wp(context, 4),
-                  20,
-                ),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  mainAxisExtent: 102,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 4,
-                ),
-                itemCount: _kategoris.length,
-                itemBuilder: (_, index) {
-                  final kategori = _kategoris[index];
-                  return _buildCategoryItem(
-                    kategori,
-                    onTap: () {
-                      setState(() => _selectedKategoriId = kategori.id);
-                      Navigator.pop(sheetContext);
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCategoryItem(KategoriModel kategori, {VoidCallback? onTap}) {
-    final bool isSelected = _selectedKategoriId == kategori.id;
+  Widget _buildCategoryItem(KategoriModel kategori) {
     final String? gambarUrl = kategori.gambar;
 
     return GestureDetector(
-      onTap:
-          onTap ??
-          () => setState(
-            () => _selectedKategoriId = isSelected ? null : kategori.id,
-          ),
+      onTap: () => CustomerHomeScreen.openShop(categoryId: kategori.id),
       child: Column(
         children: [
           Container(
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: isSelected ? primaryGreen.withOpacity(0.1) : Colors.white,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isSelected ? primaryGreen : const Color(0xFFE0EFE0),
-                width: isSelected ? 2 : 1,
-              ),
+              border: Border.all(color: const Color(0xFFE0EFE0), width: 1),
             ),
             child: gambarUrl != null && gambarUrl.isNotEmpty
                 ? ClipRRect(
@@ -1329,8 +1243,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 10,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? primaryGreen : const Color(0xFF1E1E1E),
+              fontWeight: FontWeight.w500,
+              color: const Color(0xFF1E1E1E),
             ),
           ),
         ],
@@ -1342,13 +1256,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
   // SECTION PRODUK HEADER
   // ══════════════════════════════════════
   Widget _buildProdukSectionHeader() {
-    final selectedKategori = _selectedKategoriId == null
-        ? null
-        : _kategoris.firstWhere(
-            (k) => k.id == _selectedKategoriId,
-            orElse: () => _kategoris.first,
-          );
-
     return Padding(
       padding: EdgeInsets.fromLTRB(
         ResponsiveHelper.wp(context, 4),
@@ -1363,9 +1270,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
             children: [
               Expanded(
                 child: Text(
-                  selectedKategori != null
-                      ? selectedKategori.nama
-                      : 'Pilihan Untukmu',
+                  'Pilihan Untukmu',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -1377,7 +1282,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
               ),
               const SizedBox(width: 8),
               GestureDetector(
-                onTap: () => CustomerHomeScreen.bottomNavIndex.value = 1,
+                onTap: CustomerHomeScreen.openShop,
                 behavior: HitTestBehavior.opaque,
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1401,21 +1306,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
               ),
             ],
           ),
-          if (_selectedKategoriId != null)
-            GestureDetector(
-              onTap: () => setState(() => _selectedKategoriId = null),
-              child: const Padding(
-                padding: EdgeInsets.only(top: 5),
-                child: Text(
-                  'Reset filter',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: primaryGreen,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -1711,7 +1601,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
         onTap: () {
           if (index == 0 && _selectedIndex == 0) {
             setState(() {
-              _selectedKategoriId = null;
               _searchController.clear();
             });
           } else {

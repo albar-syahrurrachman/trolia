@@ -6,6 +6,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../helpers/location_helper.dart';
 import '../../helpers/responsive_helper.dart';
 
 class PilihLokasiMapScreen extends StatefulWidget {
@@ -75,14 +76,14 @@ class _PilihLokasiMapScreenState extends State<PilihLokasiMapScreen> {
 
         if (placemarks.isNotEmpty) {
           final place = placemarks.first;
-          final alamatLengkap = [
+          final alamatLengkap = LocationHelper.removePlusCodes([
             place.street,
             place.subLocality,
             place.locality,
             place.subAdministrativeArea,
             place.administrativeArea,
             place.country,
-          ].whereType<String>().where((value) => value.isNotEmpty).join(', ');
+          ].whereType<String>().where((value) => value.isNotEmpty).join(', '));
 
           setState(() {
             _alamat = alamatLengkap.isNotEmpty

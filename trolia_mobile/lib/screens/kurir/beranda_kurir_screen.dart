@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../helpers/location_helper.dart';
 import '../../helpers/pesanan_format_helper.dart';
 import '../../helpers/notification_helper.dart';
 import '../../helpers/responsive_helper.dart'; // FIX: sebelumnya belum diimport
@@ -194,6 +195,25 @@ class _BerandaKurirScreenState extends State<BerandaKurirScreen> with WidgetsBin
     }
   }
 
+  IconData _statusIcon(String status) {
+    switch (status) {
+      case 'menunggu_konfirmasi':
+        return Icons.schedule_outlined;
+      case 'diterima':
+        return Icons.check_circle_outline;
+      case 'ditolak':
+        return Icons.cancel_outlined;
+      case 'menuju_lokasi':
+        return Icons.local_shipping_outlined;
+      case 'tiba':
+        return Icons.location_on_outlined;
+      case 'selesai':
+        return Icons.check_circle_outline;
+      default:
+        return Icons.info_outline;
+    }
+  }
+
   Color _statusColor(String status) {
     switch (status) {
       case 'menunggu_konfirmasi':
@@ -261,7 +281,6 @@ class _BerandaKurirScreenState extends State<BerandaKurirScreen> with WidgetsBin
                               children: [
                                 _buildStats(),
                                 SizedBox(height: ResponsiveHelper.hp(context, 2.5)),
-                                _buildTugasAktifCard(),
                                 _buildTugasTerbaru(),
                               ],
                             ),
@@ -487,6 +506,7 @@ class _BerandaKurirScreenState extends State<BerandaKurirScreen> with WidgetsBin
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE8EFE7)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
@@ -525,149 +545,6 @@ class _BerandaKurirScreenState extends State<BerandaKurirScreen> with WidgetsBin
     );
   }
 
-  Widget _buildTugasAktifCard() {
-    final tugasAktif = _pengirimanList
-        .where((p) => ['diterima', 'menuju_lokasi', 'tiba'].contains(p.status))
-        .toList();
-
-    if (tugasAktif.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    final pengiriman = tugasAktif.first;
-    final buttonLabel = pengiriman.status == 'diterima'
-        ? 'Mulai Antar Pesanan'
-        : pengiriman.status == 'menuju_lokasi'
-            ? 'Lanjutkan Pengiriman'
-            : 'Selesaikan Pengiriman';
-
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(ResponsiveHelper.wp(context, 4.3)),
-          decoration: BoxDecoration(
-            color: primaryGreen.withOpacity(0.08),
-            border: Border.all(color: primaryGreen.withOpacity(0.3)),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: EdgeInsets.symmetric(
-                    horizontal: ResponsiveHelper.wp(context, 2.7),
-                    vertical: ResponsiveHelper.hp(context, 0.7)),
-                decoration: BoxDecoration(
-                  color: _statusColor(pengiriman.status).withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  _statusLabel(pengiriman.status),
-                  style: TextStyle(
-                    color: _statusColor(pengiriman.status),
-                    fontSize: ResponsiveHelper.sp(context, 11),
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              SizedBox(height: ResponsiveHelper.hp(context, 1.5)),
-              Text(
-                'Pengiriman ${PesananFormatHelper.formatNomorTransaksi(pengiriman.pesananId, pengiriman.createdAt)}',
-                style: TextStyle(
-                  fontSize: ResponsiveHelper.sp(context, 14),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
-              if (pengiriman.pesanan != null) ...[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.location_on_outlined,
-                        size: ResponsiveHelper.sp(context, 16), color: const Color(0xFF2A8A26)),
-                    SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
-                    Expanded(
-                      child: Text(
-                        pengiriman.pesanan!.alamatPengiriman,
-                        style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12), color: Colors.black87),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: ResponsiveHelper.hp(context, 1.2)),
-                Row(
-                  children: [
-                    Icon(Icons.payments_outlined,
-                        size: ResponsiveHelper.sp(context, 16), color: const Color(0xFF2A8A26)),
-                    SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
-                    Text(
-                      _formatRupiah(pengiriman.pesanan!.totalHarga),
-                      style: TextStyle(
-                        fontSize: ResponsiveHelper.sp(context, 12),
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF2A8A26),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              SizedBox(height: ResponsiveHelper.hp(context, 2.0)),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    final token = _token ?? '';
-                    if (token.isEmpty) {
-                      NotificationHelper.showError('Token tidak ditemukan');
-                      return;
-                    }
-                    final dialogContext = context;
-                    final navigator = Navigator.of(dialogContext);
-                    showDialog(
-                      context: dialogContext,
-                      barrierDismissible: false,
-                      builder: (_) => const Center(child: CircularProgressIndicator()),
-                    );
-                    try {
-                      final data = await PesananService.getPengirimanDetail(token, pengiriman.id);
-                      if (!mounted) return;
-                      navigator.pop();
-                      if (!mounted) return;
-                      final detailPengiriman = KurirPengirimanModel.fromJson(data);
-                      await navigator.push(
-                        MaterialPageRoute(
-                          builder: (_) => DetailPengirimanScreen(
-                            pengiriman: detailPengiriman,
-                            token: token,
-                          ),
-                        ),
-                      );
-                    } catch (e) {
-                      if (mounted) navigator.pop();
-                      NotificationHelper.showError('Gagal mengambil detail pengiriman: $e');
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryGreen,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    buttonLabel,
-                    style: TextStyle(color: Colors.white, fontSize: ResponsiveHelper.sp(context, 14)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: ResponsiveHelper.hp(context, 2.5)),
-      ],
-    );
-  }
-
   Widget _buildTugasTerbaru() {
     final tugas = _pengirimanList
         .where((p) => p.status == 'menunggu_konfirmasi' || ['diterima', 'menuju_lokasi', 'tiba'].contains(p.status))
@@ -693,6 +570,7 @@ class _BerandaKurirScreenState extends State<BerandaKurirScreen> with WidgetsBin
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE8EFE7)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.04),
@@ -732,88 +610,225 @@ class _BerandaKurirScreenState extends State<BerandaKurirScreen> with WidgetsBin
   }
 
   Widget _buildTugasItem(KurirPengirimanModel pengiriman) {
-    return Container(
-      margin: EdgeInsets.only(bottom: ResponsiveHelper.hp(context, 1.2)),
-      padding: EdgeInsets.all(ResponsiveHelper.wp(context, 3.7)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // FIX: judul dan badge status ditumpuk vertikal (bukan sejajar
-          // dalam satu Row) — konsisten dengan pola di PesananKurirScreen
-          // dan RiwayatKurirScreen, supaya ID pesanan tidak berisiko
-          // kepotong/wrap aneh kalau ID-nya panjang.
-          Text(
-            'Pengiriman ${PesananFormatHelper.formatNomorTransaksi(pengiriman.pesananId, pengiriman.createdAt)}',
-            style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), fontWeight: FontWeight.w700),
-          ),
-          SizedBox(height: ResponsiveHelper.hp(context, 0.6)),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                  horizontal: ResponsiveHelper.wp(context, 2.1),
-                  vertical: ResponsiveHelper.hp(context, 0.5)),
-              decoration: BoxDecoration(
-                color: _statusColor(pengiriman.status).withOpacity(0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                _statusLabel(pengiriman.status),
-                style: TextStyle(
-                  color: _statusColor(pengiriman.status),
-                  fontSize: ResponsiveHelper.sp(context, 10),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(height: ResponsiveHelper.hp(context, 0.7)),
-          if (pengiriman.pesanan != null) ...[
-            Row(
-              children: [
-                Icon(Icons.location_on_outlined,
-                    size: ResponsiveHelper.sp(context, 15), color: const Color(0xFF2A8A26)),
-                SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
-                Expanded(
-                  child: Text(
-                    pengiriman.pesanan!.alamatPengiriman,
-                    style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12), color: Colors.grey),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: ResponsiveHelper.hp(context, 0.5)),
-            Row(
-              children: [
-                Icon(Icons.payments_outlined,
-                    size: ResponsiveHelper.sp(context, 15), color: const Color(0xFF2A8A26)),
-                SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
-                Text(
-                  _formatRupiah(pengiriman.pesanan!.totalHarga),
-                  style: TextStyle(
-                    fontSize: ResponsiveHelper.sp(context, 12),
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF2A8A26),
-                  ),
-                ),
-              ],
+    final waktuPesanan = PesananFormatHelper.formatTanggalWaktu(
+      pengiriman.pesanan?.createdAt,
+    );
+    return GestureDetector(
+      onTap: () => _openPengirimanDetail(pengiriman),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        margin: EdgeInsets.only(bottom: ResponsiveHelper.hp(context, 1.2)),
+        padding: EdgeInsets.all(ResponsiveHelper.wp(context, 3.7)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
           ],
-        ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Judul dan badge status ditumpuk agar nomor pengiriman tetap terbaca.
+            Text(
+              'Pengiriman ${PesananFormatHelper.formatNomorTransaksi(pengiriman.pesananId, pengiriman.createdAt)}',
+              style: TextStyle(fontSize: ResponsiveHelper.sp(context, 14), fontWeight: FontWeight.w700),
+            ),
+            SizedBox(height: ResponsiveHelper.hp(context, 0.6)),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                    horizontal: ResponsiveHelper.wp(context, 2.1),
+                    vertical: ResponsiveHelper.hp(context, 0.5)),
+                decoration: BoxDecoration(
+                  color: _statusColor(pengiriman.status).withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: _statusColor(pengiriman.status).withValues(alpha: 0.28),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _statusIcon(pengiriman.status),
+                      size: ResponsiveHelper.sp(context, 11),
+                      color: _statusColor(pengiriman.status),
+                    ),
+                    SizedBox(width: ResponsiveHelper.wp(context, 1)),
+                    Text(
+                      _statusLabel(pengiriman.status),
+                      style: TextStyle(
+                        color: _statusColor(pengiriman.status),
+                        fontSize: ResponsiveHelper.sp(context, 11),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: ResponsiveHelper.hp(context, 0.7)),
+            if (pengiriman.pesanan != null) ...[
+              Row(
+                children: [
+                  Icon(
+                    Icons.event_outlined,
+                    size: ResponsiveHelper.sp(context, 14),
+                    color: primaryGreen,
+                  ),
+                  SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
+                  Expanded(
+                    child: Text(
+                      waktuPesanan == null
+                          ? 'Tanggal pemesanan tidak tersedia'
+                          : 'Pesanan dibuat · $waktuPesanan',
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 12),
+                        color: Colors.grey.shade700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: ResponsiveHelper.hp(context, 0.6)),
+              Row(
+                children: [
+                  Icon(Icons.location_on_outlined,
+                      size: ResponsiveHelper.sp(context, 15), color: const Color(0xFF2A8A26)),
+                  SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
+                  Expanded(
+                    child: Text(
+                      LocationHelper.removePlusCodes(
+                        pengiriman.pesanan!.alamatPengiriman,
+                      ),
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 12),
+                        color: Colors.grey.shade700,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: ResponsiveHelper.hp(context, 0.5)),
+              Row(
+                children: [
+                  Icon(Icons.payments_outlined,
+                      size: ResponsiveHelper.sp(context, 15), color: const Color(0xFF2A8A26)),
+                  SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
+                  Expanded(
+                    child: Text(
+                      'Total pesanan',
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 11),
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _formatRupiah(pengiriman.pesanan!.totalHarga),
+                    style: TextStyle(
+                      fontSize: ResponsiveHelper.sp(context, 12),
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF2A8A26),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            SizedBox(height: ResponsiveHelper.hp(context, 0.8)),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveHelper.wp(context, 2.5),
+                  vertical: ResponsiveHelper.hp(context, 0.7),
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F8F0),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Lihat Detail',
+                      style: TextStyle(
+                        fontSize: ResponsiveHelper.sp(context, 11),
+                        color: const Color(0xFF2A8A26),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(width: ResponsiveHelper.wp(context, 1)),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: ResponsiveHelper.sp(context, 13),
+                      color: const Color(0xFF2A8A26),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  Future<void> _openPengirimanDetail(
+    KurirPengirimanModel pengiriman,
+  ) async {
+    final token = _token ?? '';
+    if (token.isEmpty) {
+      NotificationHelper.showError('Token tidak ditemukan');
+      return;
+    }
+
+    final navigator = Navigator.of(context);
+    var loadingDialogOpen = true;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final data = await PesananService.getPengirimanDetail(
+        token,
+        pengiriman.id,
+      );
+      if (navigator.mounted) {
+        navigator.pop();
+        loadingDialogOpen = false;
+      }
+      if (!mounted) return;
+
+      final detailPengiriman = KurirPengirimanModel.fromJson(data);
+      await navigator.push(
+        MaterialPageRoute(
+          builder: (_) => DetailPengirimanScreen(
+            pengiriman: detailPengiriman,
+            token: token,
+          ),
+        ),
+      );
+      if (mounted) await _loadData();
+    } catch (e) {
+      if (loadingDialogOpen && navigator.mounted) navigator.pop();
+      if (mounted) {
+        NotificationHelper.showError(
+          'Gagal mengambil detail pengiriman: $e',
+        );
+      }
+    }
   }
 }

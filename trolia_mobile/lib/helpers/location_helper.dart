@@ -2,6 +2,20 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 
 class LocationHelper {
+  static final RegExp _plusCodePattern = RegExp(
+    r'\b[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{2,3}\b',
+    caseSensitive: false,
+  );
+
+  /// Removes Open Location Codes from an address while preserving place names.
+  static String removePlusCodes(String address) {
+    return address
+        .split(',')
+        .map((part) => part.replaceAll(_plusCodePattern, '').trim())
+        .where((part) => part.isNotEmpty)
+        .join(', ');
+  }
+
   /// Meminta izin lokasi dan mengambil posisi pengguna saat ini.
   /// Mengembalikan null jika izin ditolak atau lokasi tidak aktif.
   static Future<Position?> getCurrentPosition() async {

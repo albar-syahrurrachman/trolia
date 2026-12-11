@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:http/http.dart' as http;
+import '../../helpers/location_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../models/pesanan_model.dart';
 import '../../models/detail_pesanan_model.dart';
@@ -1156,7 +1157,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen>
             _buildInfoRow(
               Icons.location_on_outlined,
               'Alamat',
-              _activePesanan.alamatPengiriman,
+              LocationHelper.removePlusCodes(_activePesanan.alamatPengiriman),
             ),
           ],
           if (_activePesanan.catatan != null &&

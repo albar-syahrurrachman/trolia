@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../helpers/location_helper.dart';
 import '../../helpers/pesanan_format_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../helpers/notification_helper.dart';
@@ -487,7 +488,11 @@ class _DetailPengirimanScreenState extends State<DetailPengirimanScreen> with Wi
           if (pesanan != null) ...[
             _infoRow(Icons.tag, 'ID Pesanan', PesananFormatHelper.formatNomorTransaksi(pesanan.id, pesanan.createdAt)),
             const SizedBox(height: 8),
-            _infoRow(Icons.location_on_outlined, 'Alamat', pesanan.alamatPengiriman),
+            _infoRow(
+              Icons.location_on_outlined,
+              'Alamat',
+              LocationHelper.removePlusCodes(pesanan.alamatPengiriman),
+            ),
             if (pesanan.metodePembayaran != null && pesanan.metodePembayaran!.isNotEmpty) ...[
               const SizedBox(height: 8),
               _infoBadgeRow(

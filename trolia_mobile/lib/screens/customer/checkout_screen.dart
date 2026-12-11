@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import '../../helpers/notification_helper.dart';
+import '../../helpers/location_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../models/alamat_model.dart';
 import '../../models/pesanan_model.dart';
@@ -1007,7 +1008,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 SizedBox(height: ResponsiveHelper.hp(context, 0.4)),
                 Text(
-                  alamat.alamatLengkap,
+                  LocationHelper.removePlusCodes(alamat.alamatLengkap),
                   style: TextStyle(
                     fontSize: ResponsiveHelper.sp(context, 11.5),
                     color: Colors.grey.shade700,
@@ -2679,7 +2680,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                             ),
                                           ),
                                           Text(
-                                            alamat.alamatLengkap,
+                                            LocationHelper.removePlusCodes(
+                                              alamat.alamatLengkap,
+                                            ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
@@ -2749,7 +2752,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final token = await _storageService.getToken() ?? '';
       final alamatPengiriman = _metodePengiriman == 'pickup'
           ? 'Ambil di Toko'
-          : _selectedAlamat!.alamatLengkap;
+          : LocationHelper.removePlusCodes(_selectedAlamat!.alamatLengkap);
 
       final items = widget.selectedItems
           .map((e) => {'barang_id': e.barang.id, 'jumlah': e.qty})

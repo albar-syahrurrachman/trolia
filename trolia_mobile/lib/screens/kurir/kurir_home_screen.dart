@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'akun_kurir_screen.dart';
 import 'beranda_kurir_screen.dart';
 import 'pesanan_kurir_screen.dart';
-import 'riwayat_kurir_screen.dart';
 
 class KurirHomeScreen extends StatefulWidget {
   const KurirHomeScreen({Key? key}) : super(key: key);
@@ -56,8 +55,6 @@ class _KurirHomeScreenState extends State<KurirHomeScreen> {
       case 1:
         return const PesananKurirScreen();
       case 2:
-        return const RiwayatKurirScreen();
-      case 3:
         return const AkunKurirScreen();
       default:
         return const BerandaKurirScreen();
@@ -86,8 +83,7 @@ class _KurirHomeScreenState extends State<KurirHomeScreen> {
             children: [
               _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Beranda'),
               _navItem(1, Icons.local_shipping_outlined, Icons.local_shipping_rounded, 'Pesanan'),
-              _navItem(2, Icons.history_rounded, Icons.history_rounded, 'Riwayat'),
-              _navItem(3, Icons.person_outline_rounded, Icons.person_rounded, 'Akun'),
+              _navItem(2, Icons.person_outline_rounded, Icons.person_rounded, 'Akun'),
             ],
           ),
         ),

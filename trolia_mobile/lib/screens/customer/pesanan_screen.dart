@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
+import '../../helpers/location_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import 'customer_home_screen.dart';
 import 'pilih_cara_belanja_sheet.dart';
@@ -707,6 +708,7 @@ class _PesananScreenState extends State<PesananScreen> {
                           Text(
                             pesanan.firstProductName ??
                                 'Pesanan ${PesananFormatHelper.formatNomorTransaksi(pesanan.id, pesanan.createdAt)}',
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: ResponsiveHelper.sp(context, 14),
@@ -715,107 +717,110 @@ class _PesananScreenState extends State<PesananScreen> {
                             ),
                           ),
                           SizedBox(height: ResponsiveHelper.hp(context, 0.2)),
-                          Row(
+                          Text(
+                            [
+                              _formatDate(pesanan.createdAt),
+                              if (pesanan.totalProducts > 1)
+                                '+${pesanan.totalProducts - 1} produk lainnya',
+                            ].join(' • '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: ResponsiveHelper.sp(context, 11),
+                              color: Colors.grey.shade500,
+                            ),
+                          ),
+                          SizedBox(height: ResponsiveHelper.hp(context, 0.7)),
+                          Wrap(
+                            spacing: ResponsiveHelper.wp(context, 1.6),
+                            runSpacing: ResponsiveHelper.hp(context, 0.7),
                             children: [
-                              Text(
-                                _formatDate(pesanan.createdAt),
-                                style: TextStyle(
-                                  fontSize: ResponsiveHelper.sp(context, 11),
-                                  color: Colors.grey.shade500,
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: ResponsiveHelper.wp(context, 2.7),
+                                  vertical: ResponsiveHelper.hp(context, 0.6),
+                                ),
+                                decoration: BoxDecoration(
+                                  color: statusBg,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      statusIcon,
+                                      size: ResponsiveHelper.sp(context, 13),
+                                      color: statusColor,
+                                    ),
+                                    SizedBox(
+                                      width: ResponsiveHelper.wp(context, 1.1),
+                                    ),
+                                    Text(
+                                      statusLabel,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: ResponsiveHelper.sp(
+                                          context,
+                                          11,
+                                        ),
+                                        fontWeight: FontWeight.w700,
+                                        color: statusColor,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              if (pesanan.totalProducts > 1) ...[
-                                Text(
-                                  '  •  ',
-                                  style: TextStyle(
-                                    fontSize: ResponsiveHelper.sp(context, 11),
-                                    color: Colors.grey.shade400,
+                              if (pesanan.luarJamOperasional)
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: ResponsiveHelper.wp(
+                                      context,
+                                      2.1,
+                                    ),
+                                    vertical: ResponsiveHelper.hp(context, 0.5),
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Color(0xFFFFF8E1),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: Color(0xFFFFB300),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.access_time_rounded,
+                                        size: ResponsiveHelper.sp(context, 12),
+                                        color: Color(0xFF6D4C00),
+                                      ),
+                                      SizedBox(
+                                        width: ResponsiveHelper.wp(
+                                          context,
+                                          1.1,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Diluar Jam Operasional',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: ResponsiveHelper.sp(
+                                            context,
+                                            10,
+                                          ),
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF6D4C00),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Text(
-                                  '+${pesanan.totalProducts - 1} produk lainnya',
-                                  style: TextStyle(
-                                    fontSize: ResponsiveHelper.sp(context, 11),
-                                    color: Colors.grey.shade500,
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ],
                       ),
-                    ),
-                    // Badge status
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: ResponsiveHelper.wp(context, 2.7),
-                            vertical: ResponsiveHelper.hp(context, 0.6),
-                          ),
-                          decoration: BoxDecoration(
-                            color: statusBg,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                statusIcon,
-                                size: ResponsiveHelper.sp(context, 13),
-                                color: statusColor,
-                              ),
-                              SizedBox(
-                                width: ResponsiveHelper.wp(context, 1.1),
-                              ),
-                              Text(
-                                statusLabel,
-                                style: TextStyle(
-                                  fontSize: ResponsiveHelper.sp(context, 11),
-                                  fontWeight: FontWeight.w700,
-                                  color: statusColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (pesanan.luarJamOperasional) ...[
-                          SizedBox(height: ResponsiveHelper.hp(context, 0.7)),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: ResponsiveHelper.wp(context, 2.1),
-                              vertical: ResponsiveHelper.hp(context, 0.5),
-                            ),
-                            decoration: BoxDecoration(
-                              color: Color(0xFFFFF8E1),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Color(0xFFFFB300)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.access_time_rounded,
-                                  size: ResponsiveHelper.sp(context, 12),
-                                  color: Color(0xFF6D4C00),
-                                ),
-                                SizedBox(
-                                  width: ResponsiveHelper.wp(context, 1.1),
-                                ),
-                                Text(
-                                  'Diluar Jam Operasional',
-                                  style: TextStyle(
-                                    fontSize: ResponsiveHelper.sp(context, 10),
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF6D4C00),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
                     ),
                   ],
                 ),
@@ -900,11 +905,13 @@ class _PesananScreenState extends State<PesananScreen> {
                                 height: ResponsiveHelper.hp(context, 0.1),
                               ),
                               Text(
-                                isPickup
-                                    ? (pesanan.toko != null
-                                          ? '${pesanan.toko!.nama}\n${pesanan.toko!.alamat}'
-                                          : pesanan.alamatPengiriman)
-                                    : pesanan.alamatPengiriman,
+                                LocationHelper.removePlusCodes(
+                                  isPickup
+                                      ? (pesanan.toko != null
+                                            ? '${pesanan.toko!.nama}\n${pesanan.toko!.alamat}'
+                                            : pesanan.alamatPengiriman)
+                                      : pesanan.alamatPengiriman,
+                                ),
                                 maxLines: isPickup ? 3 : 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(

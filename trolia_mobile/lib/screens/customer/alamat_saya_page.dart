@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../helpers/location_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../models/alamat_model.dart';
 import '../../providers/alamat_provider.dart';
@@ -442,7 +443,7 @@ class _AlamatSayaPageState extends State<AlamatSayaPage> {
                     SizedBox(width: ResponsiveHelper.wp(context, 2.1)),
                     Expanded(
                       child: Text(
-                        alamat.alamatLengkap,
+                        LocationHelper.removePlusCodes(alamat.alamatLengkap),
                         style: TextStyle(
                           fontSize: ResponsiveHelper.sp(context, 12),
                           color: Colors.grey.shade700,

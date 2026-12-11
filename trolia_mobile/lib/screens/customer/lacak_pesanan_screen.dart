@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:trolia_mobile/helpers/error_message_helper.dart';
+import '../../helpers/location_helper.dart';
 import '../../helpers/responsive_helper.dart';
 import '../../models/pesanan_model.dart';
 import '../../services/pesanan_service.dart';
@@ -338,7 +339,9 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> with WidgetsBin
               SizedBox(width: ResponsiveHelper.wp(context, 1.6)),
               Expanded(
                 child: Text(
-                  widget.pesanan.alamatPengiriman,
+                  LocationHelper.removePlusCodes(
+                    widget.pesanan.alamatPengiriman,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: ResponsiveHelper.sp(context, 12), color: Colors.grey.shade600, height: 1.4),

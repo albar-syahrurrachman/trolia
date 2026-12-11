@@ -47,6 +47,7 @@
             $pickupAlamat = $isPickup && isset($toko)
                 ? $toko->alamat
                 : ($pesanan->alamat_pengiriman ?? '-');
+            $pickupAlamat = remove_plus_codes_from_address($pickupAlamat);
         @endphp
         <span class="badge px-3 py-2 js-method-badge" id="js-method-badge" data-method="{{ $isPickup ? 'pickup' : 'delivery' }}" style="font-size:13px;border-radius:20px;background:{{ $isPickup ? '#E8F5E9' : '#D0E8FF' }};color:{{ $isPickup ? '#1B5E20' : '#0D47A1' }};margin-left:8px;">
             {{ $isPickup ? 'Pickup' : 'Delivery' }}

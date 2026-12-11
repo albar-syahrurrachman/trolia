@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:trolia_mobile/helpers/error_message_helper.dart';
+import '../../helpers/location_helper.dart';
 import '../../helpers/pesanan_format_helper.dart';
 import '../../helpers/notification_helper.dart';
 import '../../helpers/responsive_helper.dart';
@@ -353,7 +354,9 @@ class _RiwayatKurirScreenState extends State<RiwayatKurirScreen> with WidgetsBin
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      pengiriman.pesanan!.alamatPengiriman,
+                      LocationHelper.removePlusCodes(
+                        pengiriman.pesanan!.alamatPengiriman,
+                      ),
                       style: TextStyle(fontSize: ResponsiveHelper.sp(context, 13), color: Colors.grey),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
