@@ -640,7 +640,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
               GestureDetector(
                 onTap: () {
                   Navigator.of(context).pop();
-                  CustomerHomeScreen.bottomNavIndex.value = 1; // Promo
+                  CustomerHomeScreen.bottomNavIndex.value = 1;
                 },
                 child: Text(
                   'Lihat semua',
@@ -886,7 +886,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                     ElevatedButton(
                       onPressed: () {
                         Navigator.of(context).pop();
-                        CustomerHomeScreen.bottomNavIndex.value = 2; // Belanja
+                        CustomerHomeScreen.bottomNavIndex.value = 1;
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryGreen,

@@ -24,7 +24,6 @@ import 'cara_belanja_screen.dart';
 import 'kotak_masuk_screen.dart';
 import 'pemberitahuan_screen.dart';
 import 'belanja_screen.dart';
-import 'promo_screen.dart';
 import 'member_detail_screen.dart';
 import '../../helpers/cart_helper.dart';
 import '../../providers/cart_provider.dart';
@@ -36,6 +35,11 @@ class CustomerHomeScreen extends StatefulWidget {
 
   static final ValueNotifier<int> bottomNavIndex = ValueNotifier<int>(0);
   static final ValueNotifier<int> notifRefreshTrigger = ValueNotifier<int>(0);
+
+  static void openPromoProducts() {
+    BelanjaScreen.requestPromoFilter();
+    bottomNavIndex.value = 1;
+  }
 
   @override
   State<CustomerHomeScreen> createState() => _CustomerHomeScreenState();
@@ -505,14 +509,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     switch (_selectedIndex) {
       case 0:
         return _buildHomeTab();
-      case 3:
-        return const PesananScreen();
-      case 4:
-        return const ProfileScreen();
       case 2:
-        return const BelanjaScreen();
+        return const PesananScreen();
+      case 3:
+        return const ProfileScreen();
       case 1:
-        return const PromoScreen();
+        return const BelanjaScreen();
       default:
         return _buildHomeTab();
     }
@@ -1375,7 +1377,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
               ),
               const SizedBox(width: 8),
               GestureDetector(
-                onTap: () => CustomerHomeScreen.bottomNavIndex.value = 2,
+                onTap: () => CustomerHomeScreen.bottomNavIndex.value = 1,
                 behavior: HitTestBehavior.opaque,
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1674,24 +1676,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
               _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Beranda'),
               _navItem(
                 1,
-                Icons.local_offer_outlined,
-                Icons.local_offer_rounded,
-                'Promo',
-              ),
-              _navItem(
-                2,
                 Icons.storefront_outlined,
                 Icons.storefront_rounded,
                 'Belanja',
               ),
               _navItem(
-                3,
+                2,
                 Icons.receipt_long_outlined,
                 Icons.receipt_long_rounded,
                 'Pesanan',
               ),
               _navItem(
-                4,
+                3,
                 Icons.person_outline_rounded,
                 Icons.person_rounded,
                 'Akun',

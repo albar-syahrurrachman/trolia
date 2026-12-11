@@ -162,7 +162,7 @@ class _PemberitahuanScreenState extends State<PemberitahuanScreen>
       }
     }
 
-    CustomerHomeScreen.bottomNavIndex.value = 1;
+    CustomerHomeScreen.openPromoProducts();
     if (mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }

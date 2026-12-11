@@ -106,13 +106,13 @@ class _TroliaAppState extends State<TroliaApp> with WidgetsBindingObserver {
         }
 
         if (type == 'promo') {
-          print('=== FCM DEBUG: navigasi ke tab Promo ===');
+          print('=== FCM DEBUG: navigasi ke produk promo ===');
           if (mounted &&
               NotificationHelper.navigatorKey.currentContext != null) {
             Navigator.of(
               NotificationHelper.navigatorKey.currentContext!,
             ).popUntil((route) => route.isFirst);
-            CustomerHomeScreen.bottomNavIndex.value = 1;
+            CustomerHomeScreen.openPromoProducts();
           }
           return;
         }

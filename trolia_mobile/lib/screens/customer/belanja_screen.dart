@@ -13,6 +13,20 @@ import 'detail_barang_screen.dart';
 class BelanjaScreen extends StatefulWidget {
   const BelanjaScreen({Key? key}) : super(key: key);
 
+  static final ValueNotifier<int> _promoFilterRequest = ValueNotifier<int>(0);
+  static bool _promoFilterPending = false;
+
+  static void requestPromoFilter() {
+    _promoFilterPending = true;
+    _promoFilterRequest.value++;
+  }
+
+  static bool _consumePromoFilterRequest() {
+    final pending = _promoFilterPending;
+    _promoFilterPending = false;
+    return pending;
+  }
+
   @override
   State<BelanjaScreen> createState() => _BelanjaScreenState();
 }
@@ -38,6 +52,10 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
   @override
   void initState() {
     super.initState();
+    if (BelanjaScreen._consumePromoFilterRequest()) {
+      _hanyaPromo = true;
+    }
+    BelanjaScreen._promoFilterRequest.addListener(_handlePromoFilterRequest);
     _loadData();
     _searchFocus.addListener(() {
       setState(() => _searchFocused = _searchFocus.hasFocus);
@@ -46,9 +64,25 @@ class _BelanjaScreenState extends State<BelanjaScreen> {
 
   @override
   void dispose() {
+    BelanjaScreen._promoFilterRequest.removeListener(
+      _handlePromoFilterRequest,
+    );
     _searchController.dispose();
     _searchFocus.dispose();
     super.dispose();
+  }
+
+  void _handlePromoFilterRequest() {
+    if (!mounted) return;
+    BelanjaScreen._consumePromoFilterRequest();
+    setState(() {
+      _selectedKategoriId = null;
+      _minimumHarga = null;
+      _maksimumHarga = null;
+      _hanyaPromo = true;
+      _hanyaStokTersedia = false;
+      _searchController.clear();
+    });
   }
 
   Future<void> _loadData() async {
