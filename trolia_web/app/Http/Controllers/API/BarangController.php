@@ -34,6 +34,7 @@ class BarangController extends Controller
             'created_at' => $barang->created_at,
             'updated_at' => $barang->updated_at,
             'stok' => $stok ? $stok->jumlah : 0,
+            'jumlah_terjual' => (int) ($barang->jumlah_terjual ?? 0),
         ];
 
         if ($withDetail) {
@@ -61,7 +62,19 @@ class BarangController extends Controller
 
     public function index(Request $request)
     {
-        $barangs = Barang::with(['kategori', 'stokBarang'])->where('is_aktif', true)->get();
+        $barangs = Barang::with(['kategori', 'stokBarang'])
+            ->addSelect([
+                'jumlah_terjual' => \App\Models\DetailPesanan::query()
+                    ->selectRaw('COALESCE(SUM(detail_pesanans.jumlah), 0)')
+                    ->whereColumn('detail_pesanans.barang_id', 'barangs.id')
+                    ->whereHas(
+                        'pesanan',
+                        fn($query) => $query->whereNotIn('status', ['dibatalkan', 'pending'])
+                    ),
+            ])
+            ->where('is_aktif', true)
+            ->get();
+
         return response()->json($barangs->map(fn($barang) => $this->transformBarang($barang, false, $request->user())));
     }
 
