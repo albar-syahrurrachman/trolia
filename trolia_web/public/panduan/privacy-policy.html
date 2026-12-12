@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kebijakan Privasi — Trolia</title>
+<meta name="description" content="Kebijakan privasi Trolia — bagaimana kami mengumpulkan, menggunakan, dan melindungi data pengguna.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://trolia.coglinetech.com/panduan/privacy-policy.html">
+<link rel="icon" type="image/png" href="trolia_logo.png">
+<link rel="shortcut icon" type="image/png" href="trolia_logo.png">
+<link rel="apple-touch-icon" href="trolia_logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#2DB523;
+    --green-dark:#1B5E20;
+    --green-deep:#12401a;
+    --green-tint:#EAF8F1;
+    --green-tint-2:#E8F5E9;
+    --amber:#FFA000;
+    --amber-tint:#FFF8E1;
+    --blue:#0D47A1;
+    --blue-tint:#E3F2FD;
+    --ink:#1a1a2e;
+    --ink-soft:#5b6270;
+    --paper:#FBFDFB;
+    --card:#ffffff;
+    --line:#E7EEE8;
+    --radius-lg:22px;
+    --radius-md:16px;
+    --radius-sm:10px;
+    --wrap-max:1160px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  h1,h2,h3{font-family:'Sora',system-ui,sans-serif;letter-spacing:-0.01em;color:var(--green-deep);}
+  a{color:inherit;}
+  img{max-width:100%;display:block;}
+  .wrap{max-width:var(--wrap-max);margin:0 auto;padding:0 40px;}
+
+  /* header (sama seperti index.html) */
+  .site-header{border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:50;}
+  .site-header-inner{
+    max-width:var(--wrap-max);margin:0 auto;padding:20px 40px;
+    display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  }
+  .site-logo{height:50px;width:auto;display:block;}
+  .site-nav{display:flex;align-items:center;gap:28px;flex-wrap:wrap;}
+  .site-nav a{font-size:14px;font-weight:600;color:var(--ink-soft);text-decoration:none;transition:.15s;}
+  .site-nav a:hover{color:var(--green-dark);}
+
+  .lang-toggle-group{display:flex;align-items:center;gap:4px;background:var(--green-tint-2);padding:4px;border-radius:999px;}
+  .lang-toggle-btn{
+    border:none;background:transparent;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;
+    color:var(--ink-soft);cursor:pointer;transition:.15s;font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  }
+  .lang-toggle-btn.active{background:var(--green);color:#fff;box-shadow:0 3px 10px rgba(45,181,35,.35);}
+
+  @media(max-width:640px){
+    .site-header-inner{padding:16px 18px;gap:14px;}
+    .site-logo{height:42px;}
+    .site-nav{gap:16px;}
+    .site-nav a{font-size:12.5px;}
+  }
+
+  /* hero */
+  .page-hero{padding:48px 0 8px;}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
+    color:var(--green-dark);background:var(--green-tint-2);padding:6px 12px;border-radius:999px;margin-bottom:16px;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+  .page-hero h1{font-size:clamp(28px,4.6vw,42px);line-height:1.15;margin:0 0 12px;font-weight:800;}
+  .page-hero p.lede{font-size:15px;color:var(--ink-soft);line-height:1.7;margin:0 0 18px;max-width:640px;}
+  .updated{
+    display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:999px;
+  }
+  .updated svg{flex-shrink:0;}
+  .updated strong{color:var(--ink);font-weight:700;}
+
+  /* layout: sidebar + article */
+  .policy-layout{
+    max-width:var(--wrap-max);margin:0 auto;padding:34px 40px 70px;
+    display:grid;grid-template-columns:250px 1fr;gap:40px;align-items:start;
+  }
+  @media(max-width:900px){
+    .policy-layout{grid-template-columns:1fr;padding:28px 18px 50px;}
+  }
+
+  /* sidebar TOC */
+  .toc-card{
+    position:sticky;top:96px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius-md);padding:26px 24px;
+  }
+  @media(max-width:900px){.toc-card{position:static;margin-bottom:8px;}}
+  .toc-title{
+    font-family:'Sora',system-ui,sans-serif;font-size:16px;font-weight:700;color:var(--ink);
+    margin:0 0 20px;display:flex;align-items:center;gap:10px;
+  }
+  .toc-title svg{flex-shrink:0;}
+  .toc-nav{display:flex;flex-direction:column;gap:11px;}
+  .toc-link{
+    font-size:14px;color:var(--ink);text-decoration:none;
+    line-height:1.45;transition:color .15s;
+  }
+  .toc-link:hover{color:var(--green-dark);}
+
+  /* article / cards */
+  .policy-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius-lg);
+    padding:30px 32px;margin-bottom:24px;scroll-margin-top:96px;
+  }
+  @media(max-width:640px){.policy-card{padding:24px 20px;}}
+  .policy-card h2{
+    font-size:19px;margin:0 0 16px;font-weight:700;display:flex;align-items:center;gap:12px;
+  }
+  .policy-num{
+    display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+    width:30px;height:30px;border-radius:9px;background:var(--green-tint-2);
+    color:var(--green-dark);font-weight:700;font-size:13.5px;
+  }
+  .policy-card p{font-size:14px;line-height:1.75;color:#3d4450;margin:0 0 12px;}
+  .policy-card ul{margin:0 0 4px;padding-left:0;list-style:none;}
+  .policy-card li{
+    font-size:14px;line-height:1.7;color:#3d4450;margin-bottom:12px;padding-left:22px;position:relative;
+  }
+  .policy-card li:last-child{margin-bottom:0;}
+  .policy-card li::before{
+    content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--green);
+  }
+  .policy-card li strong{color:var(--ink);}
+
+  /* icon row (dipakai di beberapa section: judul + deskripsi berdampingan dengan icon) */
+  .icon-row{display:flex;gap:13px;margin-bottom:16px;}
+  .icon-row:last-child{margin-bottom:0;}
+  .icon-circle{
+    flex-shrink:0;width:36px;height:36px;border-radius:10px;background:var(--green-tint-2);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .icon-row-body h3{
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:700;
+    color:var(--ink);margin:0 0 4px;
+  }
+  .icon-row-body p{font-size:13.5px;line-height:1.65;color:#3d4450;margin:0;}
+
+  .callout{
+    display:flex;gap:12px;background:var(--green-tint);border-radius:var(--radius-md);
+    padding:16px 18px;margin-top:8px;
+  }
+  .callout .ic{flex-shrink:0;width:30px;height:30px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;}
+  .callout p{margin:0;font-size:13.3px;color:var(--green-deep);line-height:1.6;}
+  .callout strong{color:var(--green-dark);}
+
+  /* footer (sama seperti index.html) */
+  footer{background:#0F1A14;color:#B9C4BD;padding:52px 0 0;}
+  .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:36px;padding-bottom:36px;max-width:var(--wrap-max);margin:0 auto;padding-left:40px;padding-right:40px;}
+  @media(max-width:760px){.foot-grid{grid-template-columns:1fr;gap:30px;}}
+  .foot-brand{display:flex;align-items:center;gap:9px;margin-bottom:12px;}
+  .foot-brand img{height:34px;width:auto;}
+  .foot-desc{font-size:13px;color:#9AA79F;line-height:1.7;max-width:280px;margin:0;}
+  .foot-col-title{font-size:12px;font-weight:700;letter-spacing:.06em;color:#fff;margin:0 0 16px;text-transform:uppercase;}
+  .foot-menu{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;}
+  .foot-menu a{font-size:13.5px;color:#B9C4BD;text-decoration:none;transition:.15s;}
+  .foot-menu a:hover{color:#fff;}
+  .foot-partners{display:flex;flex-wrap:wrap;gap:10px;}
+  .foot-partner-chip{background:#fff;border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:center;}
+  .foot-partner-chip img{height:20px;width:auto;display:block;}
+  .foot-bottom{border-top:1px solid rgba(255,255,255,0.08);padding:18px 40px;max-width:var(--wrap-max);margin:0 auto;}
+  .foot-copy{font-size:12px;color:#7C8A81;margin:0;}
+
+  @media(max-width:640px){
+    .wrap{padding:0 18px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="site-header">
+  <div class="site-header-inner">
+    <a href="index.html" style="display:flex;">
+      <img src="trolia_logo.png" alt="Trolia" class="site-logo">
+    </a>
+    <nav class="site-nav">
+      <a href="index.html#top">Beranda</a>
+      <a href="index.html#mulai">Panduan Customer</a>
+      <a href="privacy-policy.html">Privasi & Keamanan</a>
+      <a href="delete-account.html">Hapus Akun</a>
+      <a href="index.html#bantuan">Bantuan</a>
+    </nav>
+    <div class="lang-toggle-group">
+      <button type="button" class="lang-toggle-btn" id="btn-en" onclick="setLang('en')">EN</button>
+      <button type="button" class="lang-toggle-btn active" id="btn-id" onclick="setLang('id')">ID</button>
+    </div>
+  </div>
+</div>
+
+<header class="page-hero">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span> <span class="lang-eyebrow">Privasi & Keamanan</span></span>
+    <h1 class="lang-title">Kebijakan Privasi Trolia</h1>
+    <p class="lede lang-lede">Kami menghargai kepercayaan kamu. Halaman ini menjelaskan data apa saja yang kami kumpulkan, bagaimana kami menggunakannya, dan bagaimana kamu bisa mengontrolnya.</p>
+    <span class="updated">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2DB523" stroke-width="2.2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+      <span class="lang-updated-label">Terakhir diperbarui:</span> <strong class="lang-updated-date">1 Agustus 2026</strong>
+    </span>
+  </div>
+</header>
+
+<div class="policy-layout">
+
+  <!-- Sidebar TOC -->
+  <aside class="toc-card">
+    <p class="toc-title">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2DB523" stroke-width="3.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      <span class="lang-toc">Halaman ini</span>
+    </p>
+    <nav class="toc-nav">
+      <a href="#overview" class="toc-link lang-nav-overview">Ikhtisar</a>
+      <a href="#data-collection" class="toc-link lang-nav-data-collection">Pengumpulan Data</a>
+      <a href="#camera-access" class="toc-link lang-nav-camera-access">Akses Kamera</a>
+      <a href="#notifications" class="toc-link lang-nav-notifications">Notifikasi Pengguna</a>
+      <a href="#data-usage" class="toc-link lang-nav-data-usage">Cara Kami Menggunakan Data</a>
+      <a href="#legal-basis" class="toc-link lang-nav-legal-basis">Dasar Hukum Pemrosesan</a>
+      <a href="#data-retention" class="toc-link lang-nav-data-retention">Penyimpanan Data</a>
+      <a href="#security" class="toc-link lang-nav-security">Langkah Keamanan</a>
+      <a href="#third-parties" class="toc-link lang-nav-third-parties">Berbagi Data Pihak Ketiga</a>
+      <a href="#your-rights" class="toc-link lang-nav-your-rights">Hak Data Anda</a>
+      <a href="#cookies" class="toc-link lang-nav-cookies">Cookie & Pelacakan</a>
+      <a href="#account-deletion" class="toc-link lang-nav-account-deletion">Penghapusan Akun & Penghapusan Data</a>
+      <a href="#contact" class="toc-link lang-nav-contact">Kontak & Dukungan</a>
+    </nav>
+  </aside>
+
+  <!-- Article -->
+  <article>
+
+    <div class="policy-card" id="overview">
+      <h2><span class="policy-num">1</span><span class="lang-overview-h">Ikhtisar</span></h2>
+      <p class="lang-overview-p1">Di Trolia, kami menghormati privasi kamu dan berkomitmen untuk transparan tentang cara kami mengumpulkan, menggunakan, dan melindungi data pribadimu. Kebijakan Privasi ini menjelaskan informasi apa yang kami kumpulkan, mengapa kami mengumpulkannya, dan pilihan apa yang kamu miliki terkait data tersebut.</p>
+      <p class="lang-overview-p2">Kebijakan ini berlaku untuk semua pengguna aplikasi Trolia — baik sebagai Pelanggan maupun Mitra — dan mencakup praktik kami terkait pengumpulan, pemrosesan, penyimpanan, dan keamanan data.</p>
+    </div>
+
+    <div class="policy-card" id="data-collection">
+      <h2><span class="policy-num">2</span><span class="lang-data-collection-h">Pengumpulan Data</span></h2>
+      <p class="lang-data-collection-p">Saat kamu mendaftar dan menggunakan aplikasi Trolia (baik sebagai pelanggan maupun mitra), kami mengumpulkan informasi berikut:</p>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-dc1-h">Data akun</h3><p class="lang-dc1-p">Nama lengkap, alamat email, nomor WhatsApp, kata sandi (tersimpan terenkripsi), tanggal lahir, jenis kelamin, dan status pernikahan.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-5H9v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-dc2-h">Data profil tambahan (khusus Mitra)</h3><p class="lang-dc2-p">Foto KTP, nama toko, foto toko, dan lokasi toko.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-dc3-h">Data alamat</h3><p class="lang-dc3-p">Alamat pengiriman yang kamu simpan, termasuk titik koordinat lokasi (latitude/longitude) untuk keperluan perhitungan ongkos kirim dan pelacakan pesanan.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-dc4-h">Data transaksi</h3><p class="lang-dc4-p">Riwayat pesanan, detail produk yang dibeli, metode pembayaran, dan bukti transfer yang kamu unggah.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-dc5-h">Data perangkat</h3><p class="lang-dc5-p">Token notifikasi (untuk mengirim pemberitahuan status pesanan) dan informasi teknis dasar perangkat yang kamu gunakan.</p></div>
+      </div>
+    </div>
+
+    <div class="policy-card" id="camera-access">
+      <h2><span class="policy-num">3</span><span class="lang-camera-h">Akses Kamera</span></h2>
+      <p class="lang-camera-p">Aplikasi kami meminta akses ke kamera perangkatmu untuk tujuan berikut:</p>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5 9 3h6l2 2"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-cam1-h">Verifikasi Mitra</h3><p class="lang-cam1-p">Mengambil foto KTP dan foto toko sebagai bagian dari proses pendaftaran dan verifikasi akun Mitra.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-3h6l2 3h4"/><rect x="3" y="12" width="18" height="7" rx="1.5"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-cam2-h">Bukti pengiriman</h3><p class="lang-cam2-p">Kurir menggunakan kamera untuk mengambil foto bukti saat pesanan selesai diantar.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-4 4-2-2-4 4"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-cam3-h">Foto profil dan bukti transfer</h3><p class="lang-cam3-p">Kamu dapat memilih atau memotret gambar untuk foto profil akun dan unggahan bukti pembayaran.</p></div>
+      </div>
+      <div class="callout">
+        <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2DB523" stroke-width="2.4"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+        <p class="lang-camera-note">Akses kamera hanya diminta ketika benar-benar dibutuhkan oleh fitur terkait, dan kamu bisa mencabut izin ini kapan saja lewat pengaturan perangkat. Mencabut izin bisa membuat sebagian fitur (mis. unggah foto KTP atau bukti kirim) tidak berfungsi.</p>
+      </div>
+    </div>
+
+    <div class="policy-card" id="notifications">
+      <h2><span class="policy-num">4</span><span class="lang-notif-h">Notifikasi Pengguna</span></h2>
+      <p class="lang-notif-p">Kami menggunakan notifikasi push (Firebase Cloud Messaging) dan pesan dalam aplikasi untuk menginformasikan aktivitas akun dan sistem, di antaranya:</p>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-nt1-h">Notifikasi status pesanan</h3><p class="lang-nt1-p">Pesanan diproses, dikirim, siap diambil, atau selesai.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-nt2-h">Notifikasi pembayaran</h3><p class="lang-nt2-p">Konfirmasi pembayaran diterima atau ditolak.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v3a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-nt3-h">Notifikasi info & update aplikasi</h3><p class="lang-nt3-p">Pembaruan versi aplikasi atau pengumuman umum dari tim Trolia.</p></div>
+      </div>
+      <p style="margin-top:16px;" class="lang-notif-p2">Izin notifikasi diminta saat kamu pertama kali menggunakan aplikasi dan dapat diatur ulang kapan saja lewat pengaturan perangkat.</p>
+    </div>
+
+    <div class="policy-card" id="data-usage">
+      <h2><span class="policy-num">5</span><span class="lang-usage-h">Cara Kami Menggunakan Data</span></h2>
+      <p class="lang-usage-p">Data yang kami kumpulkan digunakan semata-mata untuk mendukung layanan Trolia, di antaranya:</p>
+      <ul>
+        <li class="lang-usage-li1">Memproses dan mengantarkan pesananmu, termasuk menghitung biaya pengiriman berdasarkan jarak.</li>
+        <li class="lang-usage-li2">Mengirim notifikasi terkait status pesanan lewat aplikasi dan/atau WhatsApp.</li>
+        <li class="lang-usage-li3">Memverifikasi pembayaran yang kamu lakukan.</li>
+        <li class="lang-usage-li4">Meningkatkan kualitas layanan dan mencegah penyalahgunaan aplikasi (misalnya validasi kode voucher).</li>
+        <li class="lang-usage-li5">Menghubungi kamu jika ada kendala terkait pesanan atau akun.</li>
+      </ul>
+    </div>
+
+    <div class="policy-card" id="legal-basis">
+      <h2><span class="policy-num">6</span><span class="lang-legal-h">Dasar Hukum Pemrosesan</span></h2>
+      <p class="lang-legal-p">Kami memproses data pribadimu berdasarkan dasar berikut:</p>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-lg1-h">Pelaksanaan layanan</h3><p class="lang-lg1-p">Pemrosesan diperlukan agar kami bisa memproses pesanan dan menjalankan transaksi jual-beli di Trolia sesuai permintaanmu.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l-3 6a3 3 0 0 0 6 0l-3-6ZM19 7l-3 6a3 3 0 0 0 6 0l-3-6ZM5 7h14M8 21h8"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-lg2-h">Kewajiban hukum</h3><p class="lang-lg2-p">Mematuhi peraturan perundang-undangan yang berlaku di Indonesia terkait transaksi elektronik dan perlindungan konsumen.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5Z"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-lg3-h">Kepentingan sah</h3><p class="lang-lg3-p">Menjaga keamanan aplikasi, mencegah penyalahgunaan, dan meningkatkan kualitas layanan bagi seluruh pengguna.</p></div>
+      </div>
+    </div>
+
+    <div class="policy-card" id="data-retention">
+      <h2><span class="policy-num">7</span><span class="lang-retention-h">Penyimpanan Data</span></h2>
+      <p class="lang-retention-p1">Kami menyimpan data pengguna selama akun kamu masih aktif digunakan, ditambah jangka waktu wajar setelahnya untuk keperluan riwayat transaksi, penyelesaian sengketa, dan kepatuhan terhadap kewajiban hukum yang berlaku.</p>
+      <p class="lang-retention-p2">Jika kamu meminta penghapusan akun, data pribadi akan kami hapus sesuai proses pada bagian <strong class="lang-retention-strong">Penghapusan Akun & Penghapusan Data</strong> di bawah, kecuali data yang wajib dipertahankan lebih lama karena ketentuan hukum (misalnya catatan transaksi untuk keperluan pajak/pembukuan).</p>
+    </div>
+
+    <div class="policy-card" id="security">
+      <h2><span class="policy-num">8</span><span class="lang-security-h">Langkah Keamanan</span></h2>
+      <p class="lang-security-p">Kami menyimpan data kamu di server yang kami kelola dengan langkah pengamanan wajar, termasuk enkripsi kata sandi dan pembatasan akses hanya untuk pihak yang berkepentingan. Meski begitu, tidak ada sistem yang 100% bebas risiko — kami mendorong kamu untuk menjaga kerahasiaan kata sandi akunmu sendiri.</p>
+    </div>
+
+    <div class="policy-card" id="third-parties">
+      <h2><span class="policy-num">9</span><span class="lang-third-h">Berbagi Data Pihak Ketiga</span></h2>
+      <p class="lang-third-p">Kami tidak menjual data pribadimu kepada siapa pun. Data hanya dibagikan secara terbatas kepada:</p>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-3h6l2 3h4"/><rect x="3" y="12" width="18" height="7" rx="1.5"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-tp1-h">Kurir/toko terkait pesananmu</h3><p class="lang-tp1-p">Nama, alamat, dan nomor WhatsApp diperlukan agar pesanan bisa diantar dengan benar.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="6" rx="1.5"/><rect x="3" y="15" width="18" height="6" rx="1.5"/><path d="M7 6h.01M7 18h.01"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-tp2-h">Penyedia layanan teknis pihak ketiga</h3><p class="lang-tp2-p">Membantu operasional aplikasi, seperti layanan perhitungan rute (OSRM) untuk estimasi jarak pengiriman dan Firebase untuk pengiriman notifikasi.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l-3 6a3 3 0 0 0 6 0l-3-6ZM19 7l-3 6a3 3 0 0 0 6 0l-3-6ZM5 7h14M8 21h8"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-tp3-h">Otoritas hukum</h3><p class="lang-tp3-p">Apabila diwajibkan oleh peraturan perundang-undangan yang berlaku.</p></div>
+      </div>
+    </div>
+
+    <div class="policy-card" id="your-rights">
+      <h2><span class="policy-num">10</span><span class="lang-rights-h">Hak Data Anda</span></h2>
+      <p class="lang-rights-p">Kamu berhak untuk:</p>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-yr1-h">Lihat dan perbarui profil</h3><p class="lang-yr1-p">Melihat dan memperbarui data profil kapan saja lewat menu Akun di aplikasi.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-yr2-h">Minta penghapusan data</h3><p class="lang-yr2-p">Meminta penghapusan akun dan data terkait, dengan menghubungi tim kami.</p></div>
+      </div>
+      <div class="icon-row">
+        <div class="icon-circle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.5 8.5 0 0 1-4-1L3 20l1.1-5A8.4 8.4 0 1 1 21 11.5Z"/></svg></div>
+        <div class="icon-row-body"><h3 class="lang-yr3-h">Tanya penggunaan data</h3><p class="lang-yr3-p">Menanyakan bagaimana data kamu digunakan lewat kontak yang tersedia di bawah.</p></div>
+      </div>
+    </div>
+
+    <div class="policy-card" id="cookies">
+      <h2><span class="policy-num">11</span><span class="lang-cookies-h">Cookie & Pelacakan</span></h2>
+      <p class="lang-cookies-p1">Aplikasi mobile Trolia tidak menggunakan cookie. Firebase yang kami gunakan murni untuk keperluan pengiriman notifikasi (FCM), bukan untuk melacak perilaku pengguna.</p>
+      <p class="lang-cookies-p2">Halaman panduan ini (situs web) juga tidak memasang cookie pelacakan atau layanan iklan/analitik pihak ketiga apa pun.</p>
+    </div>
+
+    <div class="policy-card" id="account-deletion">
+      <h2><span class="policy-num">12</span><span class="lang-deletion-h">Penghapusan Akun & Penghapusan Data</span></h2>
+      <p class="lang-deletion-p">Saat ini fitur hapus akun mandiri belum tersedia di dalam aplikasi. Untuk meminta penghapusan akun dan data pribadi terkait, silakan hubungi admin kami melalui WhatsApp — permintaanmu akan diproses secara manual oleh tim kami.</p>
+      <div class="callout">
+        <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2DB523" stroke-width="2.4"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.5 8.5 0 0 1-4-1L3 20l1.1-5A8.4 8.4 0 1 1 21 11.5Z"/></svg></div>
+        <p><span class="lang-deletion-callout-pre">Kirim permintaan penghapusan akun lewat </span><strong><a href="https://wa.me/6281990608817?text=Halo%20Trolia%2C%20saya%20ingin%20meminta%20penghapusan%20akun%20dan%20data%20pribadi%20saya." target="_blank" rel="noopener" style="color:var(--green-dark);" class="lang-deletion-wa-link">WhatsApp Admin Trolia</a></strong><span class="lang-deletion-callout-post">. Beberapa data seperti catatan transaksi tetap dapat kami simpan lebih lama jika diwajibkan oleh hukum.</span></p>
+      </div>
+    </div>
+
+    <div class="policy-card" id="contact">
+      <h2><span class="policy-num">13</span><span class="lang-contact-h">Kontak & Dukungan</span></h2>
+      <p class="lang-contact-p">Ada pertanyaan soal privasi datamu? Kontak tim kami kapan saja.</p>
+      <div class="callout">
+        <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2DB523" stroke-width="2.4"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.5 8.5 0 0 1-4-1L3 20l1.1-5A8.4 8.4 0 1 1 21 11.5Z"/></svg></div>
+        <p><span class="lang-contact-callout-pre">Hubungi kami lewat </span><strong><a href="https://wa.me/6281990608817?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20kebijakan%20privasi." target="_blank" rel="noopener" style="color:var(--green-dark);" class="lang-contact-wa-link">WhatsApp</a></strong><span class="lang-contact-callout-post">, atau lewat menu Chat di aplikasi.</span></p>
+      </div>
+    </div>
+
+  </article>
+</div>
+
+<footer>
+  <div class="foot-grid">
+    <div>
+      <div class="foot-brand">
+        <img src="trolia_logo.png" alt="Trolia">
+      </div>
+      <p class="foot-desc lang-foot-desc">Aplikasi belanja kebutuhan sehari-hari dari Trolia — belanja mudah, harga hemat, bisa diantar atau diambil sendiri di toko.</p>
+    </div>
+    <div>
+      <p class="foot-col-title lang-foot-menu-title">Menu</p>
+      <ul class="foot-menu">
+        <li><a href="index.html#top" class="lang-menu-home">Beranda</a></li>
+        <li><a href="index.html#mulai" class="lang-menu-guide">Panduan Customer</a></li>
+        <li><a href="privacy-policy.html" class="lang-menu-privacy">Privasi & Keamanan</a></li>
+        <li><a href="delete-account.html">Hapus Akun</a></li>
+        <li><a href="index.html#bantuan" class="lang-menu-help">Bantuan</a></li>
+        <li><a href="https://wa.me/6281990608817?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener" class="lang-menu-contact">Hubungi Kami</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="foot-col-title lang-foot-supported-title">Didukung Oleh</p>
+      <div class="foot-partners">
+        <div class="foot-partner-chip"><img src="logo-cogline.png" alt="Cogline"></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="foot-copy lang-foot-copy">&copy; 2026 Trolia. All Rights Reserved.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var translations = {
+    id: {
+      'eyebrow':'Privasi & Keamanan',
+      'title':'Kebijakan Privasi Trolia',
+      'lede':'Kami menghargai kepercayaan kamu. Halaman ini menjelaskan data apa saja yang kami kumpulkan, bagaimana kami menggunakannya, dan bagaimana kamu bisa mengontrolnya.',
+      'updated-label':'Terakhir diperbarui:',
+      'updated-date':'1 Agustus 2026',
+      'toc':'Halaman ini',
+      'nav-overview':'Ikhtisar',
+      'nav-data-collection':'Pengumpulan Data',
+      'nav-camera-access':'Akses Kamera',
+      'nav-notifications':'Notifikasi Pengguna',
+      'nav-data-usage':'Cara Kami Menggunakan Data',
+      'nav-legal-basis':'Dasar Hukum Pemrosesan',
+      'nav-data-retention':'Penyimpanan Data',
+      'nav-security':'Langkah Keamanan',
+      'nav-third-parties':'Berbagi Data Pihak Ketiga',
+      'nav-your-rights':'Hak Data Anda',
+      'nav-cookies':'Cookie & Pelacakan',
+      'nav-account-deletion':'Penghapusan Akun & Penghapusan Data',
+      'nav-contact':'Kontak & Dukungan',
+      'overview-h':'Ikhtisar',
+      'overview-p1':'Di Trolia, kami menghormati privasi kamu dan berkomitmen untuk transparan tentang cara kami mengumpulkan, menggunakan, dan melindungi data pribadimu. Kebijakan Privasi ini menjelaskan informasi apa yang kami kumpulkan, mengapa kami mengumpulkannya, dan pilihan apa yang kamu miliki terkait data tersebut.',
+      'overview-p2':'Kebijakan ini berlaku untuk semua pengguna aplikasi Trolia — baik sebagai Pelanggan maupun Mitra — dan mencakup praktik kami terkait pengumpulan, pemrosesan, penyimpanan, dan keamanan data.',
+      'data-collection-h':'Pengumpulan Data',
+      'data-collection-p':'Saat kamu mendaftar dan menggunakan aplikasi Trolia (baik sebagai pelanggan maupun mitra), kami mengumpulkan informasi berikut:',
+      'dc1-h':'Data akun','dc1-p':'Nama lengkap, alamat email, nomor WhatsApp, kata sandi (tersimpan terenkripsi), tanggal lahir, jenis kelamin, dan status pernikahan.',
+      'dc2-h':'Data profil tambahan (khusus Mitra)','dc2-p':'Foto KTP, nama toko, foto toko, dan lokasi toko.',
+      'dc3-h':'Data alamat','dc3-p':'Alamat pengiriman yang kamu simpan, termasuk titik koordinat lokasi (latitude/longitude) untuk keperluan perhitungan ongkos kirim dan pelacakan pesanan.',
+      'dc4-h':'Data transaksi','dc4-p':'Riwayat pesanan, detail produk yang dibeli, metode pembayaran, dan bukti transfer yang kamu unggah.',
+      'dc5-h':'Data perangkat','dc5-p':'Token notifikasi (untuk mengirim pemberitahuan status pesanan) dan informasi teknis dasar perangkat yang kamu gunakan.',
+      'camera-h':'Akses Kamera',
+      'camera-p':'Aplikasi kami meminta akses ke kamera perangkatmu untuk tujuan berikut:',
+      'cam1-h':'Verifikasi Mitra','cam1-p':'Mengambil foto KTP dan foto toko sebagai bagian dari proses pendaftaran dan verifikasi akun Mitra.',
+      'cam2-h':'Bukti pengiriman','cam2-p':'Kurir menggunakan kamera untuk mengambil foto bukti saat pesanan selesai diantar.',
+      'cam3-h':'Foto profil dan bukti transfer','cam3-p':'Kamu dapat memilih atau memotret gambar untuk foto profil akun dan unggahan bukti pembayaran.',
+      'camera-note':'Akses kamera hanya diminta ketika benar-benar dibutuhkan oleh fitur terkait, dan kamu bisa mencabut izin ini kapan saja lewat pengaturan perangkat. Mencabut izin bisa membuat sebagian fitur (mis. unggah foto KTP atau bukti kirim) tidak berfungsi.',
+      'notif-h':'Notifikasi Pengguna',
+      'notif-p':'Kami menggunakan notifikasi push (Firebase Cloud Messaging) dan pesan dalam aplikasi untuk menginformasikan aktivitas akun dan sistem, di antaranya:',
+      'nt1-h':'Notifikasi status pesanan','nt1-p':'Pesanan diproses, dikirim, siap diambil, atau selesai.',
+      'nt2-h':'Notifikasi pembayaran','nt2-p':'Konfirmasi pembayaran diterima atau ditolak.',
+      'nt3-h':'Notifikasi info & update aplikasi','nt3-p':'Pembaruan versi aplikasi atau pengumuman umum dari tim Trolia.',
+      'notif-p2':'Izin notifikasi diminta saat kamu pertama kali menggunakan aplikasi dan dapat diatur ulang kapan saja lewat pengaturan perangkat.',
+      'usage-h':'Cara Kami Menggunakan Data',
+      'usage-p':'Data yang kami kumpulkan digunakan semata-mata untuk mendukung layanan Trolia, di antaranya:',
+      'usage-li1':'Memproses dan mengantarkan pesananmu, termasuk menghitung biaya pengiriman berdasarkan jarak.',
+      'usage-li2':'Mengirim notifikasi terkait status pesanan lewat aplikasi dan/atau WhatsApp.',
+      'usage-li3':'Memverifikasi pembayaran yang kamu lakukan.',
+      'usage-li4':'Meningkatkan kualitas layanan dan mencegah penyalahgunaan aplikasi (misalnya validasi kode voucher).',
+      'usage-li5':'Menghubungi kamu jika ada kendala terkait pesanan atau akun.',
+      'legal-h':'Dasar Hukum Pemrosesan',
+      'legal-p':'Kami memproses data pribadimu berdasarkan dasar berikut:',
+      'lg1-h':'Pelaksanaan layanan','lg1-p':'Pemrosesan diperlukan agar kami bisa memproses pesanan dan menjalankan transaksi jual-beli di Trolia sesuai permintaanmu.',
+      'lg2-h':'Kewajiban hukum','lg2-p':'Mematuhi peraturan perundang-undangan yang berlaku di Indonesia terkait transaksi elektronik dan perlindungan konsumen.',
+      'lg3-h':'Kepentingan sah','lg3-p':'Menjaga keamanan aplikasi, mencegah penyalahgunaan, dan meningkatkan kualitas layanan bagi seluruh pengguna.',
+      'retention-h':'Penyimpanan Data',
+      'retention-p1':'Kami menyimpan data pengguna selama akun kamu masih aktif digunakan, ditambah jangka waktu wajar setelahnya untuk keperluan riwayat transaksi, penyelesaian sengketa, dan kepatuhan terhadap kewajiban hukum yang berlaku.',
+      'retention-p2':'Jika kamu meminta penghapusan akun, data pribadi akan kami hapus sesuai proses pada bagian {strong} di bawah, kecuali data yang wajib dipertahankan lebih lama karena ketentuan hukum (misalnya catatan transaksi untuk keperluan pajak/pembukuan).',
+      'retention-strong':'Penghapusan Akun & Penghapusan Data',
+      'security-h':'Langkah Keamanan',
+      'security-p':'Kami menyimpan data kamu di server yang kami kelola dengan langkah pengamanan wajar, termasuk enkripsi kata sandi dan pembatasan akses hanya untuk pihak yang berkepentingan. Meski begitu, tidak ada sistem yang 100% bebas risiko — kami mendorong kamu untuk menjaga kerahasiaan kata sandi akunmu sendiri.',
+      'third-h':'Berbagi Data Pihak Ketiga',
+      'third-p':'Kami tidak menjual data pribadimu kepada siapa pun. Data hanya dibagikan secara terbatas kepada:',
+      'tp1-h':'Kurir/toko terkait pesananmu','tp1-p':'Nama, alamat, dan nomor WhatsApp diperlukan agar pesanan bisa diantar dengan benar.',
+      'tp2-h':'Penyedia layanan teknis pihak ketiga','tp2-p':'Membantu operasional aplikasi, seperti layanan perhitungan rute (OSRM) untuk estimasi jarak pengiriman dan Firebase untuk pengiriman notifikasi.',
+      'tp3-h':'Otoritas hukum','tp3-p':'Apabila diwajibkan oleh peraturan perundang-undangan yang berlaku.',
+      'rights-h':'Hak Data Anda',
+      'rights-p':'Kamu berhak untuk:',
+      'yr1-h':'Lihat dan perbarui profil','yr1-p':'Melihat dan memperbarui data profil kapan saja lewat menu Akun di aplikasi.',
+      'yr2-h':'Minta penghapusan data','yr2-p':'Meminta penghapusan akun dan data terkait, dengan menghubungi tim kami.',
+      'yr3-h':'Tanya penggunaan data','yr3-p':'Menanyakan bagaimana data kamu digunakan lewat kontak yang tersedia di bawah.',
+      'cookies-h':'Cookie & Pelacakan',
+      'cookies-p1':'Aplikasi mobile Trolia tidak menggunakan cookie. Firebase yang kami gunakan murni untuk keperluan pengiriman notifikasi (FCM), bukan untuk melacak perilaku pengguna.',
+      'cookies-p2':'Halaman panduan ini (situs web) juga tidak memasang cookie pelacakan atau layanan iklan/analitik pihak ketiga apa pun.',
+      'deletion-h':'Penghapusan Akun & Penghapusan Data',
+      'deletion-p':'Saat ini fitur hapus akun mandiri belum tersedia di dalam aplikasi. Untuk meminta penghapusan akun dan data pribadi terkait, silakan hubungi admin kami melalui WhatsApp — permintaanmu akan diproses secara manual oleh tim kami.',
+      'deletion-callout-pre':'Kirim permintaan penghapusan akun lewat ',
+      'deletion-wa-link':'WhatsApp Admin Trolia',
+      'deletion-callout-post':'. Beberapa data seperti catatan transaksi tetap dapat kami simpan lebih lama jika diwajibkan oleh hukum.',
+      'contact-h':'Kontak & Dukungan',
+      'contact-p':'Ada pertanyaan soal privasi datamu? Kontak tim kami kapan saja.',
+      'contact-callout-pre':'Hubungi kami lewat ',
+      'contact-wa-link':'WhatsApp',
+      'contact-callout-post':', atau lewat menu Chat di aplikasi.',
+      'foot-desc':'Aplikasi belanja kebutuhan sehari-hari dari Trolia — belanja mudah, harga hemat, bisa diantar atau diambil sendiri di toko.',
+      'foot-menu-title':'Menu',
+      'foot-supported-title':'Didukung Oleh',
+      'foot-copy':'© 2026 Trolia. All Rights Reserved.',
+      'menu-home':'Beranda','menu-guide':'Panduan Customer','menu-privacy':'Privasi & Keamanan','menu-help':'Bantuan','menu-contact':'Hubungi Kami'
+    },
+    en: {
+      'eyebrow':'Privacy & Security',
+      'title':'Trolia Privacy Policy',
+      'lede':'We value your trust. This page explains what data we collect, how we use it, and how you can control it.',
+      'updated-label':'Last updated:',
+      'updated-date':'August 1, 2026',
+      'toc':'On this page',
+      'nav-overview':'Overview',
+      'nav-data-collection':'Data Collection',
+      'nav-camera-access':'Camera Access',
+      'nav-notifications':'User Notifications',
+      'nav-data-usage':'How We Use Your Data',
+      'nav-legal-basis':'Legal Basis for Processing',
+      'nav-data-retention':'Data Retention',
+      'nav-security':'Security Measures',
+      'nav-third-parties':'Third-Party Data Sharing',
+      'nav-your-rights':'Your Data Rights',
+      'nav-cookies':'Cookies & Tracking',
+      'nav-account-deletion':'Account & Data Deletion',
+      'nav-contact':'Contact & Support',
+      'overview-h':'Overview',
+      'overview-p1':'At Trolia, we respect your privacy and are committed to being transparent about how we collect, use, and protect your personal data. This Privacy Policy explains what information we gather, why we collect it, and what choices you have regarding your data.',
+      'overview-p2':'This policy applies to all users of the Trolia app — both Customers and Partners (Mitra) — and covers our practices around data collection, processing, storage, and security.',
+      'data-collection-h':'Data Collection',
+      'data-collection-p':'When you register and use the Trolia app (as a customer or a partner), we collect the following information:',
+      'dc1-h':'Account data','dc1-p':'Full name, email address, WhatsApp number, password (stored encrypted), date of birth, gender, and marital status.',
+      'dc2-h':'Additional profile data (Partners only)','dc2-p':'ID card photo, store name, store photo, and store location.',
+      'dc3-h':'Address data','dc3-p':'The delivery address you save, including location coordinates (latitude/longitude) used to calculate shipping cost and track orders.',
+      'dc4-h':'Transaction data','dc4-p':'Order history, purchased product details, payment method, and transfer proof you upload.',
+      'dc5-h':'Device data','dc5-p':'Notification token (used to send order status alerts) and basic technical information about the device you use.',
+      'camera-h':'Camera Access',
+      'camera-p':'Our app requests access to your device camera for the following purposes:',
+      'cam1-h':'Partner verification','cam1-p':'Capturing an ID card photo and store photo as part of Partner account registration and verification.',
+      'cam2-h':'Delivery proof','cam2-p':'Couriers use the camera to take a proof photo once an order is delivered.',
+      'cam3-h':'Profile photo and payment proof','cam3-p':'You can choose or capture an image for your profile photo and payment proof upload.',
+      'camera-note':'Camera access is only requested when actually needed by the related feature, and you can revoke this permission anytime via your device settings. Revoking it may disable related features (e.g. uploading an ID photo or delivery proof).',
+      'notif-h':'User Notifications',
+      'notif-p':'We use push notifications (Firebase Cloud Messaging) and in-app messages to keep you informed about account and system activity, including:',
+      'nt1-h':'Order status notifications','nt1-p':'Order processed, shipped, ready for pickup, or completed.',
+      'nt2-h':'Payment notifications','nt2-p':'Confirmation that a payment was accepted or rejected.',
+      'nt3-h':'App info & update notifications','nt3-p':'App version updates or general announcements from the Trolia team.',
+      'notif-p2':'Notification permission is requested the first time you use the app and can be changed anytime via your device settings.',
+      'usage-h':'How We Use Your Data',
+      'usage-p':'The data we collect is used solely to support Trolia services, including:',
+      'usage-li1':'Processing and delivering your orders, including calculating shipping cost based on distance.',
+      'usage-li2':'Sending order status notifications through the app and/or WhatsApp.',
+      'usage-li3':'Verifying the payments you make.',
+      'usage-li4':'Improving service quality and preventing app misuse (e.g. voucher code validation).',
+      'usage-li5':'Contacting you if there is an issue with an order or your account.',
+      'legal-h':'Legal Basis for Processing',
+      'legal-p':'We process your personal data based on the following grounds:',
+      'lg1-h':'Performance of service','lg1-p':'Processing is necessary so we can process orders and carry out buy-sell transactions on Trolia as you request.',
+      'lg2-h':'Legal obligation','lg2-p':'Complying with applicable Indonesian laws related to electronic transactions and consumer protection.',
+      'lg3-h':'Legitimate interest','lg3-p':'Maintaining app security, preventing misuse, and improving service quality for all users.',
+      'retention-h':'Data Retention',
+      'retention-p1':'We retain user data for as long as your account remains active, plus a reasonable period afterward for transaction history, dispute resolution, and compliance with applicable legal obligations.',
+      'retention-p2':'If you request account deletion, your personal data will be removed according to the process described in {strong} below, except for data that must be retained longer due to legal requirements (e.g. transaction records for tax/bookkeeping purposes).',
+      'retention-strong':'Account & Data Deletion',
+      'security-h':'Security Measures',
+      'security-p':'We store your data on servers we manage with reasonable security measures, including password encryption and access restricted to authorized personnel only. That said, no system is 100% risk-free — we encourage you to keep your own account password confidential.',
+      'third-h':'Third-Party Data Sharing',
+      'third-p':'We do not sell your personal data to anyone. Data is only shared in limited circumstances with:',
+      'tp1-h':'Courier/store related to your order','tp1-p':'Name, address, and WhatsApp number are needed so your order can be delivered correctly.',
+      'tp2-h':'Third-party technical service providers','tp2-p':'Support app operations, such as a routing service (OSRM) for delivery distance estimates and Firebase for sending notifications.',
+      'tp3-h':'Legal authorities','tp3-p':'When required by applicable laws and regulations.',
+      'rights-h':'Your Data Rights',
+      'rights-p':'You have the right to:',
+      'yr1-h':'View and update your profile','yr1-p':'View and update your profile data anytime via the Account menu in the app.',
+      'yr2-h':'Request data deletion','yr2-p':'Request deletion of your account and related data by contacting our team.',
+      'yr3-h':'Ask about data usage','yr3-p':'Ask how your data is used via the contact information available below.',
+      'cookies-h':'Cookies & Tracking',
+      'cookies-p1':'The Trolia mobile app does not use cookies. The Firebase service we use is solely for sending notifications (FCM), not for tracking user behavior.',
+      'cookies-p2':'This guide website also does not set any tracking cookies or use any third-party advertising/analytics service.',
+      'deletion-h':'Account & Data Deletion',
+      'deletion-p':'A self-service account deletion feature is not yet available in the app. To request deletion of your account and related personal data, please contact our admin via WhatsApp — your request will be processed manually by our team.',
+      'deletion-callout-pre':'Send an account deletion request via ',
+      'deletion-wa-link':'Trolia Admin WhatsApp',
+      'deletion-callout-post':'. Some data, such as transaction records, may still be retained longer if required by law.',
+      'contact-h':'Contact & Support',
+      'contact-p':'Have a question about your privacy? Contact our team anytime.',
+      'contact-callout-pre':'Contact us via ',
+      'contact-wa-link':'WhatsApp',
+      'contact-callout-post':', or through the Chat menu in the app.',
+      'foot-desc':'Trolia is a daily-needs shopping app — easy shopping, affordable prices, delivered or picked up at the store.',
+      'foot-menu-title':'Menu',
+      'foot-supported-title':'Supported By',
+      'foot-copy':'© 2026 Trolia. All Rights Reserved.',
+      'menu-home':'Home','menu-guide':'Customer Guide','menu-privacy':'Privacy & Security','menu-help':'Help','menu-contact':'Contact Us'
+    }
+  };
+
+  function setLang(lang){
+    var t = translations[lang];
+    document.documentElement.lang = lang;
+    document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+    document.getElementById('btn-id').classList.toggle('active', lang === 'id');
+
+    Object.keys(t).forEach(function(key){
+      if(key === 'retention-p2' || key === 'retention-strong') return;
+      document.querySelectorAll('.lang-' + key).forEach(function(el){ el.textContent = t[key]; });
+    });
+
+    // paragraf dengan tag <strong> di tengah kalimat
+    var retP2 = document.querySelector('.lang-retention-p2');
+    if(retP2){
+      var parts = t['retention-p2'].split('{strong}');
+      retP2.innerHTML = parts[0] + '<strong class="lang-retention-strong">' + t['retention-strong'] + '</strong>' + parts[1];
+    }
+
+    document.title = (lang === 'id' ? 'Kebijakan Privasi — Trolia' : 'Privacy Policy — Trolia');
+    localStorage.setItem('trolia-lang', lang);
+  }
+  window.setLang = setLang;
+
+  var saved = localStorage.getItem('trolia-lang') || 'id';
+  setLang(saved);
+})();
+</script>
+
+</body>
+</html>

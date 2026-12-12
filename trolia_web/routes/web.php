@@ -18,6 +18,8 @@ use App\Http\Controllers\Admin\AdminChatController;
 use App\Http\Controllers\Admin\NotifikasiInfoController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\VoucherController;
+use App\Http\Controllers\LandingAssetController;
+use App\Http\Controllers\LandingPageController;
 use Illuminate\Support\Facades\Route;
 
 // Asset Links untuk Android App Links verification
@@ -57,6 +59,9 @@ Route::get('/delete-account', function () {
     return view('delete-account');
 })->name('delete-account');
 
+Route::get('/panduan/{path?}', [LandingAssetController::class, 'show'])
+    ->where('path', '.*');
+
 // Deep link untuk mobile app - menampilkan halaman produk dengan Open Graph meta tags
 Route::get('/produk/{id}', function ($id) {
     // Fetch produk dari database
@@ -83,8 +88,8 @@ Route::get('/produk/{id}', function ($id) {
     ]);
 })->name('produk.show');
 
-// Redirect root ke admin login
-Route::get('/', fn() => redirect()->route('admin.login'));
+// Sajikan landing page dengan URL domain utama tetap aktif.
+Route::get('/', LandingPageController::class);
 
 // Admin Auth Routes
 Route::get('/admin/login', [AuthController::class, 'showLogin'])->name('admin.login');

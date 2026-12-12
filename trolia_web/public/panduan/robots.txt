@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://trolia.coglinetech.com/panduan/sitemap.xml
