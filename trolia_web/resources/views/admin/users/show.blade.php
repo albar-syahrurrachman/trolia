@@ -28,7 +28,7 @@
             <h6 style="font-weight:700;color:#1a1a2e;margin:0;">Info Profil</h6>
         </div>
         <div style="padding:8px 24px;">
-            <table style="width:100%;border-collapse:collapse;">
+            <table class="admin-user-detail-table" style="width:100%;border-collapse:collapse;">
                 <tr style="border-bottom:1px solid #f5f5f5;">
                     <td style="padding:12px 0;font-size:13px;color:#888;width:160px;">Nama</td>
                     <td style="padding:12px 0;font-size:13.5px;font-weight:600;color:#1a1a2e;">{{ $user->name }}</td>
@@ -56,7 +56,7 @@
             <h6 style="font-weight:700;color:#1a1a2e;margin:0;">Nomor HP &amp; Email</h6>
         </div>
         <div style="padding:8px 24px;">
-            <table style="width:100%;border-collapse:collapse;">
+            <table class="admin-user-detail-table" style="width:100%;border-collapse:collapse;">
                 <tr style="border-bottom:1px solid #f5f5f5;">
                     <td style="padding:12px 0;font-size:13px;color:#888;width:160px;">Nomor Handphone</td>
                     <td style="padding:12px 0;font-size:13.5px;color:#333;">{{ format_phone_local($user->whatsapp) }}</td>
@@ -88,7 +88,7 @@
             <h6 style="font-weight:700;color:#1a1a2e;margin:0;">Informasi Akun</h6>
         </div>
         <div style="padding:8px 24px;">
-            <table style="width:100%;border-collapse:collapse;">
+            <table class="admin-user-detail-table" style="width:100%;border-collapse:collapse;">
                 <tr style="border-bottom:1px solid #f5f5f5;">
                     <td style="padding:12px 0;font-size:13px;color:#888;width:160px;">Role</td>
                     <td style="padding:12px 0;">
@@ -121,7 +121,7 @@
                 <h6 style="font-weight:700;color:#1a1a2e;margin:0;">Detail Mitra</h6>
             </div>
             <div style="padding:8px 24px;">
-                <table style="width:100%;border-collapse:collapse;">
+                <table class="admin-user-detail-table" style="width:100%;border-collapse:collapse;">
                     <tr style="border-bottom:1px solid #f5f5f5;">
                         <td style="padding:12px 0;font-size:13px;color:#888;width:140px;">Nama Toko</td>
                         <td style="padding:12px 0;font-size:13.5px;color:#333;">{{ $user->nama_toko ?? 'Belum diisi' }}</td>

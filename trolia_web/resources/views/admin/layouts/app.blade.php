@@ -33,6 +33,9 @@
 
         /* Navbar */
         .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1040;
             background-color: var(--trolia-primary);
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
             border-bottom: 1px solid rgba(255, 255, 255, 0.18);
@@ -152,10 +155,15 @@
 
         /* Sidebar */
         .sidebar {
+            position: sticky;
+            top: var(--admin-navbar-height, 58px);
             width: 250px;
+            height: calc(100vh - var(--admin-navbar-height, 58px));
             background-color: var(--trolia-secondary);
             flex-shrink: 0;
+            align-self: flex-start;
             overflow-y: auto;
+            overscroll-behavior: contain;
             box-shadow: 2px 0 8px rgba(0, 0, 0, 0.08);
             display: flex;
             flex-direction: column;
@@ -531,6 +539,171 @@
             }
         }
 
+        .admin-sidebar-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            border-radius: 0.65rem;
+            background: transparent;
+            color: #fff;
+            font-size: 1.25rem;
+        }
+        .admin-sidebar-toggle:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 3px;
+        }
+        .admin-sidebar-backdrop {
+            display: none;
+        }
+        .main-content {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .main-content > * {
+            max-width: 100%;
+        }
+
+        @media (max-width: 991.98px) {
+            .navbar {
+                position: sticky;
+                top: 0;
+                z-index: 1040;
+                flex-wrap: nowrap;
+                gap: 0.5rem;
+                padding: 0.5rem 0.75rem !important;
+            }
+            .admin-sidebar-toggle {
+                display: inline-flex;
+                flex: 0 0 auto;
+            }
+            .navbar > a {
+                flex: 0 0 auto;
+            }
+            .navbar > a img {
+                height: 38px !important;
+                max-width: 112px;
+            }
+            .navbar .ms-auto {
+                min-width: 0;
+                gap: 0.25rem;
+            }
+            .navbar .position-relative.me-3 {
+                margin-right: 0.5rem !important;
+            }
+            .navbar .dropdown-toggle > span {
+                display: none !important;
+            }
+            #notif-dropdown {
+                width: min(320px, calc(100vw - 24px)) !important;
+                max-width: calc(100vw - 24px);
+            }
+            .layout-wrapper {
+                min-height: calc(100vh - var(--admin-navbar-height, 58px));
+            }
+            .sidebar {
+                position: fixed;
+                top: var(--admin-navbar-height, 58px);
+                bottom: 0;
+                left: 0;
+                z-index: 1031;
+                width: min(280px, calc(100vw - 48px));
+                max-height: calc(100vh - var(--admin-navbar-height, 58px));
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                transform: translateX(-105%);
+                visibility: hidden;
+                transition: transform 0.22s ease, visibility 0.22s ease;
+            }
+            .admin-sidebar-open .sidebar {
+                transform: translateX(0);
+                visibility: visible;
+            }
+            .admin-sidebar-backdrop {
+                position: fixed;
+                inset: var(--admin-navbar-height, 58px) 0 0;
+                z-index: 1030;
+                display: block;
+                border: 0;
+                background: rgba(15, 23, 42, 0.42);
+                opacity: 0;
+                visibility: hidden;
+                transition: opacity 0.22s ease, visibility 0.22s ease;
+            }
+            .admin-sidebar-open .admin-sidebar-backdrop {
+                opacity: 1;
+                visibility: visible;
+            }
+            body.admin-sidebar-open {
+                overflow: hidden;
+            }
+            .main-content {
+                width: 100%;
+                padding: 1rem;
+            }
+            .main-content .card {
+                min-width: 0;
+            }
+            .main-content .table-responsive {
+                max-width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .main-content .table-responsive > .table {
+                white-space: nowrap;
+            }
+            .main-content .admin-user-detail-table td {
+                overflow-wrap: anywhere;
+                vertical-align: top;
+            }
+            .main-content .admin-user-detail-table td:first-child {
+                width: 112px !important;
+                min-width: 112px;
+                padding-right: 0.75rem !important;
+            }
+            .main-content img,
+            .main-content canvas {
+                max-width: 100%;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .main-content {
+                padding: 0.875rem;
+            }
+            .main-content .card-header {
+                padding: 0.875rem 1rem;
+            }
+            .main-content .card-body {
+                padding: 1rem;
+            }
+            .main-content .pagination-wrapper {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+            .main-content .pagination {
+                max-width: 100%;
+                overflow-x: auto;
+                padding-bottom: 0.25rem;
+            }
+            body .toast-notif {
+                top: 12px;
+                right: 12px;
+                left: 12px;
+                max-width: none;
+                padding: 12px 14px;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .sidebar,
+            .admin-sidebar-backdrop {
+                transition: none;
+            }
+        }
+
         /* Toast Notification */
         .toast-notif {
             position: fixed; top: 20px; right: 20px; z-index: 99999;
@@ -547,7 +720,10 @@
 <body>
     <!-- Navbar -->
     <nav class="navbar" style="background:#2DB523; padding: 0.5rem 1.5rem; min-height:54px; display:flex;align-items:center;justify-content:space-between;">
-        <a href="{{ route('admin.dashboard') }}" class="text-decoration-none">
+        <button class="admin-sidebar-toggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="admin-sidebar">
+            <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <a href="{{ route('admin.dashboard') }}" class="text-decoration-none admin-navbar-brand">
             <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/trolia_logo.png'))) }}" alt="Trolia" style="height:42px;object-fit:contain;">
         </a>
         <div class="ms-auto d-flex align-items-center" style="margin-left:auto;">
@@ -598,7 +774,7 @@
     <!-- Main Layout -->
     <div class="layout-wrapper">
         <!-- Sidebar -->
-        <nav class="sidebar">
+        <nav class="sidebar" id="admin-sidebar" aria-label="Navigasi admin">
             <div style="padding: 1.2rem 1.5rem; border-bottom: 1px solid rgba(45,181,35,0.12); display:flex; align-items:center; gap:10px;">
                 <div style="width:36px;height:36px;border-radius:50%;background:#2DB523;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#fff;flex-shrink:0;">
                     {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
@@ -702,6 +878,7 @@
                 </li>
             </ul>
         </nav>
+        <button class="admin-sidebar-backdrop" type="button" aria-label="Tutup menu navigasi" tabindex="-1"></button>
 
         <!-- Main Content -->
         <main class="main-content">
@@ -713,6 +890,53 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://js.pusher.com/8.2/pusher.min.js"></script>
+    <script>
+    (function() {
+        const navbar = document.querySelector('.navbar');
+        const toggle = document.querySelector('.admin-sidebar-toggle');
+        const sidebar = document.getElementById('admin-sidebar');
+        const backdrop = document.querySelector('.admin-sidebar-backdrop');
+        if (!navbar || !toggle || !sidebar || !backdrop) return;
+
+        const updateNavbarHeight = function() {
+            document.documentElement.style.setProperty(
+                '--admin-navbar-height',
+                Math.ceil(navbar.getBoundingClientRect().height) + 'px'
+            );
+        };
+        const closeSidebar = function() {
+            document.body.classList.remove('admin-sidebar-open');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Buka menu navigasi');
+        };
+
+        updateNavbarHeight();
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(updateNavbarHeight).observe(navbar);
+        } else {
+            window.addEventListener('resize', updateNavbarHeight);
+        }
+
+        toggle.addEventListener('click', function() {
+            const isOpen = document.body.classList.toggle('admin-sidebar-open');
+            toggle.setAttribute('aria-expanded', String(isOpen));
+            toggle.setAttribute(
+                'aria-label',
+                isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'
+            );
+        });
+        backdrop.addEventListener('click', closeSidebar);
+        sidebar.addEventListener('click', function(event) {
+            if (event.target.closest('a')) closeSidebar();
+        });
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') closeSidebar();
+        });
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 991.98) closeSidebar();
+        });
+    })();
+    </script>
     <script>
     const BROADCAST_CONNECTION = '{{ env('BROADCAST_CONNECTION', 'log') }}';
     const PUSHER_APP_KEY = '{{ env('PUSHER_APP_KEY', '') }}';

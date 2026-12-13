@@ -112,7 +112,66 @@
         #trl-foot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
         #trl-secure { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--tg); font-weight: 500; }
         #trl-copy { font-size: 11px; color: #c5c5c5; }
-        @media (max-width: 768px) { #trl-left { display: none; } #trl-right { width: 100%; } }
+        @media (max-width: 768px) {
+            html, body {
+                height: auto;
+                min-height: 100%;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+            #trl-page {
+                width: 100%;
+                height: auto;
+                min-height: 100vh;
+                min-height: 100svh;
+                overflow: visible;
+            }
+            #trl-left { display: none; }
+            #trl-right {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                height: auto;
+                min-height: 100vh;
+                min-height: 100svh;
+                padding: 24px 0;
+                overflow: visible;
+            }
+            #trl-box {
+                position: relative;
+                top: auto;
+                left: auto;
+                width: min(430px, calc(100% - 32px));
+                max-width: none;
+                margin: auto;
+                padding: 2rem 1.5rem;
+                transform: none;
+            }
+            #trl-toast-container {
+                top: 12px;
+                right: 12px;
+                left: 12px;
+            }
+            .trl-toast {
+                width: 100%;
+                min-width: 0;
+                max-width: none;
+            }
+        }
+        @media (max-width: 380px) {
+            #trl-box {
+                padding: 1.75rem 1.25rem;
+            }
+            #trl-head h1 {
+                font-size: 28px;
+            }
+            #trl-extras {
+                align-items: flex-start;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
     </style>
 </head>
 <body>
