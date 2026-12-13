@@ -100,15 +100,19 @@
 
   /* ---------- Minimal header (logo + nav) ---------- */
   .site-header{
+    position:fixed;top:0;left:0;right:0;z-index:1000;
     border-bottom:1px solid var(--line);
-    background:var(--paper);
+    background:rgba(255,255,255,0.78);
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
   }
   .site-header-inner{
-    max-width:var(--wrap-max);margin:0 auto;padding:20px 40px;
+    max-width:var(--wrap-max);margin:0 auto;padding:4px 40px;
     display:flex;align-items:center;justify-content:space-between;gap:20px;
     flex-wrap:wrap;
   }
-  .site-logo{height:50px;width:auto;display:block;}
+  .site-logo{height:66px;width:auto;display:block;}
+  .site-header-spacer{height:var(--site-header-height,76px);}
   .site-nav{display:flex;align-items:center;gap:28px;flex-wrap:wrap;}
   .site-nav a{
     font-size:14px;font-weight:600;color:var(--ink-soft);
@@ -117,8 +121,8 @@
   .site-nav a:hover{color:var(--green-dark);}
 
   @media(max-width:640px){
-    .site-header-inner{padding:16px 18px;gap:14px;}
-    .site-logo{height:42px;}
+    .site-header-inner{padding:4px 18px;gap:14px;}
+    .site-logo{height:58px;}
     .site-nav{gap:16px;}
     .site-nav a{font-size:12.5px;}
   }
@@ -136,13 +140,29 @@
   .hero h1 span{color:var(--green);}
   .hero p.lede{font-size:15.5px;line-height:1.65;color:var(--ink-soft);max-width:520px;margin:0 0 26px;}
   .hero-ctas{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:34px;}
+  .hero-preview{
+    width:min(100%,360px);height:clamp(340px,42vw,480px);
+    display:flex;align-items:center;justify-content:center;
+    padding:0;border:0;border-radius:0;background:transparent;
+  }
+  .hero-preview img{
+    width:auto;height:100%;max-width:100%;object-fit:contain;
+    filter:drop-shadow(0 14px 20px rgba(18,35,22,0.2));
+    animation:mockup-float 5s ease-in-out infinite;
+  }
+  @keyframes mockup-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .hero[id],section[id]{scroll-margin-top:calc(var(--site-header-height,76px) + 10px);}
   .btn{
     display:inline-flex;align-items:center;gap:7px;
     padding:12px 20px;border-radius:14px;font-weight:700;font-size:14px;
     text-decoration:none;border:none;cursor:pointer;
+    transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
   }
+  .btn svg{width:17px;height:17px;flex:none;}
   .btn-primary{background:var(--green);color:#fff;box-shadow:0 8px 18px rgba(45,181,35,0.32);}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 11px 22px rgba(45,181,35,0.38);}
   .btn-ghost{background:#fff;color:var(--green-deep);border:1.5px solid var(--line);}
+  .btn-ghost:hover{transform:translateY(-2px);border-color:rgba(45,181,35,.38);background:var(--green-tint);}
 
   /* signature: pickup ticket card */
   .ticket{
@@ -182,35 +202,39 @@
   .sec-head h2{font-size:clamp(22px,4vw,30px);margin:0 0 8px;font-weight:700;}
   .sec-head p{color:var(--ink-soft);font-size:14.5px;line-height:1.6;margin:0;max-width:560px;}
 
-  /* step list */
-  .steps{list-style:none;margin:0;padding:0;position:relative;max-width:640px;}
-  .steps li{
-    display:flex;gap:16px;padding:18px;padding-bottom:24px;position:relative;background:var(--green-tint-2);
-    border-radius:var(--radius-md);margin-bottom:14px;
-  }
-  .steps li:last-child{padding-bottom:18px;margin-bottom:0;}
-  .step-dot{
-    width:36px;height:36px;border-radius:50%;
-    background:var(--green);color:#fff;
-    display:flex;align-items:center;justify-content:center;
-    font-weight:700;font-size:14px;flex-shrink:0;
-    position:relative;z-index:1;box-shadow:0 4px 12px rgba(45,181,35,0.24);
-  }
-  .steps li:not(:last-child) .step-dot::after{
-    content:"";position:absolute;top:36px;left:50%;
-    transform:translateX(-50%);width:2px;height:calc(100% + 6px);
-    background:var(--green);opacity:0.3;
-  }
-  .step-body{padding-top:3px;}
-  .step-body h4{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--green-deep);letter-spacing:-0.3px;}
-  .step-body p{margin:0;font-size:13.5px;color:var(--ink-soft);line-height:1.6;}
-
   /* cards grid */
   .cards{display:grid;grid-template-columns:1fr;gap:16px;}
   @media(min-width:600px){.cards.two{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));}}
   .card{
     background:var(--card);border:1px solid var(--line);border-radius:var(--radius-md);
-    padding:22px;
+    padding:22px;color:inherit;
+  }
+  .feature-card{
+    transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+  }
+  .feature-card .card-icon{transition:transform .2s ease;}
+  .feature-card:hover{
+    transform:translateY(-4px);border-color:rgba(45,181,35,.38);
+    box-shadow:0 12px 26px rgba(18,64,26,.09);
+  }
+  .feature-card:hover .card-icon{transform:scale(1.06) rotate(-3deg);}
+  .app-cta{padding:30px 0 46px;}
+  .app-cta-panel{
+    display:flex;align-items:center;justify-content:space-between;gap:28px;
+    padding:30px 34px;border:1px solid #DCEFE0;border-radius:20px;
+    background:linear-gradient(115deg,#EAF8F1 0%,#F6FBF4 100%);
+  }
+  .app-cta-kicker{
+    display:block;margin-bottom:8px;color:var(--green-dark);
+    font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  }
+  .app-cta h2{margin:0 0 8px;font-size:clamp(20px,3vw,26px);}
+  .app-cta p{max-width:560px;margin:0;color:var(--ink-soft);font-size:14px;line-height:1.6;}
+  @media(prefers-reduced-motion:reduce){
+    .hero-preview img{animation:none;}
+    .btn,.feature-card,.feature-card .card-icon{transition:none;}
+    .btn-primary:hover,.btn-ghost:hover,.feature-card:hover{transform:none;}
+    .feature-card:hover .card-icon{transform:none;}
   }
   .card-icon{
     width:38px;height:38px;border-radius:11px;
@@ -224,92 +248,43 @@
   .tone-amber .card-icon{background:var(--amber-tint);color:var(--amber);}
   .tone-blue .card-icon{background:var(--blue-tint);color:var(--blue);}
 
-  /* badges */
-  .badge{
-    display:inline-flex;align-items:center;gap:5px;
-    padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;
-    margin:3px 6px 3px 0;
-  }
-  .b-blue{background:var(--blue-tint);color:var(--blue);}
-  .b-amber{background:var(--amber-tint);color:var(--amber);}
-  .b-green{background:var(--green-tint-2);color:var(--green-dark);}
-  .b-grey{background:#F1F1F1;color:#666;}
-
-  /* timeline */
-  .timeline{list-style:none;margin:18px 0 0;padding:0;max-width:640px;}
-  .timeline li{display:flex;gap:14px;position:relative;padding-bottom:20px;}
-  .timeline li:last-child{padding-bottom:0;}
-  .t-dot{
-    width:26px;height:26px;border-radius:50%;background:var(--green-tint-2);
-    color:var(--green-dark);display:flex;align-items:center;justify-content:center;
-    flex-shrink:0;font-size:13px;position:relative;z-index:1;
-  }
-  .timeline li:not(:last-child) .t-dot::after{
-    content:"";position:absolute;top:26px;left:50%;transform:translateX(-50%);
-    width:2px;height:20px;background:var(--line);
-  }
-  .t-body{padding-top:2px;}
-  .t-body strong{display:block;font-size:13.5px;color:var(--ink);}
-  .t-body span{font-size:12.5px;color:var(--ink-soft);}
-
-  /* comparison */
-  .compare{display:grid;grid-template-columns:1fr;gap:16px;}
-  @media(min-width:600px){.compare{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));}}
-  .compare .card{border-width:1.5px;}
-  .compare .card.pickup{border-color:#FFE0A3;}
-  .compare .card.delivery{border-color:#BBDEFB;}
-  .compare-tag{
-    display:inline-block;font-size:11px;font-weight:700;padding:4px 10px;
-    border-radius:8px;margin-bottom:10px;
-  }
-  .pickup .compare-tag{background:var(--amber-tint);color:var(--amber);}
-  .delivery .compare-tag{background:var(--blue-tint);color:var(--blue);}
-
-  /* FAQ */
-  .faq-item{border-bottom:1px solid var(--line);}
-  .faq-item:first-child{border-top:1px solid var(--line);}
-  .faq-q{
-    width:100%;text-align:left;background:none;border:none;cursor:pointer;
-    padding:16px 2px;display:flex;justify-content:space-between;align-items:center;gap:12px;
-    font-family:inherit;font-size:14.5px;font-weight:600;color:var(--ink);
-  }
-  .faq-q .plus{
-    width:22px;height:22px;border-radius:50%;background:var(--green-tint-2);
-    color:var(--green-dark);flex-shrink:0;display:flex;align-items:center;justify-content:center;
-    font-size:15px;transition:transform .2s;
-  }
-  .faq-item.open .plus{transform:rotate(45deg);}
-  .faq-a{max-height:0;overflow:hidden;transition:max-height .25s ease;}
-  .faq-a p{margin:0 0 16px;font-size:13.5px;color:var(--ink-soft);line-height:1.65;padding-right:30px;max-width:640px;}
-
-  /* callout */
-  .callout{
-    display:flex;gap:12px;background:var(--green-tint);border-radius:var(--radius-md);
-    padding:16px 18px;margin-top:18px;max-width:720px;
-  }
-  .callout .ic{flex-shrink:0;width:30px;height:30px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;}
-  .callout p{margin:0;font-size:13.3px;color:var(--green-deep);line-height:1.6;}
-  .callout strong{color:var(--green-dark);}
-
-  /* download section */
-  #btn-download-apk{cursor:pointer;}
-  #btn-download-apk:hover{opacity:.94;}
-
   /* footer */
   footer{
     background:#0F1A14;color:#B9C4BD;
     padding:52px 0 0;margin-top:0;border-top:none;
   }
   .foot-grid{
-    display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:36px;
+    display:grid;grid-template-columns:1.25fr 1fr 1.35fr .72fr .72fr;gap:22px;
     padding-bottom:36px;
   }
-  @media(max-width:760px){
-    .foot-grid{grid-template-columns:1fr;gap:30px;}
+  @media(max-width:1100px){
+    .foot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;}
+  }
+  @media(max-width:640px){
+    .foot-grid{grid-template-columns:1fr;gap:28px;}
   }
   .foot-brand{display:flex;align-items:center;gap:9px;margin-bottom:12px;}
   .foot-brand img{height:34px;width:auto;}
   footer .foot-desc{font-size:13px;color:#9AA79F;line-height:1.7;max-width:280px;margin:0;}
+  .foot-highlights{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
+  .foot-highlight{
+    display:inline-flex;align-items:center;gap:6px;padding:7px 9px;
+    border:1px solid rgba(255,255,255,.1);border-radius:999px;
+    background:rgba(255,255,255,.04);color:#D8E3DB;font-size:10.5px;font-weight:600;
+    white-space:nowrap;
+  }
+  .foot-highlight svg{width:13px;height:13px;flex:none;color:#80D879;}
+  .foot-socials{display:flex;align-items:center;gap:9px;margin-top:18px;}
+  .foot-social-icon{
+    width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;
+    border:1px solid rgba(255,255,255,.1);border-radius:11px;
+    background:rgba(255,255,255,.04);color:#9AA79F;
+  }
+  .foot-social-icon svg{width:17px;height:17px;display:block;}
+  a.foot-social-icon{color:#9AA79F;text-decoration:none;transition:color .16s ease,border-color .16s ease,background .16s ease;}
+  a.foot-social-icon:hover{color:#8BE28A;border-color:rgba(139,226,138,.35);background:rgba(45,181,35,.1);}
+  a.foot-social-icon[aria-label="WhatsApp Trolia"]{color:#25D366;}
+  a.foot-social-icon:focus-visible{outline:2px solid #8BE28A;outline-offset:3px;}
   .foot-col-title{
     font-size:12px;font-weight:700;letter-spacing:.06em;color:#fff;
     margin:0 0 16px;text-transform:uppercase;
@@ -317,12 +292,39 @@
   .foot-menu{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;}
   .foot-menu a{font-size:13.5px;color:#B9C4BD;text-decoration:none;transition:.15s;}
   .foot-menu a:hover{color:#fff;}
+  .foot-contact{
+    display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;margin-bottom:18px;
+    color:#B9C4BD;font-size:13px;line-height:1.5;text-decoration:none;
+    transition:color .15s ease;
+  }
+  .foot-contact:hover{color:#fff;}
+  .foot-detail{
+    display:flex;align-items:flex-start;gap:10px;margin-bottom:16px;
+    color:#B9C4BD;font-size:12px;line-height:1.6;
+  }
+  .foot-contact-icon,.foot-detail-icon{
+    width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+    flex:none;border:1px solid rgba(255,255,255,.12);border-radius:10px;
+    color:#A6C8AE;background:rgba(255,255,255,.045);
+  }
+  .foot-contact-icon{color:#25D366;background:rgba(37,211,102,.1);}
+  .foot-contact-icon svg,.foot-detail-icon svg{width:17px;height:17px;}
+  .foot-detail-copy{padding-top:1px;}
+  .foot-detail-copy strong{color:#fff;font-weight:700;}
+  .foot-store-link{
+    display:flex;width:128px;height:40px;max-width:100%;align-items:center;justify-content:center;
+    overflow:hidden;border-radius:10px;background:#000;
+    transition:transform .18s ease,opacity .18s ease;
+  }
+  .foot-store-link:hover{transform:translateY(-2px);opacity:.9;}
+  .foot-store-link img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;}
   .foot-partners{display:flex;flex-wrap:wrap;gap:10px;}
   .foot-partner-chip{
-    background:#fff;border-radius:10px;padding:10px 14px;
+    width:128px;height:40px;box-sizing:border-box;
+    background:#fff;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;
     display:flex;align-items:center;justify-content:center;
   }
-  .foot-partner-chip img{height:20px;width:auto;display:block;}
+  .foot-partner-chip img{max-width:100%;height:20px;width:auto;display:block;object-fit:contain;}
   .foot-bottom{
     border-top:1px solid rgba(255,255,255,0.08);
     padding:18px 0;
@@ -335,63 +337,10 @@
   .admin-entry:hover,.admin-entry:focus-visible{opacity:.9;}
   .admin-entry:focus-visible{outline:2px solid #7C8A81;outline-offset:3px;border-radius:3px;}
   .admin-entry svg{width:13px;height:13px;display:block;}
-
-  /* Video toggle button */
-  .video-toggle-btn{
-    display:inline-flex;align-items:center;gap:8px;
-    padding:12px 24px;border-radius:14px;font-weight:700;font-size:14px;
-    text-decoration:none;border:1.5px solid var(--green);
-    background:#fff;color:var(--green);cursor:pointer;transition:.2s;
-    margin-top:22px;
-  }
-  .video-toggle-btn:hover{
-    background:var(--green-tint-2);
-  }
-  .video-toggle-btn svg{
-    transition:transform .3s;
-  }
-  .video-toggle-btn.open svg{
-    transform:rotate(180deg);
-  }
-
-  /* Video accordion container */
-  .video-accordion{
-    max-height:0;overflow:hidden;transition:max-height .35s ease;
-    margin-top:0;
-  }
-  .video-accordion.open{
-    margin-top:24px;
-  }
-
-  /* Video player frame */
-  .video-player-frame{
-    background:transparent;
-    border:none;
-    border-radius:var(--radius-lg);
-    padding:0;
-    display:flex;align-items:center;justify-content:center;
-    box-shadow:none;
-  }
-  .video-player{
-    background:#000;border-radius:var(--radius-md);overflow:hidden;
-    box-shadow:0 4px 16px rgba(0,0,0,0.2);
-    aspect-ratio:9/16;
-    max-width:100%;
-    max-height:500px;
-    max-width:360px;
-    display:flex;align-items:center;justify-content:center;
-    margin:0 auto;
-  }
-  .video-player video{
-    display:block;width:100%;height:100%;object-fit:contain;
-  }
-  .video-caption{
-    font-size:13.5px;color:var(--ink);text-align:center;margin-top:16px;font-weight:600;
-  }
-
+  .app-cta-panel .btn{flex:none;}
   @media(max-width:640px){
-    .video-player{max-height:400px;}
-    .video-player-frame{padding:12px;}
+    .app-cta{padding:20px 0 34px;}
+    .app-cta-panel{align-items:flex-start;flex-direction:column;padding:24px 22px;gap:18px;}
   }
 
   ::selection{background:var(--green-tint-2);}
@@ -411,40 +360,46 @@
 
 <div class="site-header">
   <div class="site-header-inner">
-    <a href="#top" style="display:flex;">
+    <div style="display:flex;">
       <img src="trolia_logo.png" alt="Trolia" class="site-logo">
-    </a>
+    </div>
     <nav class="site-nav">
-      <a href="#top">Beranda</a>
-      <a href="#mulai">Panduan Customer</a>
+      <a href="#tentang-aplikasi">Tentang Aplikasi</a>
+      <a href="#fitur-unggulan">Fitur Unggulan</a>
+      <a href="tutorial-aplikasi.html">Tutorial Aplikasi</a>
       <a href="privacy-policy.html">Privasi & Keamanan</a>
-      <a href="delete-account.html">Hapus Akun</a>
-      <a href="#bantuan">Bantuan</a>
+      <a href="https://wa.me/6281122856500?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener">Hubungi Kami</a>
     </nav>
   </div>
 </div>
+<div class="site-header-spacer" aria-hidden="true"></div>
 
 <div id="top"></div>
 
-<header class="hero">
+<header class="hero" id="tentang-aplikasi">
   <div class="wrap" style="display:flex;flex-wrap:wrap;gap:48px;align-items:center;justify-content:space-between;">
     <div style="flex:1;min-width:320px;">
-      <span class="eyebrow"><span class="dot"></span> Panduan Resmi Trolia</span>
+      <span class="eyebrow"><span class="dot"></span> Tentang Aplikasi Trolia</span>
       <h1>Belanja gampang,<br><span>langkah demi langkah.</span></h1>
-      <p class="lede">Semua yang perlu kamu tahu buat pakai Trolia — dari daftar akun, belanja, sampai pesanan sampai di tangan (atau kamu ambil sendiri di toko).</p>
+      <p class="lede">Trolia adalah aplikasi belanja kebutuhan sehari-hari yang membantumu menemukan produk, menikmati harga hemat, dan memilih pesanan diantar ke rumah atau diambil langsung di toko.</p>
       <div class="hero-ctas">
-        <a href="#belanja" class="btn btn-primary">Mulai Belanja →</a>
-        <a href="#pickup" class="btn btn-ghost">Cara Ambil di Toko</a>
+        <a href="https://play.google.com/store/apps/details?id=com.coglinetech.trolia" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path>
+          </svg>
+          Download Aplikasi Trolia
+        </a>
+        <a href="/panduan/tutorial-aplikasi.html" class="btn btn-ghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9"></circle><path d="m10 8 6 4-6 4V8Z"></path>
+          </svg>
+          Lihat Tutorial Aplikasi
+        </a>
       </div>
     </div>
-    <div style="flex:0 0 auto;margin:0 auto;">
-      <div class="ticket">
-        <div class="ticket-label">KODE PENGAMBILAN</div>
-        <div class="ticket-code">482913</div>
-        <div class="ticket-note">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>
-          Tunjukkan ke toko saat ambil pesanan
-        </div>
+    <div style="flex:0 1 360px;margin:0 auto;">
+      <div class="hero-preview">
+        <img src="/panduan/mockup_landing_page.png" alt="Tampilan aplikasi Trolia di ponsel">
       </div>
     </div>
   </div>
@@ -452,574 +407,76 @@
 
 <main>
 
-  <!-- DOWNLOAD -->
-  <section id="download">
+  <section id="fitur-unggulan">
     <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">01 — DOWNLOAD APLIKASI</span>
-      <h2>Install Trolia di HP kamu</h2>
-      <p>Belanja jadi lebih mudah lewat aplikasi. Tersedia untuk perangkat Android.</p>
-    </div>
-
-    <!-- Tombol download, selalu tampil di semua device -->
-    <div id="download-cta-view">
-      <button id="btn-download-apk" class="btn btn-primary" style="padding:14px 28px;font-size:15px;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        Download Aplikasi Trolia
-      </button>
-      <p style="font-size:12.5px;color:var(--ink-soft);margin-top:10px;">File .apk &middot; Android 6.0 ke atas</p>
-    </div>
-
-    <!-- Video Toggle Button — Install APK -->
-    <button class="video-toggle-btn" id="videoToggleBtnInstall" onclick="toggleVideo('videoAccordionInstall')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion — Install APK (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordionInstall">
-      <div style="display:flex;justify-content:center;">
-        <div class="video-player-frame" style="max-width:380px;width:100%;">
-          <div class="video-player">
-            <video controls>
-              <source src="videos/INSTALL APK.mp4" type="video/mp4">
-              Browser Anda tidak mendukung video HTML5.
-            </video>
-          </div>
-        </div>
+      <div class="sec-head">
+        <span class="sec-num">FITUR UNGGULAN</span>
+        <h2>Semua yang kamu butuhkan untuk belanja praktis</h2>
+        <p>Temukan kebutuhan, pilih cara menerima pesanan, dan pantau prosesnya dalam satu aplikasi.</p>
       </div>
-      <p class="video-caption">Tonton video tutorial untuk langkah detail</p>
-    </div>
-
-    <!-- Instruksi instalasi, muncul otomatis setelah klik download -->
-    <div id="install-instructions" style="display:none;margin-top:28px;">
-      <h4 style="font-size:14px;margin:0 0 14px;color:var(--ink);">Langkah instalasi setelah file terunduh</h4>
-      <ol class="steps" id="install-steps">
-        <!-- Diisi otomatis lewat JavaScript, urutan menyesuaikan device -->
-      </ol>
-    </div>
+      <div class="cards two tone-green">
+        <article class="card feature-card">
+          <div class="card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-4-4"></path>
+            </svg>
+          </div>
+          <h4>Produk mudah ditemukan</h4>
+          <p>Jelajahi kategori atau gunakan pencarian, lalu cek detail produk dan ulasan sebelum membeli.</p>
+        </article>
+        <article class="card feature-card">
+          <div class="card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"></path>
+              <path d="m19 14 1.1 2.9L23 18l-2.9 1.1L19 22l-1.1-2.9L15 18l2.9-1.1L19 14Z"></path>
+            </svg>
+          </div>
+          <h4>Promo dan harga hemat</h4>
+          <p>Lihat penawaran yang tersedia dan harga khusus sesuai jenis akunmu langsung di aplikasi.</p>
+        </article>
+        <article class="card feature-card">
+          <div class="card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 7h11v10H3z"></path>
+              <path d="M14 10h4l3 3v4h-7z"></path>
+              <circle cx="7.5" cy="19" r="1.5"></circle>
+              <circle cx="18" cy="19" r="1.5"></circle>
+            </svg>
+          </div>
+          <h4>Pilih cara menerima pesanan</h4>
+          <p>Pesanan bisa diantar ke alamatmu atau kamu ambil sendiri di toko.</p>
+        </article>
+        <article class="card feature-card">
+          <div class="card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+              <path d="M3 4v5h5"></path>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </div>
+          <h4>Pantau pesanan</h4>
+          <p>Cek status pengiriman dan lihat riwayat pesananmu kapan saja.</p>
+        </article>
+      </div>
     </div>
   </section>
 
-  <!-- MULAI -->
-  <section id="mulai">
+  <section class="app-cta" aria-labelledby="app-cta-title">
     <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">02 — MULAI DI SINI</span>
-      <h2>Daftar &amp; masuk ke akunmu</h2>
-      <p>Butuh kurang dari semenit. Pilih peranmu sebagai pembeli — baik akun biasa maupun akun mitra, caranya sama persis.</p>
-    </div>
-    
-    <!-- Steps (Full Width) -->
-    <ol class="steps" style="max-width:100%;">
-      <li>
-        <span class="step-dot">1</span>
-        <div class="step-body">
-          <h4>Buka aplikasi dan ketuk "Daftar sekarang"</h4>
-          <p>Ada di halaman masuk, tepat di bawah tombol Masuk.</p>
-        </div>
-      </li>
-      <li>
-        <span class="step-dot">2</span>
-        <div class="step-body">
-          <h4>Isi data diri dan buat kata sandi</h4>
-          <p>Nama, email, dan nomor WhatsApp aktif — dipakai untuk notifikasi pesanan.</p>
-        </div>
-      </li>
-      <li>
-        <span class="step-dot">3</span>
-        <div class="step-body">
-          <h4>Masuk pakai email dan kata sandi</h4>
-          <p>Lupa kata sandi? Ketuk "Lupa kata sandi?" di halaman masuk untuk atur ulang.</p>
-        </div>
-      </li>
-    </ol>
-
-    <!-- Video Toggle Button -->
-    <button class="video-toggle-btn" onclick="toggleVideo('videoAccordion')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordion">
-      <div style="display:flex;justify-content:center;">
-        <div class="video-player-frame" style="max-width:380px;width:100%;">
-          <div class="video-player">
-            <video controls>
-              <source src="videos/DAFTAR & LOG IN.mp4" type="video/mp4">
-              Browser Anda tidak mendukung video HTML5.
-            </video>
-          </div>
-        </div>
-      </div>
-      <p class="video-caption">Tonton video tutorial untuk langkah detail</p>
-    </div>
-    
-    <div class="callout">
-      <div class="ic">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2DB523" stroke-width="2.4"><path d="M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-4Z"/></svg>
-      </div>
-      <p><strong>Punya akun Mitra?</strong> Kamu belanja dengan cara yang persis sama — cuma harga sebagian produk otomatis jadi lebih hemat begitu kamu masuk.</p>
-    </div>
-    </div>
-  </section>
-
-  <!-- BELANJA -->
-  <section id="belanja">
-    <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">03 — BELANJA</span>
-      <h2>Cari dan pilih produk</h2>
-      <p>Jelajahi lewat kategori atau kolom pencarian, lalu tambahkan ke keranjang.</p>
-    </div>
-    
-    <!-- Steps (Full Width) -->
-    <ol class="steps" style="max-width:100%;">
-      <li>
-        <span class="step-dot">1</span>
-        <div class="step-body">
-          <h4>Cari lebih cepat</h4>
-          <p>Ketuk kolom pencarian di Beranda, atau telusuri lewat kategori seperti Kebutuhan Dapur, Minuman, sampai Personal Care.</p>
-        </div>
-      </li>
-      <li>
-        <span class="step-dot">2</span>
-        <div class="step-body">
-          <h4>Lihat detail produk</h4>
-          <p>Cek foto, harga, berat, dan ulasan pembeli lain sebelum menambahkan ke keranjang.</p>
-        </div>
-      </li>
-    </ol>
-
-    <!-- Video Toggle Button -->
-    <button class="video-toggle-btn" id="videoToggleBtn02" onclick="toggleVideo('videoAccordion02')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordion02">
-      <div style="display:flex;justify-content:center;">
-        <div class="video-player-frame" style="max-width:380px;width:100%;">
-          <div class="video-player">
-            <video controls>
-              <source src="videos/CARI DENGAN CEPAT.mp4" type="video/mp4">
-              Browser Anda tidak mendukung video HTML5.
-            </video>
-          </div>
-        </div>
-      </div>
-      <p class="video-caption">Tonton video tutorial untuk langkah detail</p>
-    </div>
-    
-    <div class="callout">
-      <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.4"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg></div>
-      <p>Produk lagi promo ditandai badge diskon dengan harga coret — harga baru otomatis dipakai saat checkout.</p>
-    </div>
-    </div>
-  </section>
-
-  <!-- CHECKOUT -->
-  <section id="checkout">
-    <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">04 — CHECKOUT</span>
-      <h2>Selesaikan pesananmu</h2>
-      <p>Pilih cara terima pesanan, lalu bayar. Dua langkah, selesai.</p>
-    </div>
-
-    <h4 style="font-size:14px;margin:0 0 12px;color:var(--ink);">Langkah 1 — Pilih cara belanja</h4>
-    <div class="compare" style="margin-bottom:14px;">
-      <div class="card pickup">
-        <span class="compare-tag">AMBIL DI TOKO</span>
-        <h4>Datang sendiri ke toko</h4>
-        <ul>
-          <li>Tanpa biaya pengiriman</li>
-          <li>Dapat kode pengambilan 6 digit</li>
-          <li>Ambil begitu status "Siap Diambil"</li>
-        </ul>
-      </div>
-      <div class="card delivery">
-        <span class="compare-tag">KIRIM KE RUMAH</span>
-        <h4>Diantar kurir ke alamatmu</h4>
-        <ul>
-          <li>Ongkir menyesuaikan jarak</li>
-          <li>Bisa dilacak posisi kurirnya</li>
-          <li>Bebas pilih alamat tersimpan</li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- Video Toggle Button — Langkah 1 -->
-    <button class="video-toggle-btn" id="videoToggleBtnCheckout1" onclick="toggleVideo('videoAccordionCheckout1')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion — Langkah 1 (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordionCheckout1">
-      <div style="display:flex;justify-content:center;">
-        <div class="video-player-frame" style="max-width:380px;width:100%;">
-          <div class="video-player">
-            <video controls>
-              <source src="videos/2 METODE PEMBELIAN.mp4" type="video/mp4">
-              Browser Anda tidak mendukung video HTML5.
-            </video>
-          </div>
-        </div>
-      </div>
-      <p class="video-caption">Tonton video tutorial untuk langkah detail</p>
-    </div>
-
-    <h4 style="font-size:14px;margin:26px 0 12px;color:var(--ink);">Langkah 2 — Pilih metode pembayaran</h4>
-    <div class="cards two tone-blue" style="margin-bottom:14px;">
-      <div class="card">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
-        <h4>Transfer Manual</h4>
-        <p>Salin nomor rekening yang tertera, transfer sesuai total tagihan, lalu unggah bukti transfer di halaman yang sama.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 15h.01M11 15h4"/></svg></div>
-        <h4>COD (Bayar di Tempat)</h4>
-        <p>Siapkan uang pas sesuai total tagihan. Bayar langsung saat pesanan tiba atau kamu ambil di toko.</p>
-      </div>
-    </div>
-
-    <!-- Video Toggle Button — Langkah 2 -->
-    <button class="video-toggle-btn" id="videoToggleBtnCheckout2" onclick="toggleVideo('videoAccordionCheckout2')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion — Langkah 2 (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordionCheckout2">
-      <div style="display:flex;justify-content:center;">
-        <div class="video-player-frame" style="max-width:380px;width:100%;">
-          <div class="video-player">
-            <video controls>
-              <source src="videos/2 METODE PEMBAYARAN.mp4" type="video/mp4">
-              Browser Anda tidak mendukung video HTML5.
-            </video>
-          </div>
-        </div>
-      </div>
-      <p class="video-caption">Tonton video tutorial untuk langkah detail</p>
-    </div>
-    </div>
-  </section>
-
-  <!-- PICKUP -->
-  <section id="pickup">
-    <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">05 — AMBIL DI TOKO</span>
-      <h2>Cara ambil pesanan sendiri</h2>
-      <p>Begitu barang siap, kamu tinggal datang bawa kode pengambilan.</p>
-    </div>
-    <ul class="timeline">
-      <li>
-        <span class="t-dot">1</span>
-        <div class="t-body"><strong>Pesanan Dibuat</strong><span>Menunggu konfirmasi &amp; pembayaran diverifikasi</span></div>
-      </li>
-      <li>
-        <span class="t-dot">2</span>
-        <div class="t-body"><strong>Diproses</strong><span>Toko sedang menyiapkan pesananmu</span></div>
-      </li>
-      <li>
-        <span class="t-dot">3</span>
-        <div class="t-body"><strong>Siap Diambil</strong><span>Kode pengambilan 6 digit muncul di Detail Pesanan — simpan atau screenshot</span></div>
-      </li>
-      <li>
-        <span class="t-dot">4</span>
-        <div class="t-body"><strong>Selesai</strong><span>Sebutkan kodenya ke petugas toko, pesanan langsung kamu bawa pulang</span></div>
-      </li>
-    </ul>
-
-    <!-- Video Toggle Button — Pickup -->
-    <button class="video-toggle-btn" id="videoToggleBtnPickup" onclick="toggleVideo('videoAccordionPickup')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion — Pickup (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordionPickup">
-      <div style="display:flex;justify-content:center;">
-        <div class="video-player-frame" style="max-width:380px;width:100%;">
-          <div class="video-player">
-            <video controls>
-              <source src="videos/METODE PICK UP.mp4" type="video/mp4">
-              Browser Anda tidak mendukung video HTML5.
-            </video>
-          </div>
-        </div>
-      </div>
-      <p class="video-caption">Tonton video tutorial untuk langkah detail</p>
-    </div>
-
-    <div class="callout">
-      <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2DB523" stroke-width="2.4"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-      <p>Kode ini <strong>kunci pengambilan</strong>. Jangan bagikan ke orang lain kecuali kamu yang menugaskan mereka mengambilkan pesanan.</p>
-    </div>
-    </div>
-  </section>
-
-  <!-- DELIVERY -->
-  <section id="delivery">
-    <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">06 — KIRIM KE RUMAH</span>
-      <h2>Lacak pesanan yang diantar</h2>
-      <p>Pantau posisi pesananmu secara langsung sampai tiba.</p>
-    </div>
-    <ul class="timeline">
-      <li><span class="t-dot">1</span><div class="t-body"><strong>Pesanan Dibuat</strong><span>Menunggu konfirmasi</span></div></li>
-      <li><span class="t-dot">2</span><div class="t-body"><strong>Diproses</strong><span>Kurir sedang ditugaskan</span></div></li>
-      <li><span class="t-dot">3</span><div class="t-body"><strong>Dikirim</strong><span>Pesanan dalam perjalanan ke alamatmu</span></div></li>
-      <li><span class="t-dot">4</span><div class="t-body"><strong>Tiba di Lokasi</strong><span>Kurir sudah sampai di alamat tujuan</span></div></li>
-      <li><span class="t-dot">5</span><div class="t-body"><strong>Selesai</strong><span>Pesanan diterima — jangan lupa beri ulasan</span></div></li>
-    </ul>
-
-    <!-- Video Toggle Button — Delivery -->
-    <button class="video-toggle-btn" id="videoToggleBtnDelivery" onclick="toggleVideo('videoAccordionDelivery')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion — Delivery (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordionDelivery">
-      <div style="display:flex;flex-wrap:wrap;gap:24px;justify-content:center;">
+      <div class="app-cta-panel">
         <div>
-          <div class="video-player-frame" style="max-width:380px;width:100%;">
-            <div class="video-player">
-              <video controls>
-                <source src="videos/METODE KIRIM KE RUMAH.mp4" type="video/mp4">
-                Browser Anda tidak mendukung video HTML5.
-              </video>
-            </div>
-          </div>
-          <p class="video-caption">Cara pesanan dikirim ke rumah</p>
+          <span class="app-cta-kicker">Belanja lebih praktis</span>
+          <h2 id="app-cta-title">Mulai belanja bersama Trolia</h2>
+          <p>Temukan kebutuhan harian, cek penawaran, dan pilih cara menerima pesanan langsung dari aplikasi.</p>
         </div>
-        <div>
-          <div class="video-player-frame" style="max-width:380px;width:100%;">
-            <div class="video-player">
-              <video controls>
-                <source src="videos/LACAK PESANAN.mp4" type="video/mp4">
-                Browser Anda tidak mendukung video HTML5.
-              </video>
-            </div>
-          </div>
-          <p class="video-caption">Cara lacak posisi pesanan</p>
-        </div>
+        <a href="https://play.google.com/store/apps/details?id=com.coglinetech.trolia" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path>
+          </svg>
+          Unduh di Google Play
+        </a>
       </div>
-    </div>
-
-    <div class="callout">
-      <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2DB523" stroke-width="2.4"><path d="M3 17h13V6H3v11ZM16 10h4l3 3v4h-7v-7Z"/><circle cx="7.5" cy="17.5" r="1.7"/><circle cx="18" cy="17.5" r="1.7"/></svg></div>
-      <p>Ketuk tombol <strong>Lacak Pesanan</strong> di halaman Detail Pesanan untuk lihat status real-time. Tersedia selama pesanan masih berjalan.</p>
-    </div>
-    </div>
-  </section>
-
-  <!-- PESANAN SAYA -->
-  <section id="pesanan">
-    <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">07 — PESANAN SAYA</span>
-      <h2>Riwayat dan status pesanan</h2>
-      <p>Semua pesananmu, tersimpan rapi di satu tempat.</p>
-    </div>
-    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 14px;">Setiap pesanan punya salah satu status berikut:</p>
-    <div style="margin-bottom:22px;">
-      <span class="badge b-blue">Diproses</span>
-      <span class="badge b-blue">Dikirim</span>
-      <span class="badge b-amber">Siap Diambil</span>
-      <span class="badge b-green">Selesai</span>
-      <span class="badge b-grey">Dibatalkan</span>
-    </div>
-    <div class="cards two tone-green">
-      <div class="card">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></div>
-        <h4>Invoice pesanan</h4>
-        <p>Unduh atau bagikan struk pembelian langsung dari halaman Detail Pesanan, kapan pun kamu butuh.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 17.3-6.2 3.3 1.2-6.9L2 9l7-1L12 1.5 15 8l7 1-5 4.7 1.2 6.9Z"/></svg></div>
-        <h4>Beri ulasan</h4>
-        <p>Setelah pesanan selesai, bantu pembeli lain dengan menilai produk lewat tombol "Beri Ulasan".</p>
-      </div>
-    </div>
-
-    <!-- Video Toggle Button — Pesanan Saya -->
-    <button class="video-toggle-btn" id="videoToggleBtnPesanan" onclick="toggleVideo('videoAccordionPesanan')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion — Pesanan Saya (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordionPesanan">
-      <div style="display:flex;flex-wrap:wrap;gap:24px;justify-content:center;">
-        <div>
-          <div class="video-player-frame" style="max-width:380px;width:100%;">
-            <div class="video-player">
-              <video controls>
-                <source src="videos/CETAK STRUK PEMBELIAN.mp4" type="video/mp4">
-                Browser Anda tidak mendukung video HTML5.
-              </video>
-            </div>
-          </div>
-          <p class="video-caption">Cara cetak/unduh invoice pesanan</p>
-        </div>
-        <div>
-          <div class="video-player-frame" style="max-width:380px;width:100%;">
-            <div class="video-player">
-              <video controls>
-                <source src="videos/ULASAN PESANAN.mp4" type="video/mp4">
-                Browser Anda tidak mendukung video HTML5.
-              </video>
-            </div>
-          </div>
-          <p class="video-caption">Cara memberi ulasan pesanan</p>
-        </div>
-      </div>
-    </div>
-    </div>
-  </section>
-
-  <!-- AKUN -->
-  <section id="akun">
-    <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">08 — AKUN</span>
-      <h2>Kelola profil dan alamat</h2>
-      <p>Semua ada di tab Akun, di navigasi bawah aplikasi.</p>
-    </div>
-    <div class="cards two tone-blue">
-      <div class="card">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></div>
-        <h4>Profil</h4>
-        <p>Perbarui nama, foto, tanggal lahir, dan nomor WhatsApp kapan saja lewat menu Profil Saya.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
-        <h4>Alamat tersimpan</h4>
-        <p>Tambah beberapa alamat dan tandai satu sebagai alamat utama untuk pengiriman lebih cepat.</p>
-      </div>
-    </div>
-
-    <!-- Video Toggle Button — Akun -->
-    <button class="video-toggle-btn" id="videoToggleBtnAkun" onclick="toggleVideo('videoAccordionAkun')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion — Akun (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordionAkun">
-      <div style="display:flex;justify-content:center;">
-        <div class="video-player-frame" style="max-width:380px;width:100%;">
-          <div class="video-player">
-            <video controls>
-              <source src="videos/KELOLA AKUN.mp4" type="video/mp4">
-              Browser Anda tidak mendukung video HTML5.
-            </video>
-          </div>
-        </div>
-      </div>
-      <p class="video-caption">Tonton video tutorial untuk langkah detail</p>
-    </div>
-
-    <div class="callout">
-      <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.4"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg></div>
-      <p><strong>Khusus akun Mitra:</strong> lengkapi foto KTP, nama toko, lokasi, dan foto toko di halaman profil — sifatnya opsional, bisa diisi belakangan.</p>
-    </div>
-    </div>
-  </section>
-
-  <!-- BANTUAN -->
-  <section id="bantuan">
-    <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">09 — BANTUAN</span>
-      <h2>Masih ada yang mengganjal?</h2>
-      <p>Beberapa pertanyaan yang paling sering ditanyakan.</p>
-    </div>
-
-    <div id="faq">
-      <div class="faq-item">
-        <button class="faq-q">Kode pengambilan saya hilang, gimana?
-          <span class="plus">+</span>
-        </button>
-        <div class="faq-a"><p>Buka Riwayat Pesanan, ketuk pesanan yang statusnya "Siap Diambil", kodenya selalu tampil di halaman Detail Pesanan selama pesanan belum diambil.</p></div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q">Bisa ganti metode pembayaran setelah checkout?
-          <span class="plus">+</span>
-        </button>
-        <div class="faq-a"><p>Tidak bisa diubah otomatis. Hubungi Layanan Pelanggan lewat menu Chat supaya dibantu tim kami.</p></div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q">Kenapa harga produk beda dari yang teman saya lihat?
-          <span class="plus">+</span>
-        </button>
-        <div class="faq-a"><p>Akun Mitra otomatis mendapat harga khusus di beberapa produk. Pelanggan biasa tetap melihat harga normal — bukan bug.</p></div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q">Pesanan saya salah alamat, bisa dibatalkan?
-          <span class="plus">+</span>
-        </button>
-        <div class="faq-a"><p>Selama status masih "menunggu konfirmasi" atau "Sedang Diproses", kamu bisa membatalkan sendiri dari Detail Pesanan.</p></div>
-      </div>
-    </div>
-
-    <!-- Video Toggle Button — Bantuan -->
-    <button class="video-toggle-btn" id="videoToggleBtnBantuan" onclick="toggleVideo('videoAccordionBantuan')" style="margin-top:22px;">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      Lihat Video Tutorial
-    </button>
-
-    <!-- Video Accordion — Bantuan (Hidden by default) -->
-    <div class="video-accordion" id="videoAccordionBantuan">
-      <div style="display:flex;justify-content:center;">
-        <div class="video-player-frame" style="max-width:380px;width:100%;">
-          <div class="video-player">
-            <video controls>
-              <source src="videos/BANTUAN PENGGUNA.mp4" type="video/mp4">
-              Browser Anda tidak mendukung video HTML5.
-            </video>
-          </div>
-        </div>
-      </div>
-      <p class="video-caption">Tonton video tutorial untuk langkah detail</p>
-    </div>
-
-    <div class="callout" style="margin-top:26px;">
-      <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2DB523" stroke-width="2.4"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.5 8.5 0 0 1-4-1L3 20l1.1-5A8.4 8.4 0 1 1 21 11.5Z"/></svg></div>
-      <p>Masih butuh bantuan? Buka menu <strong>Chat</strong> di aplikasi untuk terhubung langsung dengan tim kami.</p>
-    </div>
     </div>
   </section>
 
@@ -1033,23 +490,89 @@
           <img src="trolia_logo.png" alt="Trolia">
         </div>
         <p class="foot-desc">Aplikasi belanja kebutuhan sehari-hari dari Trolia — belanja mudah, harga hemat, bisa diantar atau diambil sendiri di toko.</p>
+        <div class="foot-highlights" aria-label="Keunggulan Trolia">
+          <span class="foot-highlight">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m5 12 4 4L19 6"></path><circle cx="12" cy="12" r="10"></circle>
+            </svg>
+            Belanja harian
+          </span>
+          <span class="foot-highlight">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7h11v10H3z"></path><path d="M14 10h4l3 3v4h-7z"></path><circle cx="7.5" cy="19" r="1.5"></circle><circle cx="18" cy="19" r="1.5"></circle>
+            </svg>
+            Antar / ambil di toko
+          </span>
+        </div>
+        <div class="foot-socials" aria-label="Media sosial Trolia">
+          <span class="foot-social-icon" role="img" aria-label="Facebook" title="Facebook">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M13.4 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.4V10H7.2v3H10v8h3.4Z"></path>
+            </svg>
+          </span>
+          <span class="foot-social-icon" role="img" aria-label="Instagram" title="Instagram">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </span>
+          <a class="foot-social-icon" href="https://wa.me/6281122856500?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener" aria-label="WhatsApp Trolia" title="WhatsApp Trolia">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.198-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.372-.025-.521-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.064 2.875 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.999-3.648-.235-.374a9.86 9.86 0 0 1-1.511-5.26c.002-5.45 4.438-9.886 9.893-9.886 2.64.001 5.122 1.03 6.986 2.896a9.825 9.825 0 0 1 2.89 6.99c-.002 5.45-4.438 9.886-9.885 9.886m8.413-18.297A11.815 11.815 0 0 0 12.045 0C5.495 0 .16 5.335.157 11.887c0 2.096.547 4.142 1.588 5.946L.057 24l6.304-1.654a11.882 11.882 0 0 0 5.684 1.448h.005c6.55 0 11.886-5.335 11.889-11.886a11.82 11.82 0 0 0-3.475-8.42Z"></path>
+            </svg>
+          </a>
+        </div>
       </div>
       <div>
-        <p class="foot-col-title">Menu</p>
+        <p class="foot-col-title">Navigasi</p>
         <ul class="foot-menu">
-          <li><a href="#top">Beranda</a></li>
-          <li><a href="#mulai">Panduan Customer</a></li>
+          <li><a href="#tentang-aplikasi">Tentang Aplikasi</a></li>
+          <li><a href="#fitur-unggulan">Fitur Unggulan</a></li>
+          <li><a href="tutorial-aplikasi.html">Tutorial Aplikasi</a></li>
           <li><a href="privacy-policy.html">Privasi & Keamanan</a></li>
           <li><a href="delete-account.html">Hapus Akun</a></li>
-          <li><a href="#bantuan">Bantuan</a></li>
-          <li><a href="https://wa.me/6281990608817?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener">Hubungi Kami</a></li>
+          <li><a href="https://wa.me/6281122856500?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener">Hubungi Kami</a></li>
         </ul>
+      </div>
+      <div>
+        <p class="foot-col-title">Kontak &amp; Operasional</p>
+        <div class="foot-detail">
+          <span class="foot-detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+              <circle cx="12" cy="10" r="2.5"></circle>
+            </svg>
+          </span>
+          <span class="foot-detail-copy">DUSUN SIMPAR, RT.064/RW.028,<br>Panjalu, Kec. Panjalu,<br>Kabupaten Ciamis, Jawa Barat 46264</span>
+        </div>
+        <div class="foot-detail">
+          <span class="foot-detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </span>
+          <span class="foot-detail-copy">Buka Setiap Hari<br><strong>08.00 – 16.00 WIB</strong></span>
+        </div>
+        <a class="foot-contact" href="https://wa.me/6281122856500?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener">
+          <span class="foot-contact-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.198-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.372-.025-.521-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.064 2.875 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.999-3.648-.235-.374a9.86 9.86 0 0 1-1.511-5.26c.002-5.45 4.438-9.886 9.893-9.886 2.64.001 5.122 1.03 6.986 2.896a9.825 9.825 0 0 1 2.89 6.99c-.002 5.45-4.438 9.886-9.885 9.886m8.413-18.297A11.815 11.815 0 0 0 12.045 0C5.495 0 .16 5.335.157 11.887c0 2.096.547 4.142 1.588 5.946L.057 24l6.304-1.654a11.882 11.882 0 0 0 5.684 1.448h.005c6.55 0 11.886-5.335 11.889-11.886a11.82 11.82 0 0 0-3.475-8.42Z"></path>
+            </svg>
+          </span>
+          <span>WhatsApp Trolia<br><strong>+62 811-2285-6500</strong></span>
+        </a>
       </div>
       <div>
         <p class="foot-col-title">Didukung Oleh</p>
         <div class="foot-partners">
           <div class="foot-partner-chip"><img src="logo-cogline.png" alt="Cogline"></div>
         </div>
+      </div>
+      <div>
+        <p class="foot-col-title">Unduh Aplikasi</p>
+        <a class="foot-store-link" href="https://play.google.com/store/apps/details?id=com.coglinetech.trolia" aria-label="Download Trolia di Google Play">
+          <img src="/panduan/PlayStore_Logo.png" alt="Get it on Google Play">
+        </a>
       </div>
     </div>
     <div class="foot-bottom">
@@ -1067,111 +590,23 @@
 </footer>
 
 <script>
-  // ===== Video Accordion Toggle =====
-  function toggleVideo(accordionId){
-    var accordion = document.getElementById(accordionId);
-    var btn = event.target.closest('.video-toggle-btn');
-    var isOpen = accordion.classList.contains('open');
-    
-    if(!isOpen){
-      accordion.classList.add('open');
-      accordion.style.maxHeight = accordion.scrollHeight + 'px';
-      btn.classList.add('open');
-    } else {
-      accordion.classList.remove('open');
-      accordion.style.maxHeight = '0';
-      btn.classList.remove('open');
-    }
-  }
-
-  // FAQ accordion
-  document.querySelectorAll('.faq-item').forEach(function(item){
-    var q = item.querySelector('.faq-q');
-    var a = item.querySelector('.faq-a');
-    q.addEventListener('click', function(){
-      var isOpen = item.classList.contains('open');
-      document.querySelectorAll('.faq-item.open').forEach(function(openItem){
-        openItem.classList.remove('open');
-        openItem.querySelector('.faq-a').style.maxHeight = null;
-      });
-      if(!isOpen){
-        item.classList.add('open');
-        a.style.maxHeight = a.scrollHeight + 'px';
-      }
-    });
-  });
-
-  // ===== Download App =====
-  (function () {
-    // GANTI URL INI dengan URL file .apk kamu yang sebenarnya setelah diupload
-    var APK_URL = 'https://trolia.coglinetech.com/panduan/download/Trolia.apk';
-
-    var isAndroid = /android/i.test(navigator.userAgent);
-    var btnDownload = document.getElementById('btn-download-apk');
-    var installInstructions = document.getElementById('install-instructions');
-    var installSteps = document.getElementById('install-steps');
-
-    var stepsAndroid = [
-      {
-        title: 'Buka file yang baru diunduh',
-        body: 'Ketuk notifikasi "Download selesai", atau buka lewat folder Download di HP kamu, cari file <strong>Trolia.apk</strong>.'
-      },
-      {
-        title: 'Izinkan instal dari sumber ini',
-        body: 'Kalau muncul peringatan "Instal aplikasi tidak dikenal", ketuk Setelan lalu aktifkan izin untuk browser yang kamu pakai.'
-      },
-      {
-        title: 'Ketuk Instal',
-        body: 'Tunggu prosesnya selesai, lalu buka aplikasi Trolia dan mulai belanja.'
-      }
-    ];
-
-    var stepsNonAndroid = [
-      {
-        title: 'Pindahkan file ke HP Android kamu',
-        body: 'File <strong>Trolia.apk</strong> hanya bisa diinstal di Android. Kirim file ini ke HP Android kamu lewat email, WhatsApp, atau Google Drive.'
-      },
-      {
-        title: 'Buka file dari HP Android',
-        body: 'Cari file <strong>Trolia.apk</strong> di HP, lalu ketuk untuk membukanya.'
-      },
-      {
-        title: 'Izinkan instal dari sumber ini',
-        body: 'Kalau muncul peringatan "Instal aplikasi tidak dikenal", ketuk Setelan lalu aktifkan izin untuk aplikasi yang kamu pakai membuka file.'
-      },
-      {
-        title: 'Ketuk Instal',
-        body: 'Tunggu prosesnya selesai, lalu buka aplikasi Trolia dan mulai belanja.'
-      }
-    ];
-
-    function renderSteps(steps) {
-      installSteps.innerHTML = steps.map(function (step, i) {
-        return '<li>' +
-          '<span class="step-dot">' + (i + 1) + '</span>' +
-          '<div class="step-body">' +
-            '<h4>' + step.title + '</h4>' +
-            '<p>' + step.body + '</p>' +
-          '</div>' +
-        '</li>';
-      }).join('');
-    }
-
-    if (btnDownload) {
-      btnDownload.addEventListener('click', function () {
-        var link = document.createElement('a');
-        link.href = APK_URL;
-        link.download = 'Trolia.apk';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        renderSteps(isAndroid ? stepsAndroid : stepsNonAndroid);
-        installInstructions.style.display = 'block';
-        installInstructions.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      });
+  (function(){
+    var header = document.querySelector('.site-header');
+    if(!header) return;
+    var updateHeaderHeight = function(){
+      document.documentElement.style.setProperty(
+        '--site-header-height',
+        Math.ceil(header.getBoundingClientRect().height) + 'px'
+      );
+    };
+    updateHeaderHeight();
+    if('ResizeObserver' in window){
+      new ResizeObserver(updateHeaderHeight).observe(header);
+    }else{
+      window.addEventListener('resize', updateHeaderHeight);
     }
   })();
+
 </script>
 
 </body>

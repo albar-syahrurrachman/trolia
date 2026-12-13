@@ -353,7 +353,7 @@
           <li><a href="https://panduan.trolia.coglinetech.com/privacy-policy.html">Privasi &amp; Keamanan</a></li>
           <li><a href="{{ url('/delete-account') }}" class="active">Hapus Akun</a></li>
           <li><a href="https://panduan.trolia.coglinetech.com/#bantuan">Bantuan</a></li>
-          <li><a href="https://wa.me/6281990608817?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener">Hubungi Kami</a></li>
+          <li><a href="https://wa.me/6281122856500?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener">Hubungi Kami</a></li>
         </ul>
       </div>
       <div>

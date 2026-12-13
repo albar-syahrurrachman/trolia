@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tutorial Aplikasi Trolia — Panduan Video</title>
+  <meta name="description" content="Pelajari cara menggunakan aplikasi Trolia lewat video tutorial: mulai dari instalasi, belanja, pembayaran, pengiriman, hingga pengelolaan akun.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://trolia.coglinetech.com/panduan/tutorial-aplikasi.html">
+  <link rel="icon" type="image/png" href="/panduan/trolia_logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --green:#2DB523;--green-dark:#1B5E20;--green-deep:#12401a;
+      --green-tint:#EAF8F1;--ink:#1a1a2e;--ink-soft:#5b6270;
+      --paper:#FBFDFB;--line:#E7EEE8;--site-header-height:76px;
+      --wrap-max:1160px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:calc(var(--site-header-height) + 10px)}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    a{color:inherit}
+    .wrap{max-width:var(--wrap-max);margin:0 auto;padding:0 40px}
+    .site-header{position:fixed;top:0;left:0;right:0;z-index:1000;border-bottom:1px solid var(--line);background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+    .site-header-inner{max-width:var(--wrap-max);margin:0 auto;padding:4px 40px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+    .site-logo{height:66px;width:auto;display:block}
+    .site-header-spacer{height:var(--site-header-height)}
+    .site-nav{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+    .site-nav a{font-size:13px;font-weight:600;color:var(--ink-soft);text-decoration:none;transition:color .15s}
+    .site-nav a:hover,.site-nav a[aria-current="page"]{color:var(--green-dark)}
+    .site-nav a[aria-current="page"]{font-weight:700}
+    .hero{padding:42px 0 34px;background:linear-gradient(180deg,#fff 0%,var(--paper) 100%);border-bottom:1px solid var(--line)}
+    .eyebrow{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--green-tint);color:var(--green-dark);font-size:12px;font-weight:700}
+    .eyebrow-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+    h1,h2,h3{font-family:'Sora',system-ui,sans-serif;letter-spacing:-.02em;color:var(--green-deep)}
+    h1{max-width:720px;margin:14px 0 10px;font-size:clamp(30px,5vw,46px);line-height:1.13}
+    .hero p{max-width:700px;margin:0;color:var(--ink-soft);font-size:15px;line-height:1.7}
+    main{padding:34px 0 58px}
+    .tutorial-group{margin-bottom:42px;scroll-margin-top:calc(var(--site-header-height) + 12px)}
+    .group-heading{margin-bottom:18px}
+    .group-heading h2{margin:0 0 6px;font-size:clamp(20px,3vw,26px)}
+    .group-heading p{margin:0;color:var(--ink-soft);font-size:14px;line-height:1.6}
+    .tutorial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+    .tutorial-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(18,64,26,.045);transition:transform .18s ease,box-shadow .18s ease}
+    .tutorial-card:hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(18,64,26,.09)}
+    .tutorial-card video{display:block;width:100%;aspect-ratio:16/9;background:#101510;object-fit:contain}
+    .tutorial-copy{padding:16px 18px 18px}
+    .tutorial-number{display:block;margin-bottom:7px;color:var(--green-dark);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    .tutorial-copy h3{margin:0 0 6px;color:var(--ink);font-family:inherit;font-size:16px;letter-spacing:0}
+    .tutorial-copy p{margin:0;color:var(--ink-soft);font-size:13px;line-height:1.6}
+    .site-footer{padding:20px 0;border-top:1px solid var(--line);background:#fff;color:var(--ink-soft);font-size:12px}
+    .site-footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .site-footer a{color:var(--green-dark);font-weight:600;text-decoration:none}
+    @media(min-width:1440px){:root{--wrap-max:1280px}.wrap{padding:0 60px}}
+    @media(max-width:760px){.site-header-inner{padding:4px 18px;gap:12px}.site-logo{height:58px}.site-nav{gap:14px}.site-nav a{font-size:12px}.wrap{padding:0 18px}.tutorial-grid{grid-template-columns:1fr}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tutorial-card{transition:none}.tutorial-card:hover{transform:none}}
+  </style>
+</head>
+<body>
+  <div class="site-header">
+    <div class="site-header-inner">
+      <div style="display:flex"><img src="/panduan/trolia_logo.png" alt="Trolia" class="site-logo"></div>
+      <nav class="site-nav" aria-label="Navigasi utama">
+        <a href="/#tentang-aplikasi">Tentang Aplikasi</a>
+        <a href="/#fitur-unggulan">Fitur Unggulan</a>
+        <a href="/panduan/tutorial-aplikasi.html" aria-current="page">Tutorial Aplikasi</a>
+        <a href="/panduan/privacy-policy.html">Privasi &amp; Keamanan</a>
+        <a href="/#bantuan">Bantuan</a>
+      </nav>
+    </div>
+  </div>
+  <div class="site-header-spacer" aria-hidden="true"></div>
+
+  <header class="hero">
+    <div class="wrap">
+      <span class="eyebrow"><span class="eyebrow-dot"></span>PANDUAN VIDEO</span>
+      <h1>Belajar pakai Trolia, langkah demi langkah</h1>
+      <p>Pilih topik yang kamu butuhkan dan putar video tutorialnya. Semua panduan utama—dari instalasi aplikasi sampai mengelola akun—tersedia di satu halaman.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="tutorial-group" id="mulai">
+      <div class="group-heading">
+        <h2>Mulai menggunakan Trolia</h2>
+        <p>Instal aplikasi, masuk ke akun, dan temukan produk yang kamu perlukan.</p>
+      </div>
+      <div class="tutorial-grid">
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial instal aplikasi Trolia"><source src="/panduan/videos/INSTALL%20APK.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">01 · Instalasi</span><h3>Instal aplikasi Trolia</h3><p>Ikuti langkah mengunduh dan memasang aplikasi di perangkat Android.</p></div>
+        </article>
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial daftar dan masuk ke Trolia"><source src="/panduan/videos/DAFTAR%20%26%20LOG%20IN.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">02 · Akun</span><h3>Daftar dan masuk</h3><p>Buat akun Trolia dan masuk untuk mulai berbelanja.</p></div>
+        </article>
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial mencari produk di Trolia"><source src="/panduan/videos/CARI%20DENGAN%20CEPAT.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">03 · Belanja</span><h3>Cari produk dengan cepat</h3><p>Gunakan pencarian dan kategori untuk menemukan produk.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="tutorial-group" id="checkout">
+      <div class="group-heading">
+        <h2>Pilih pesanan dan pembayaran</h2>
+        <p>Kenali opsi penerimaan pesanan dan metode pembayaran sebelum menyelesaikan checkout.</p>
+      </div>
+      <div class="tutorial-grid">
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial memilih metode pembelian"><source src="/panduan/videos/2%20METODE%20PEMBELIAN.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">04 · Checkout</span><h3>Pilih metode pembelian</h3><p>Bandingkan opsi ambil di toko dan kirim ke rumah.</p></div>
+        </article>
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial memilih metode pembayaran"><source src="/panduan/videos/2%20METODE%20PEMBAYARAN.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">05 · Pembayaran</span><h3>Pilih metode pembayaran</h3><p>Pelajari pilihan pembayaran yang tersedia saat checkout.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="tutorial-group" id="penerimaan-pesanan">
+      <div class="group-heading">
+        <h2>Terima dan lacak pesanan</h2>
+        <p>Pelajari cara mengambil pesanan sendiri atau mengikuti proses pengantaran.</p>
+      </div>
+      <div class="tutorial-grid">
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial mengambil pesanan di toko"><source src="/panduan/videos/METODE%20PICK%20UP.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">06 · Ambil di toko</span><h3>Ambil pesanan di toko</h3><p>Lihat langkah pengambilan pesanan menggunakan kode pengambilan.</p></div>
+        </article>
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial pengiriman pesanan ke rumah"><source src="/panduan/videos/METODE%20KIRIM%20KE%20RUMAH.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">07 · Pengiriman</span><h3>Kirim pesanan ke rumah</h3><p>Ikuti cara memilih alamat dan menerima pesanan di rumah.</p></div>
+        </article>
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial melacak pesanan Trolia"><source src="/panduan/videos/LACAK%20PESANAN.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">08 · Pelacakan</span><h3>Lacak pesanan</h3><p>Pantau status pesanan yang sedang diproses dan dikirim.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="tutorial-group" id="akun-pesanan">
+      <div class="group-heading">
+        <h2>Kelola pesanan dan akun</h2>
+        <p>Akses bukti pembelian, berikan ulasan, dan atur informasi akunmu.</p>
+      </div>
+      <div class="tutorial-grid">
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial mencetak invoice pesanan"><source src="/panduan/videos/CETAK%20STRUK%20PEMBELIAN.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">09 · Riwayat</span><h3>Cetak atau unduh invoice</h3><p>Simpan invoice sebagai bukti transaksi pesananmu.</p></div>
+        </article>
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial memberi ulasan pesanan"><source src="/panduan/videos/ULASAN%20PESANAN.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">10 · Ulasan</span><h3>Beri ulasan pesanan</h3><p>Sampaikan pengalamanmu setelah pesanan selesai.</p></div>
+        </article>
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial mengelola profil dan alamat"><source src="/panduan/videos/KELOLA%20AKUN.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">11 · Profil</span><h3>Kelola profil dan alamat</h3><p>Perbarui informasi profil dan alamat pengiriman.</p></div>
+        </article>
+        <article class="tutorial-card">
+          <video controls preload="none" playsinline aria-label="Tutorial meminta bantuan pengguna"><source src="/panduan/videos/BANTUAN%20PENGGUNA.mp4" type="video/mp4">Browser tidak mendukung video HTML5.</video>
+          <div class="tutorial-copy"><span class="tutorial-number">12 · Bantuan</span><h3>Hubungi bantuan pengguna</h3><p>Ketahui cara terhubung dengan tim bantuan Trolia.</p></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>&copy; 2026 Trolia. All Rights Reserved.</span>
+      <a href="/">Kembali ke halaman utama</a>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var header = document.querySelector('.site-header');
+      if(!header) return;
+      var updateHeaderHeight = function(){
+        document.documentElement.style.setProperty(
+          '--site-header-height',
+          Math.ceil(header.getBoundingClientRect().height) + 'px'
+        );
+      };
+      updateHeaderHeight();
+      if('ResizeObserver' in window){
+        new ResizeObserver(updateHeaderHeight).observe(header);
+      }else{
+        window.addEventListener('resize', updateHeaderHeight);
+      }
+    })();
+  </script>
+</body>
+</html>
