@@ -154,6 +154,16 @@ class ExampleTest extends TestCase
             ],
             ['url' => '/delete-account'],
         ];
+        $landingHtml = file_get_contents(public_path('panduan/index.html'));
+        $this->assertIsString($landingHtml);
+        $this->assertSame(
+            1,
+            preg_match(
+                '/<div class="foot-socials".*?<a class="foot-social-icon"[^>]*aria-label="WhatsApp Trolia".*?<path d="([^"]+)"/s',
+                $landingHtml,
+                $landingIcon,
+            ),
+        );
 
         foreach ($pages as $page) {
             $response = $this->get($page['url'])->assertOk();
@@ -162,6 +172,15 @@ class ExampleTest extends TestCase
                 : $response->getContent();
 
             $this->assertIsString($html);
+            $this->assertSame(
+                1,
+                preg_match(
+                    '/<div class="foot-socials".*?<a class="foot-social-icon"[^>]*aria-label="WhatsApp Trolia".*?<path d="([^"]+)"/s',
+                    $html,
+                    $pageIcon,
+                ),
+            );
+            $this->assertSame($landingIcon[1], $pageIcon[1]);
             $this->assertStringContainsString(
                 'grid-template-columns:1.25fr 1fr 1.35fr .72fr .72fr',
                 $html,
