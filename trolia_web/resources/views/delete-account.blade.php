@@ -31,7 +31,7 @@
     --wrap-max:1160px;
   }
   *{box-sizing:border-box;}
-  html{scroll-behavior:smooth;}
+  html{scroll-behavior:smooth;scroll-padding-top:calc(var(--site-header-height,76px) + 10px);}
   body{
     margin:0;
     background:var(--paper);
@@ -51,13 +51,20 @@
   .wrap{max-width:var(--wrap-max);margin:0 auto;padding:0 40px;}
 
   /* Header */
-  .site-header{border-bottom:1px solid var(--line);background:var(--paper);}
+  .site-header{
+    position:fixed;top:0;left:0;right:0;z-index:1000;
+    border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,0.78);
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
+  }
   .site-header-inner{
-    max-width:var(--wrap-max);margin:0 auto;padding:20px 40px;
+    max-width:var(--wrap-max);margin:0 auto;padding:4px 40px;
     display:flex;align-items:center;justify-content:space-between;gap:20px;
     flex-wrap:wrap;
   }
-  .site-logo{height:50px;width:auto;display:block;}
+  .site-logo{height:66px;width:auto;display:block;}
+  .site-header-spacer{height:var(--site-header-height,76px);}
   .site-nav{display:flex;align-items:center;gap:28px;flex-wrap:wrap;}
   .site-nav a{
     font-size:14px;font-weight:600;color:var(--ink-soft);
@@ -66,8 +73,8 @@
   .site-nav a:hover{color:var(--green-dark);}
 
   @media(max-width:640px){
-    .site-header-inner{padding:16px 18px;gap:14px;}
-    .site-logo{height:42px;}
+    .site-header-inner{padding:4px 18px;gap:14px;}
+    .site-logo{height:58px;}
     .site-nav{gap:16px;}
     .site-nav a{font-size:12.5px;}
     .wrap{padding:0 18px;}
@@ -97,7 +104,7 @@
   .btn-ghost:hover{background:var(--green-tint-2);}
 
   /* Sections */
-  section{padding:48px 0;border-top:1px solid var(--line);}
+  section{padding:48px 0;border-top:1px solid var(--line);scroll-margin-top:calc(var(--site-header-height,76px) + 12px);}
   .sec-head{margin-bottom:24px;}
   .sec-num{
     font-family:'JetBrains Mono';font-size:12px;font-weight:700;color:var(--green);
@@ -152,39 +159,51 @@
   .callout strong{color:var(--green-dark);}
 
   /* Footer */
-  footer{
-    background:#0F1A14;color:#B9C4BD;
-    padding:52px 0 0;margin-top:0;border-top:none;
-  }
-  .foot-grid{
-    display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:36px;
-    padding-bottom:36px;
-  }
-  @media(max-width:760px){
-    .foot-grid{grid-template-columns:1fr;gap:30px;}
-  }
+  footer{background:#0F1A14;color:#B9C4BD;padding:52px 0 0;margin-top:0;border-top:none;}
+  .foot-grid{display:grid;grid-template-columns:1.25fr 1fr 1.35fr .72fr .72fr;gap:22px;padding-bottom:36px;}
+  @media(max-width:1100px){.foot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;}}
+  @media(max-width:640px){.foot-grid{grid-template-columns:1fr;gap:28px;}}
   .foot-brand{display:flex;align-items:center;gap:9px;margin-bottom:12px;}
   .foot-brand img{height:34px;width:auto;}
   footer .foot-desc{font-size:13px;color:#9AA79F;line-height:1.7;max-width:280px;margin:0;}
-  .foot-col-title{
-    font-size:12px;font-weight:700;letter-spacing:.06em;color:#fff;
-    margin:0 0 16px;text-transform:uppercase;
-  }
+  .foot-highlights{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
+  .foot-highlight{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(255,255,255,.04);color:#D8E3DB;font-size:10.5px;font-weight:600;white-space:nowrap;}
+  .foot-highlight svg{width:13px;height:13px;flex:none;color:#80D879;}
+  .foot-socials{display:flex;align-items:center;gap:9px;margin-top:18px;}
+  .foot-social-icon{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.04);color:#9AA79F;}
+  .foot-social-icon svg{width:17px;height:17px;display:block;}
+  a.foot-social-icon{color:#9AA79F;text-decoration:none;transition:color .16s ease,border-color .16s ease,background .16s ease;}
+  a.foot-social-icon:hover{color:#8BE28A;border-color:rgba(139,226,138,.35);background:rgba(45,181,35,.1);}
+  a.foot-social-icon[aria-label="WhatsApp Trolia"]{color:#25D366;}
+  a.foot-social-icon:focus-visible{outline:2px solid #8BE28A;outline-offset:3px;}
+  .foot-col-title{font-size:12px;font-weight:700;letter-spacing:.06em;color:#fff;margin:0 0 16px;text-transform:uppercase;}
   .foot-menu{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;}
   .foot-menu a{font-size:13.5px;color:#B9C4BD;text-decoration:none;transition:.15s;}
   .foot-menu a:hover{color:#fff;}
-  .foot-menu a.active{color:var(--green);font-weight:700;}
+  .foot-contact{display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;margin-bottom:18px;color:#B9C4BD;font-size:13px;line-height:1.5;text-decoration:none;transition:color .15s ease;}
+  .foot-contact:hover{color:#fff;}
+  .foot-detail{display:flex;align-items:flex-start;gap:10px;margin-bottom:16px;color:#B9C4BD;font-size:12px;line-height:1.6;}
+  .foot-contact-icon,.foot-detail-icon{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex:none;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#A6C8AE;background:rgba(255,255,255,.045);}
+  .foot-contact-icon{color:#25D366;background:rgba(37,211,102,.1);}
+  .foot-contact-icon svg,.foot-detail-icon svg{width:17px;height:17px;}
+  .foot-detail-copy{padding-top:1px;}
+  .foot-detail-copy strong{color:#fff;font-weight:700;}
+  .foot-store-link{display:flex;width:128px;height:40px;max-width:100%;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;background:#000;transition:transform .18s ease,opacity .18s ease;}
+  .foot-store-link:hover{transform:translateY(-2px);opacity:.9;}
+  .foot-store-link img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;}
   .foot-partners{display:flex;flex-wrap:wrap;gap:10px;}
-  .foot-partner-chip{
-    background:#fff;border-radius:10px;padding:10px 14px;
-    display:flex;align-items:center;justify-content:center;
+  .foot-partner-chip{width:128px;height:40px;box-sizing:border-box;background:#fff;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:center;}
+  .foot-partner-chip img{max-width:100%;height:20px;width:auto;display:block;object-fit:contain;}
+  .foot-bottom{border-top:1px solid rgba(255,255,255,.08);padding:18px 0;}
+  .foot-copy{display:flex;align-items:center;gap:7px;font-size:12px;color:#7C8A81;margin:0;}
+  .admin-entry{display:inline-flex;align-items:center;justify-content:center;color:inherit;opacity:.42;transition:opacity .18s ease;}
+  .admin-entry:hover,.admin-entry:focus-visible{opacity:.9;}
+  .admin-entry:focus-visible{outline:2px solid #7C8A81;outline-offset:3px;border-radius:3px;}
+  .admin-entry svg{width:13px;height:13px;display:block;}
+  @media(min-width:1440px){
+    :root{--wrap-max:1280px;}
+    .wrap{padding:0 60px;}
   }
-  .foot-partner-chip span{font-family:'Sora';font-weight:800;color:#0F1A14;font-size:14px;}
-  .foot-bottom{
-    border-top:1px solid rgba(255,255,255,0.08);
-    padding:18px 0;
-  }
-  .foot-copy{font-size:12px;color:#7C8A81;margin:0;}
 </style>
 </head>
 <body>
@@ -194,15 +213,17 @@
     <a href="https://panduan.trolia.coglinetech.com" style="display:flex;">
       <img src="{{ url('/logo-trolia') }}" alt="Trolia" class="site-logo">
     </a>
-    <nav class="site-nav">
-      <a href="https://panduan.trolia.coglinetech.com">Beranda</a>
-      <a href="https://panduan.trolia.coglinetech.com/#mulai">Panduan Customer</a>
-      <a href="https://panduan.trolia.coglinetech.com/privacy-policy.html">Privasi &amp; Keamanan</a>
-      <a href="#metode-aplikasi" style="color:var(--green);font-weight:700;">Hapus Akun</a>
-      <a href="https://panduan.trolia.coglinetech.com/#bantuan">Bantuan</a>
+    <nav class="site-nav" aria-label="Navigasi utama">
+      <a href="https://trolia.coglinetech.com/#tentang-aplikasi">Tentang Aplikasi</a>
+      <a href="https://trolia.coglinetech.com/#fitur-unggulan">Fitur Unggulan</a>
+      <a href="https://trolia.coglinetech.com/panduan/tutorial-aplikasi.html">Tutorial Aplikasi</a>
+      <a href="https://trolia.coglinetech.com/panduan/privacy-policy.html">Privasi &amp; Keamanan</a>
+      <a href="https://wa.me/6281122856500?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener">Hubungi Kami</a>
     </nav>
   </div>
 </div>
+
+<div class="site-header-spacer" aria-hidden="true"></div>
 
 <header class="hero">
   <div class="wrap">
@@ -340,34 +361,68 @@
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <div class="foot-brand">
-          <img src="{{ url('/logo-trolia') }}" alt="Trolia">
-        </div>
+        <div class="foot-brand"><img src="{{ url('/panduan/trolia_logo.png') }}" alt="Trolia"></div>
         <p class="foot-desc">Aplikasi belanja kebutuhan sehari-hari dari Trolia — belanja mudah, harga hemat, bisa diantar atau diambil sendiri di toko.</p>
+        <div class="foot-highlights" aria-label="Keunggulan Trolia">
+          <span class="foot-highlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path><circle cx="12" cy="12" r="10"></circle></svg>Belanja harian</span>
+          <span class="foot-highlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v10H3z"></path><path d="M14 10h4l3 3v4h-7z"></path><circle cx="7.5" cy="19" r="1.5"></circle><circle cx="18" cy="19" r="1.5"></circle></svg>Antar / ambil di toko</span>
+        </div>
+        <div class="foot-socials" aria-label="Media sosial Trolia">
+          <span class="foot-social-icon" role="img" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.4 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.4V10H7.2v3H10v8h3.4Z"></path></svg></span>
+          <span class="foot-social-icon" role="img" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"></circle></svg></span>
+          <a class="foot-social-icon" href="https://wa.me/6281122856500?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener" aria-label="WhatsApp Trolia" title="WhatsApp Trolia"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.372-.025-.521-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.064 2.875 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.999-3.648-.235-.374a9.86 9.86 0 0 1-1.511-5.26c.002-5.45 4.438-9.886 9.893-9.886 2.64.001 5.122 1.03 6.986 2.896a9.825 9.825 0 0 1 2.89 6.99c-.002 5.45-4.438 9.886-9.885 9.886m8.413-18.297A11.815 11.815 0 0 0 12.045 0C5.495 0 .16 5.335.157 11.887c0 2.096.547 4.142 1.588 5.946L.057 24l6.304-1.654a11.882 11.882 0 0 0 5.684 1.448h.005c6.55 0 11.886-5.335 11.889-11.886a11.82 11.82 0 0 0-3.475-8.42Z"></path></svg></a>
+        </div>
       </div>
       <div>
-        <p class="foot-col-title">Menu</p>
+        <p class="foot-col-title">Navigasi</p>
         <ul class="foot-menu">
-          <li><a href="https://panduan.trolia.coglinetech.com/#top">Beranda</a></li>
-          <li><a href="https://panduan.trolia.coglinetech.com/#mulai">Panduan Customer</a></li>
-          <li><a href="https://panduan.trolia.coglinetech.com/privacy-policy.html">Privasi &amp; Keamanan</a></li>
-          <li><a href="{{ url('/delete-account') }}" class="active">Hapus Akun</a></li>
-          <li><a href="https://panduan.trolia.coglinetech.com/#bantuan">Bantuan</a></li>
+          <li><a href="https://trolia.coglinetech.com/#tentang-aplikasi">Tentang Aplikasi</a></li>
+          <li><a href="https://trolia.coglinetech.com/#fitur-unggulan">Fitur Unggulan</a></li>
+          <li><a href="https://trolia.coglinetech.com/panduan/tutorial-aplikasi.html">Tutorial Aplikasi</a></li>
+          <li><a href="https://trolia.coglinetech.com/panduan/privacy-policy.html">Privasi &amp; Keamanan</a></li>
+          <li><a href="https://trolia.coglinetech.com/panduan/delete-account.html">Hapus Akun</a></li>
           <li><a href="https://wa.me/6281122856500?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener">Hubungi Kami</a></li>
         </ul>
       </div>
       <div>
+        <p class="foot-col-title">Kontak &amp; Operasional</p>
+        <div class="foot-detail"><span class="foot-detail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg></span><span class="foot-detail-copy">DUSUN SIMPAR, RT.064/RW.028,<br>Panjalu, Kec. Panjalu,<br>Kabupaten Ciamis, Jawa Barat 46264</span></div>
+        <div class="foot-detail"><span class="foot-detail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="foot-detail-copy">Buka Setiap Hari<br><strong>08.00 – 16.00 WIB</strong></span></div>
+        <a class="foot-contact" href="https://wa.me/6281122856500?text=Halo%20Trolia%2C%20saya%20mau%20bertanya%20seputar%20aplikasi%20Trolia.%20Boleh%20dibantu%3F" target="_blank" rel="noopener"><span class="foot-contact-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.198-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.372-.025-.521-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.064 2.875 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.999-3.648-.235-.374a9.86 9.86 0 0 1-1.511-5.26c.002-5.45 4.438-9.886 9.893-9.886 2.64.001 5.122 1.03 6.986 2.896a9.825 9.825 0 0 1 2.89 6.99c-.002 5.45-4.438 9.886-9.885 9.886m8.413-18.297A11.815 11.815 0 0 0 12.045 0C5.495 0 .16 5.335.157 11.887c0 2.096.547 4.142 1.588 5.946L.057 24l6.304-1.654a11.882 11.882 0 0 0 5.684 1.448h.005c6.55 0 11.886-5.335 11.889-11.886a11.82 11.82 0 0 0-3.475-8.42Z"></path></svg></span><span>WhatsApp Trolia<br><strong>+62 811-2285-6500</strong></span></a>
+      </div>
+      <div>
         <p class="foot-col-title">Didukung Oleh</p>
-        <div class="foot-partners">
-          <div class="foot-partner-chip"><span>COGLINE</span></div>
-        </div>
+        <div class="foot-partners"><div class="foot-partner-chip"><img src="{{ url('/panduan/logo-cogline.png') }}" alt="Cogline"></div></div>
+      </div>
+      <div>
+        <p class="foot-col-title">Unduh Aplikasi</p>
+        <a class="foot-store-link" href="https://play.google.com/store/apps/details?id=com.coglinetech.trolia" aria-label="Download Trolia di Google Play"><img src="{{ url('/panduan/PlayStore_Logo.png') }}" alt="Get it on Google Play"></a>
       </div>
     </div>
     <div class="foot-bottom">
-      <p class="foot-copy">&copy; {{ date('Y') }} Trolia. All Rights Reserved.</p>
+      <p class="foot-copy">&copy; 2026 Trolia. All Rights Reserved.<a class="admin-entry" href="https://trolia.coglinetech.com/admin/login" aria-label="Login Admin" title="Login Admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></a></p>
     </div>
   </div>
 </footer>
+
+<script>
+(function(){
+  var header = document.querySelector('.site-header');
+  if(!header) return;
+  var updateHeaderHeight = function(){
+    document.documentElement.style.setProperty(
+      '--site-header-height',
+      Math.ceil(header.getBoundingClientRect().height) + 'px'
+    );
+  };
+  updateHeaderHeight();
+  if('ResizeObserver' in window){
+    new ResizeObserver(updateHeaderHeight).observe(header);
+  }else{
+    window.addEventListener('resize', updateHeaderHeight);
+  }
+})();
+</script>
 
 </body>
 </html>

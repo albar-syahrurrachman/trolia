@@ -66,7 +66,7 @@ class ExampleTest extends TestCase
             ->assertSee('.feature-card:hover', false)
             ->assertSee('app-cta-title', false)
             ->assertSee('aria-label="Download Trolia di Google Play"', false)
-            ->assertSee('src="/panduan/PlayStore_Logo.png"', false)
+            ->assertSee('PlayStore_Logo.png', false)
             ->assertSee('overflow:hidden;border-radius:10px;background:#000', false)
             ->assertSee('object-fit:cover;object-position:center', false)
             ->assertDontSee('mix-blend-mode:screen', false)
@@ -135,5 +135,137 @@ class ExampleTest extends TestCase
             $tutorialHtml,
         );
         $this->assertSame(12, substr_count($tutorialHtml, '<video '));
+    }
+
+    public function test_guide_pages_share_the_landing_footer_layout(): void
+    {
+        $pages = [
+            [
+                'url' => '/panduan/tutorial-aplikasi.html',
+                'path' => public_path('panduan/tutorial-aplikasi.html'),
+            ],
+            [
+                'url' => '/panduan/privacy-policy.html',
+                'path' => public_path('panduan/privacy-policy.html'),
+            ],
+            [
+                'url' => '/panduan/delete-account.html',
+                'path' => public_path('panduan/delete-account.html'),
+            ],
+            ['url' => '/delete-account'],
+        ];
+
+        foreach ($pages as $page) {
+            $response = $this->get($page['url'])->assertOk();
+            $html = isset($page['path'])
+                ? file_get_contents($page['path'])
+                : $response->getContent();
+
+            $this->assertIsString($html);
+            $this->assertStringContainsString(
+                'grid-template-columns:1.25fr 1fr 1.35fr .72fr .72fr',
+                $html,
+            );
+            $this->assertStringContainsString('class="foot-grid"', $html);
+            $this->assertStringContainsString('Kontak &amp; Operasional', $html);
+            $this->assertStringContainsString(
+                'DUSUN SIMPAR, RT.064/RW.028,',
+                $html,
+            );
+            $this->assertStringContainsString('Buka Setiap Hari', $html);
+            $this->assertStringContainsString('+62 811-2285-6500', $html);
+            $this->assertStringContainsString('Didukung Oleh', $html);
+            $this->assertStringContainsString('Unduh Aplikasi', $html);
+            $this->assertStringContainsString('PlayStore_Logo.png', $html);
+            $this->assertStringContainsString(
+                'https://wa.me/6281122856500?',
+                $html,
+            );
+        }
+    }
+
+    public function test_guide_page_headers_use_the_landing_navigation(): void
+    {
+        $pages = [
+            [
+                'url' => '/panduan/tutorial-aplikasi.html',
+                'path' => public_path('panduan/tutorial-aplikasi.html'),
+            ],
+            [
+                'url' => '/panduan/privacy-policy.html',
+                'path' => public_path('panduan/privacy-policy.html'),
+            ],
+            [
+                'url' => '/panduan/delete-account.html',
+                'path' => public_path('panduan/delete-account.html'),
+            ],
+            ['url' => '/delete-account'],
+        ];
+        $expectedLabels = [
+            'Tentang Aplikasi',
+            'Fitur Unggulan',
+            'Tutorial Aplikasi',
+            'Privasi & Keamanan',
+            'Hubungi Kami',
+        ];
+
+        foreach ($pages as $page) {
+            $response = $this->get($page['url'])->assertOk();
+            $html = isset($page['path'])
+                ? file_get_contents($page['path'])
+                : $response->getContent();
+
+            $this->assertIsString($html);
+            $normalizedHtml = preg_replace('/\s+/', '', $html);
+            $this->assertIsString($normalizedHtml);
+            $this->assertStringContainsString(
+                'position:fixed;top:0;left:0;right:0;z-index:1000;',
+                $normalizedHtml,
+            );
+            $this->assertStringContainsString(
+                'background:rgba(255,255,255,0.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);',
+                $normalizedHtml,
+            );
+            $this->assertStringContainsString(
+                '<divclass="site-header-spacer"aria-hidden="true"></div>',
+                $normalizedHtml,
+            );
+            $this->assertStringContainsString('ResizeObserver', $html);
+            $this->assertSame(
+                1,
+                preg_match(
+                    '/<nav class="site-nav"[^>]*>(.*?)<\/nav>/s',
+                    $html,
+                    $navigation,
+                ),
+            );
+            preg_match_all(
+                '/<a\b[^>]*>(.*?)<\/a>/s',
+                $navigation[1],
+                $links,
+            );
+            $actualLabels = array_map(
+                static fn (string $label): string => trim(
+                    html_entity_decode(strip_tags($label), ENT_QUOTES | ENT_HTML5),
+                ),
+                $links[1],
+            );
+
+            $this->assertSame($expectedLabels, $actualLabels);
+            $this->assertStringContainsString('/#tentang-aplikasi', $navigation[1]);
+            $this->assertStringContainsString('/#fitur-unggulan', $navigation[1]);
+            $this->assertStringContainsString(
+                '/panduan/tutorial-aplikasi.html',
+                $navigation[1],
+            );
+            $this->assertStringContainsString(
+                '/panduan/privacy-policy.html',
+                $navigation[1],
+            );
+            $this->assertStringContainsString(
+                'https://wa.me/6281122856500?',
+                $navigation[1],
+            );
+        }
     }
 }
