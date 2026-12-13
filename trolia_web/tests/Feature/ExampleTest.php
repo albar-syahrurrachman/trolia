@@ -137,6 +137,46 @@ class ExampleTest extends TestCase
         $this->assertSame(12, substr_count($tutorialHtml, '<video '));
     }
 
+    public function test_public_pages_include_responsive_navigation(): void
+    {
+        $pages = [
+            [
+                'url' => '/panduan/',
+                'path' => public_path('panduan/index.html'),
+            ],
+            [
+                'url' => '/panduan/tutorial-aplikasi.html',
+                'path' => public_path('panduan/tutorial-aplikasi.html'),
+            ],
+            [
+                'url' => '/panduan/privacy-policy.html',
+                'path' => public_path('panduan/privacy-policy.html'),
+            ],
+            [
+                'url' => '/panduan/delete-account.html',
+                'path' => public_path('panduan/delete-account.html'),
+            ],
+            ['url' => '/delete-account'],
+        ];
+
+        foreach ($pages as $page) {
+            $response = $this->get($page['url'])->assertOk();
+            $html = isset($page['path'])
+                ? file_get_contents($page['path'])
+                : $response->getContent();
+
+            $this->assertIsString($html);
+            $this->assertStringContainsString(
+                'aria-controls="site-navigation"',
+                $html,
+            );
+            $this->assertStringContainsString(
+                'site-header.is-menu-open .site-nav',
+                $html,
+            );
+        }
+    }
+
     public function test_guide_pages_share_the_landing_footer_layout(): void
     {
         $pages = [

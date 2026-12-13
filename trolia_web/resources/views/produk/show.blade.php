@@ -72,6 +72,7 @@
             font-weight: 700;
             color: #333;
             margin-bottom: 12px;
+            overflow-wrap: anywhere;
         }
 
         .product-price {
@@ -102,6 +103,7 @@
         .info-item {
             display: flex;
             justify-content: space-between;
+            gap: 12px;
             padding: 8px 0;
             border-bottom: 1px solid #e0e0e0;
         }
@@ -118,6 +120,9 @@
         .info-value {
             color: #333;
             font-weight: 600;
+            min-width: 0;
+            overflow-wrap: anywhere;
+            text-align: right;
         }
 
         .product-description {
@@ -133,6 +138,10 @@
             color: var(--trolia-primary);
             font-weight: 700;
             margin-bottom: 12px;
+        }
+
+        .product-description p {
+            overflow-wrap: anywhere;
         }
 
         .action-buttons {
@@ -194,6 +203,7 @@
         @media (max-width: 768px) {
             .product-container {
                 padding: 16px;
+                margin-top: 16px;
             }
 
             .product-name {
@@ -206,6 +216,11 @@
 
             .action-buttons {
                 grid-template-columns: 1fr;
+            }
+
+            .product-image {
+                max-height: min(60vh, 360px);
+                object-fit: contain;
             }
         }
     </style>

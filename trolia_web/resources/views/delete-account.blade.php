@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Trolia - Panduan & Kebijakan Penghapusan Akun</title>
 <meta name="description" content="Panduan resmi dan kebijakan penghapusan akun aplikasi Trolia. Informasi transparan mengenai hak privasi dan perlindungan data pengguna.">
 <link rel="icon" type="image/png" href="{{ url('/logo-trolia') }}">
@@ -71,13 +71,31 @@
     text-decoration:none;transition:.15s;
   }
   .site-nav a:hover{color:var(--green-dark);}
+  .site-menu-toggle{
+    display:none;align-items:center;justify-content:center;width:42px;height:42px;
+    border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--green-deep);
+    cursor:pointer;
+  }
+  .site-menu-toggle svg{width:20px;height:20px;}
+  .site-menu-toggle:focus-visible{outline:2px solid var(--green);outline-offset:3px;}
 
+  @media(max-width:860px){
+    .site-header-inner{position:relative;flex-wrap:nowrap;padding:7px 18px;gap:12px;}
+    .site-logo{height:52px;}
+    .site-menu-toggle{display:inline-flex;margin-left:auto;flex:none;}
+    .site-nav{
+      position:absolute;top:100%;left:0;right:0;display:none;flex-direction:column;align-items:stretch;
+      gap:2px;padding:8px 18px 14px;border-bottom:1px solid var(--line);
+      background:rgba(255,255,255,.96);box-shadow:0 12px 20px rgba(18,64,26,.08);
+    }
+    .site-header.is-menu-open .site-nav{display:flex;}
+    .site-nav a{padding:12px 10px;border-radius:10px;font-size:14px;}
+  }
   @media(max-width:640px){
-    .site-header-inner{padding:4px 18px;gap:14px;}
-    .site-logo{height:58px;}
-    .site-nav{gap:16px;}
-    .site-nav a{font-size:12.5px;}
     .wrap{padding:0 18px;}
+  }
+  @media(max-width:360px){
+    .site-header-inner{padding-right:12px;padding-left:12px;}
   }
 
   /* Hero */
@@ -213,7 +231,10 @@
     <a href="https://panduan.trolia.coglinetech.com" style="display:flex;">
       <img src="{{ url('/logo-trolia') }}" alt="Trolia" class="site-logo">
     </a>
-    <nav class="site-nav" aria-label="Navigasi utama">
+    <button class="site-menu-toggle" type="button" aria-label="Buka navigasi" aria-expanded="false" aria-controls="site-navigation">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+    </button>
+    <nav class="site-nav" id="site-navigation" aria-label="Navigasi utama">
       <a href="https://trolia.coglinetech.com/#tentang-aplikasi">Tentang Aplikasi</a>
       <a href="https://trolia.coglinetech.com/#fitur-unggulan">Fitur Unggulan</a>
       <a href="https://trolia.coglinetech.com/panduan/tutorial-aplikasi.html">Tutorial Aplikasi</a>
@@ -409,6 +430,22 @@
 (function(){
   var header = document.querySelector('.site-header');
   if(!header) return;
+  var toggle = header.querySelector('.site-menu-toggle');
+  var nav = header.querySelector('.site-nav');
+  var setMenuOpen = function(isOpen){
+    header.classList.toggle('is-menu-open', isOpen);
+    toggle.setAttribute('aria-expanded', String(isOpen));
+    toggle.setAttribute('aria-label', isOpen ? 'Tutup navigasi' : 'Buka navigasi');
+  };
+  toggle.addEventListener('click', function(){
+    setMenuOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+  nav.addEventListener('click', function(event){
+    if(event.target.closest('a')) setMenuOpen(false);
+  });
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape') setMenuOpen(false);
+  });
   var updateHeaderHeight = function(){
     document.documentElement.style.setProperty(
       '--site-header-height',
@@ -419,8 +456,14 @@
   if('ResizeObserver' in window){
     new ResizeObserver(updateHeaderHeight).observe(header);
   }else{
-    window.addEventListener('resize', updateHeaderHeight);
+    window.addEventListener('resize', function(){
+      if(window.innerWidth > 860) setMenuOpen(false);
+      updateHeaderHeight();
+    });
   }
+  window.addEventListener('resize', function(){
+    if(window.innerWidth > 860) setMenuOpen(false);
+  });
 })();
 </script>
 
