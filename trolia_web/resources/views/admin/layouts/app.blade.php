@@ -457,8 +457,8 @@
 
         /* Scrollbar Custom */
         ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
+            width: 6px;
+            height: 6px;
         }
 
         ::-webkit-scrollbar-track {
@@ -467,7 +467,7 @@
 
         ::-webkit-scrollbar-thumb {
             background: #2DB523;
-            border-radius: 4px;
+            border-radius: 3px;
         }
 
         ::-webkit-scrollbar-thumb:hover {
@@ -909,6 +909,13 @@
             toggle.setAttribute('aria-expanded', 'false');
             toggle.setAttribute('aria-label', 'Buka menu navigasi');
         };
+        const sidebarScrollStorageKey = 'troliaAdminSidebarScrollTop';
+        const savedSidebarScrollTop = sessionStorage.getItem(sidebarScrollStorageKey);
+        if (savedSidebarScrollTop !== null) {
+            const scrollTop = Number(savedSidebarScrollTop);
+            if (Number.isFinite(scrollTop)) sidebar.scrollTop = scrollTop;
+            sessionStorage.removeItem(sidebarScrollStorageKey);
+        }
 
         updateNavbarHeight();
         if ('ResizeObserver' in window) {
@@ -916,6 +923,9 @@
         } else {
             window.addEventListener('resize', updateNavbarHeight);
         }
+        window.addEventListener('pagehide', function() {
+            sessionStorage.setItem(sidebarScrollStorageKey, String(sidebar.scrollTop));
+        });
 
         toggle.addEventListener('click', function() {
             const isOpen = document.body.classList.toggle('admin-sidebar-open');

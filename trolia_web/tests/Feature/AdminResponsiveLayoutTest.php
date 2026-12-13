@@ -63,4 +63,25 @@ class AdminResponsiveLayoutTest extends TestCase
             $login,
         );
     }
+
+    public function test_admin_sidebar_scroll_position_is_restored_after_navigation(): void
+    {
+        $layout = file_get_contents(
+            resource_path('views/admin/layouts/app.blade.php'),
+        );
+
+        $this->assertIsString($layout);
+        $this->assertStringContainsString(
+            'sessionStorage.getItem(sidebarScrollStorageKey)',
+            $layout,
+        );
+        $this->assertStringContainsString(
+            "window.addEventListener('pagehide'",
+            $layout,
+        );
+        $this->assertStringContainsString(
+            'sessionStorage.setItem(sidebarScrollStorageKey, String(sidebar.scrollTop))',
+            $layout,
+        );
+    }
 }
