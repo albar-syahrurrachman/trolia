@@ -25,21 +25,6 @@ class Expense extends Model
         'total_pengeluaran' => 'decimal:2',
     ];
 
-    protected static function booted(): void
-    {
-        static::created(function (self $expense) {
-            $expense->syncStockForCreate();
-        });
-
-        static::updated(function (self $expense) {
-            $expense->syncStockForUpdate();
-        });
-
-        static::deleted(function (self $expense) {
-            $expense->syncStockForDelete();
-        });
-    }
-
     public function category()
     {
         return $this->belongsTo(ExpenseCategory::class, 'expense_category_id');
@@ -55,58 +40,4 @@ class Expense extends Model
         return $this->belongsTo(User::class, 'input_by');
     }
 
-    protected function syncStockForCreate(): void
-    {
-        if (! $this->product_id || ! $this->qty) {
-            return;
-        }
-
-        $stok = StokBarang::firstOrCreate(
-            ['barang_id' => $this->product_id],
-            ['jumlah' => 0, 'keterangan' => 'Stok otomatis dari pembelian']
-        );
-
-        $stok->increment('jumlah', (int) $this->qty);
-    }
-
-    protected function syncStockForUpdate(): void
-    {
-        if (! $this->product_id) {
-            return;
-        }
-
-        $oldQty = (int) ($this->getOriginal('qty') ?? 0);
-        $newQty = (int) ($this->qty ?? 0);
-        $delta = $newQty - $oldQty;
-
-        if ($delta === 0) {
-            return;
-        }
-
-        $stok = StokBarang::firstOrCreate(
-            ['barang_id' => $this->product_id],
-            ['jumlah' => 0, 'keterangan' => 'Stok otomatis dari pembelian']
-        );
-
-        if ($delta > 0) {
-            $stok->increment('jumlah', $delta);
-            return;
-        }
-
-        $stok->decrement('jumlah', abs($delta));
-    }
-
-    protected function syncStockForDelete(): void
-    {
-        if (! $this->product_id || ! $this->qty) {
-            return;
-        }
-
-        $stok = StokBarang::firstOrCreate(
-            ['barang_id' => $this->product_id],
-            ['jumlah' => 0, 'keterangan' => 'Stok otomatis dari pembelian']
-        );
-
-        $stok->decrement('jumlah', (int) $this->qty);
-    }
 }

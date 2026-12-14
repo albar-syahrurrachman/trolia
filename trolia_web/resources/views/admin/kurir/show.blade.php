@@ -5,7 +5,10 @@
 @section('content')
 
 {{-- Header --}}
-<div class="d-flex align-items-center justify-content-between mb-4">
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <a href="/admin/kurir" class="btn btn-sm btn-outline-secondary admin-detail-back">
+        <i class="bi bi-arrow-left"></i> Kembali
+    </a>
     <div>
         <h4 class="fw-700 mb-1" style="color:#1a1a1a;">Detail Pengiriman Kurir</h4>
         <div class="d-flex align-items-center gap-2">
@@ -25,9 +28,6 @@
             </span>
         </div>
     </div>
-    <a href="/admin/kurir" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;">
-        <i class="bi bi-arrow-left me-1"></i> Kembali
-    </a>
 </div>
 
 <div class="row g-4">

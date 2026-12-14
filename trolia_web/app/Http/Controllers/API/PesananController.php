@@ -12,6 +12,7 @@ use App\Models\Toko;
 use App\Models\Voucher;
 use App\Models\VoucherUsage;
 use App\Services\OngkirService;
+use App\Services\StockMovementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -317,8 +318,13 @@ public function index(Request $request)
                     'subtotal' => $hargaUntukUser * $item['jumlah'],
                 ]);
                 $detail->save();
-                \App\Models\StokBarang::where('barang_id', $barang->id)
-                    ->decrement('jumlah', $item['jumlah']);
+                app(StockMovementService::class)->record(
+                    (int) $barang->id,
+                    'keluar',
+                    (int) $item['jumlah'],
+                    (int) $request->user()->id,
+                    'Penjualan pesanan #' . ($pesanan->nomor_transaksi ?? $pesanan->id),
+                );
             }
 
             if ($voucher) {
@@ -421,8 +427,13 @@ public function index(Request $request)
 
         $pesanan->load('detailPesanan');
         foreach ($pesanan->detailPesanan as $detail) {
-            \App\Models\StokBarang::where('barang_id', $detail->barang_id)
-                ->increment('jumlah', $detail->jumlah);
+            app(StockMovementService::class)->record(
+                (int) $detail->barang_id,
+                'masuk',
+                (int) $detail->jumlah,
+                (int) $user->id,
+                'Pengembalian stok pesanan #' . ($pesanan->nomor_transaksi ?? $pesanan->id) . ' dibatalkan.',
+            );
         }
 
         $this->tandaiRefundJikaPerlu($pesanan);
@@ -490,8 +501,13 @@ public function index(Request $request)
 
                 $pesanan->load('detailPesanan');
                 foreach ($pesanan->detailPesanan as $detail) {
-                    \App\Models\StokBarang::where('barang_id', $detail->barang_id)
-                        ->increment('jumlah', $detail->jumlah);
+                    app(StockMovementService::class)->record(
+                        (int) $detail->barang_id,
+                        'masuk',
+                        (int) $detail->jumlah,
+                        (int) $user->id,
+                        'Pengembalian stok pesanan #' . ($pesanan->nomor_transaksi ?? $pesanan->id) . ' dibatalkan.',
+                    );
                 }
 
                 $this->tandaiRefundJikaPerlu($pesanan);

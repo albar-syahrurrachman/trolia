@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\RiwayatStok;
+use App\Services\StockMovementService;
 use Illuminate\Http\Request;
 
 class RiwayatStokController extends Controller
@@ -29,7 +30,7 @@ class RiwayatStokController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, StockMovementService $stockMovementService)
     {
         $validated = $request->validate([
             'barang_id' => ['required', 'exists:barangs,id'],
@@ -38,13 +39,13 @@ class RiwayatStokController extends Controller
             'keterangan' => ['nullable', 'string'],
         ]);
 
-        $riwayat = RiwayatStok::create([
-            'barang_id' => $validated['barang_id'],
-            'user_id' => $request->user()->id,
-            'tipe' => $validated['tipe'],
-            'jumlah' => $validated['jumlah'],
-            'keterangan' => $validated['keterangan'] ?? null,
-        ]);
+        $riwayat = $stockMovementService->record(
+            (int) $validated['barang_id'],
+            $validated['tipe'],
+            (int) $validated['jumlah'],
+            (int) $request->user()->id,
+            $validated['keterangan'] ?? null,
+        );
 
         return response()->json($riwayat, 201);
     }

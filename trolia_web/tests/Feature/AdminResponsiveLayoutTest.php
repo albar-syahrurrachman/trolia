@@ -84,4 +84,50 @@ class AdminResponsiveLayoutTest extends TestCase
             $layout,
         );
     }
+
+    public function test_admin_detail_back_buttons_precede_the_page_headings(): void
+    {
+        $viewHeadings = [
+            'users/show.blade.php' => '<h4',
+            'income/show.blade.php' => '<h4',
+            'reviews/show.blade.php' => '<h1',
+            'kurir/show.blade.php' => '<h4',
+            'pesanan/show.blade.php' => '<h4',
+            'pesanan/edit.blade.php' => '<h4',
+            'expense/show.blade.php' => '<h4',
+            'chat/show.blade.php' => '<div style="font-weight:700;font-size:15px;color:#1a1a1a;">',
+        ];
+
+        foreach ($viewHeadings as $view => $headingMarker) {
+            $content = file_get_contents(
+                resource_path('views/admin/' . $view),
+            );
+
+            $this->assertIsString($content);
+            $backPosition = strpos($content, 'Kembali');
+            $headingPosition = strpos($content, $headingMarker);
+
+            $this->assertNotFalse($backPosition, "Missing back button in {$view}.");
+            $this->assertNotFalse($headingPosition, "Missing page heading in {$view}.");
+            $backLinkStart = strrpos(
+                substr($content, 0, $backPosition),
+                '<a ',
+            );
+            $backLinkEnd = strpos($content, '">', $backLinkStart);
+            $this->assertNotFalse($backLinkStart, "Missing back link in {$view}.");
+            $this->assertNotFalse($backLinkEnd, "Incomplete back link in {$view}.");
+
+            $backLink = substr(
+                $content,
+                $backLinkStart,
+                $backLinkEnd - $backLinkStart + 2,
+            );
+            $this->assertStringContainsString('btn-outline-secondary', $backLink);
+            $this->assertStringContainsString('admin-detail-back', $backLink);
+            $this->assertTrue(
+                $backPosition < $headingPosition,
+                "The back button should appear before the page heading in {$view}.",
+            );
+        }
+    }
 }

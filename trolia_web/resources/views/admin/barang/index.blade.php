@@ -24,6 +24,43 @@
         font-size: 13.5px !important;
         border: none !important;
     }
+    .barang-table .barang-name-cell {
+        width: 220px;
+        max-width: 220px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .barang-name-text {
+        display: block;
+        line-height: 1.4;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .barang-table .barang-category-cell {
+        width: 130px;
+        max-width: 130px;
+        white-space: normal;
+    }
+    .barang-category-badge {
+        display: inline-block;
+        box-sizing: border-box;
+        max-width: 100%;
+        line-height: 1.35;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .barang-status-cell { text-align: center; }
+    .barang-status-icon {
+        display: inline-flex;
+        width: 30px;
+        height: 30px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 15px;
+    }
+    .barang-status-active { background: #E8F5E9; color: #2DB523; }
+    .barang-status-inactive { background: #f0f0f0; color: #6b7280; }
     .btn-edit {
         width: 32px; height: 32px; border-radius: 50%;
         background: #FFFBE6; border: none;
@@ -53,12 +90,20 @@
     .btn-tambah:hover { background: #259b1e; color: #fff; }
 </style>
 
-<div class="d-flex align-items-center justify-content-between mb-4">
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div>
         <h4 class="fw-bold mb-1" style="color:#1a1a2e;">Daftar Produk</h4>
         <p class="text-muted mb-0" style="font-size:13px;">Kelola semua produk yang tersedia di Trolia.</p>
     </div>
-    <div class="d-flex align-items-center gap-3">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <form id="bulk-delete-form" action="{{ route('admin.barang.bulk-destroy') }}" method="POST" class="d-inline">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn btn-sm btn-outline-danger" id="bulk-delete-button" disabled>
+                <i class="bi bi-trash me-1"></i> Hapus Terpilih
+                <span class="ms-1">(<span id="selected-product-count">0</span>)</span>
+            </button>
+        </form>
         <div style="background:#E8F5E9;padding:8px 14px;border-radius:8px;font-size:13px;color:#2DB523;font-weight:600;">
             <i class="bi bi-box"></i> Total: {{ $barangs->count() }} produk
         </div>
@@ -70,6 +115,16 @@
         </a>
     </div>
 </div>
+
+@if($errors->any())
+    <div class="alert alert-danger" role="alert">
+        <ul class="mb-0">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
 
 <div class="card" style="border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.07);border:none;">
     @if($barangs->isEmpty())
@@ -84,13 +139,16 @@
             <table class="barang-table">
                 <thead>
                     <tr>
+                        <th class="text-center" style="width:48px;">
+                            <input type="checkbox" class="form-check-input" id="select-all-products" aria-label="Pilih semua produk">
+                        </th>
                         <th style="width:50px;">No</th>
                         <th style="width:60px;">Foto</th>
                         <th>Nama Produk</th>
                         <th>Kategori</th>
                         <th>Satuan</th>
                         <th>Stok</th>
-                        <th>Harga Member Bronze (Pelanggan Biasa)</th>
+                        <th>Harga Bronze</th>
                         <th>Status</th>
                         <th style="width:90px;">Aksi</th>
                     </tr>
@@ -98,6 +156,9 @@
                 <tbody id="js-barang-tbody">
                     @foreach($barangs as $index => $barang)
                         <tr>
+                            <td class="text-center">
+                                <input type="checkbox" class="form-check-input product-select" name="ids[]" value="{{ $barang->id }}" form="bulk-delete-form" aria-label="Pilih {{ $barang->nama }}">
+                            </td>
                             <td>{{ $index + 1 }}</td>
                             <td style="text-align:center;">
                                 @if($barang->foto)
@@ -108,11 +169,11 @@
                                     </div>
                                 @endif
                             </td>
-                            <td>
-                                <span style="font-weight:600;color:#1a1a2e;">{{ $barang->nama }}</span>
+                            <td class="barang-name-cell">
+                                <span class="barang-name-text" style="font-weight:600;color:#1a1a2e;">{{ $barang->nama }}</span>
                             </td>
-                            <td style="color:#666;">
-                                <span style="background:#f0f0f0;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:500;">
+                            <td class="barang-category-cell" style="color:#666;">
+                                <span class="barang-category-badge" style="background:#f0f0f0;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:500;">
                                     {{ $barang->kategori->nama ?? '-' }}
                                 </span>
                             </td>
@@ -123,14 +184,14 @@
                             <td style="font-weight:600;color:#2DB523;">
                                 Rp {{ number_format($barang->harga, 0, ',', '.') }}
                             </td>
-                            <td>
+                            <td class="barang-status-cell">
                                 @if($barang->is_aktif)
-                                    <span style="background:#E8F5E9;color:#2DB523;border-radius:20px;padding:4px 12px;font-size:11.5px;font-weight:600;display:inline-block;">
-                                        <i class="bi bi-check-circle-fill" style="font-size:10px;"></i> Aktif
+                                    <span class="barang-status-icon barang-status-active" role="img" aria-label="Status produk: Aktif" title="Aktif">
+                                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                                     </span>
                                 @else
-                                    <span style="background:#f0f0f0;color:#888;border-radius:20px;padding:4px 12px;font-size:11.5px;font-weight:600;display:inline-block;">
-                                        <i class="bi bi-x-circle-fill" style="font-size:10px;"></i> Nonaktif
+                                    <span class="barang-status-icon barang-status-inactive" role="img" aria-label="Status produk: Nonaktif" title="Nonaktif">
+                                        <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
                                     </span>
                                 @endif
                             </td>
@@ -160,6 +221,70 @@
 <script>
 (function() {
     let lastDataString = null;
+    const selectedProductIds = new Set();
+    const tbody = document.getElementById('js-barang-tbody');
+    const selectAll = document.getElementById('select-all-products');
+    const bulkDeleteForm = document.getElementById('bulk-delete-form');
+    const bulkDeleteButton = document.getElementById('bulk-delete-button');
+    const selectedProductCount = document.getElementById('selected-product-count');
+
+    function updateSelectionUi() {
+        if (!tbody || !bulkDeleteButton || !selectedProductCount) return;
+
+        const checkboxes = Array.from(tbody.querySelectorAll('.product-select'));
+        const selectedVisibleCount = checkboxes.filter(function(checkbox) {
+            return checkbox.checked;
+        }).length;
+
+        bulkDeleteButton.disabled = selectedProductIds.size === 0;
+        selectedProductCount.textContent = String(selectedProductIds.size);
+
+        if (selectAll) {
+            selectAll.checked = checkboxes.length > 0 && selectedVisibleCount === checkboxes.length;
+            selectAll.indeterminate = selectedVisibleCount > 0 && selectedVisibleCount < checkboxes.length;
+        }
+    }
+
+    if (tbody) {
+        tbody.addEventListener('change', function(event) {
+            const checkbox = event.target.closest('.product-select');
+            if (!checkbox) return;
+
+            if (checkbox.checked) {
+                selectedProductIds.add(String(checkbox.value));
+            } else {
+                selectedProductIds.delete(String(checkbox.value));
+            }
+            updateSelectionUi();
+        });
+    }
+
+    if (selectAll && tbody) {
+        selectAll.addEventListener('change', function() {
+            tbody.querySelectorAll('.product-select').forEach(function(checkbox) {
+                checkbox.checked = selectAll.checked;
+                if (checkbox.checked) {
+                    selectedProductIds.add(String(checkbox.value));
+                } else {
+                    selectedProductIds.delete(String(checkbox.value));
+                }
+            });
+            updateSelectionUi();
+        });
+    }
+
+    if (bulkDeleteForm) {
+        bulkDeleteForm.addEventListener('submit', function(event) {
+            const selectedCount = selectedProductIds.size;
+            if (selectedCount === 0 || !window.confirm(
+                'Yakin ingin menghapus ' + selectedCount + ' produk terpilih? Data terkait seperti stok, ulasan, dan detail pesanan juga dapat terhapus. Tindakan ini tidak dapat dibatalkan.'
+            )) {
+                event.preventDefault();
+            }
+        });
+    }
+
+    updateSelectionUi();
 
     function formatRupiah(value) {
         return 'Rp ' + Math.round(value).toLocaleString('id-ID');
@@ -173,7 +298,6 @@
     }
 
     function renderRows(barangs) {
-        const tbody = document.getElementById('js-barang-tbody');
         if (!tbody) return;
 
         if (barangs.length === 0) {
@@ -188,19 +312,21 @@
                 : `<div style="width:50px;height:50px;background:#f0f0f0;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#999;"><i class="bi bi-image" style="font-size:1.2rem;"></i></div>`;
 
             const statusHtml = barang.is_aktif
-                ? `<span style="background:#E8F5E9;color:#2DB523;border-radius:20px;padding:4px 12px;font-size:11.5px;font-weight:600;display:inline-block;"><i class="bi bi-check-circle-fill" style="font-size:10px;"></i> Aktif</span>`
-                : `<span style="background:#f0f0f0;color:#888;border-radius:20px;padding:4px 12px;font-size:11.5px;font-weight:600;display:inline-block;"><i class="bi bi-x-circle-fill" style="font-size:10px;"></i> Nonaktif</span>`;
+                ? `<span class="barang-status-icon barang-status-active" role="img" aria-label="Status produk: Aktif" title="Aktif"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></span>`
+                : `<span class="barang-status-icon barang-status-inactive" role="img" aria-label="Status produk: Nonaktif" title="Nonaktif"><i class="bi bi-x-circle-fill" aria-hidden="true"></i></span>`;
+            const isSelected = selectedProductIds.has(String(barang.id));
 
             html += `
                 <tr>
+                    <td class="text-center"><input type="checkbox" class="form-check-input product-select" name="ids[]" value="${escapeHtml(String(barang.id))}" form="bulk-delete-form" aria-label="Pilih ${escapeHtml(barang.nama)}" ${isSelected ? 'checked' : ''}></td>
                     <td>${index + 1}</td>
                     <td style="text-align:center;">${fotoHtml}</td>
-                    <td><span style="font-weight:600;color:#1a1a2e;">${escapeHtml(barang.nama)}</span></td>
-                    <td style="color:#666;"><span style="background:#f0f0f0;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:500;">${escapeHtml(barang.kategori_nama)}</span></td>
+                    <td class="barang-name-cell"><span class="barang-name-text" style="font-weight:600;color:#1a1a2e;">${escapeHtml(barang.nama)}</span></td>
+                    <td class="barang-category-cell" style="color:#666;"><span class="barang-category-badge" style="background:#f0f0f0;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:500;">${escapeHtml(barang.kategori_nama)}</span></td>
                     <td style="color:#888;">${escapeHtml(barang.satuan)}</td>
                     <td style="font-weight:600;color:#2DB523;">${barang.stok} pcs</td>
                     <td style="font-weight:600;color:#2DB523;">${formatRupiah(barang.harga)}</td>
-                    <td>${statusHtml}</td>
+                    <td class="barang-status-cell">${statusHtml}</td>
                     <td>
                         <div style="display:flex;align-items:center;gap:6px;">
                             <a href="/admin/barang/${barang.id}/edit" class="btn-edit" title="Edit">
@@ -219,6 +345,7 @@
             `;
         });
         tbody.innerHTML = html;
+        updateSelectionUi();
     }
 
     async function refreshBarang() {
@@ -228,6 +355,12 @@
             });
             if (!response.ok) return;
             const barangs = await response.json();
+            const currentProductIds = new Set(barangs.map(function(barang) {
+                return String(barang.id);
+            }));
+            Array.from(selectedProductIds).forEach(function(id) {
+                if (!currentProductIds.has(id)) selectedProductIds.delete(id);
+            });
 
             const newDataString = JSON.stringify(barangs);
 

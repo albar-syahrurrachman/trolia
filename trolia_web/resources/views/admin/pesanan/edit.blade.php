@@ -30,15 +30,20 @@
 @endphp
 
 {{-- Header Navigation --}}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h4 class="fw-700 mb-1" style="color:#1a1a1a;">Edit Pesanan</h4>
-        <p class="text-muted mb-0" style="font-size:13px;">
-            {{ $pesanan->created_at ? \Carbon\Carbon::parse($pesanan->created_at)->locale('id')->isoFormat('dddd, D MMMM YYYY • HH:mm') : '-' }} 
-            &nbsp;•&nbsp; <span class="fw-bold text-dark">{{ $pesanan->nomor_transaksi }}</span>
-        </p>
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+        <a href="/admin/pesanan" class="btn btn-sm btn-outline-secondary admin-detail-back">
+            <i class="bi bi-arrow-left"></i> Kembali
+        </a>
+        <div>
+            <h4 class="fw-700 mb-1" style="color:#1a1a1a;">Edit Pesanan</h4>
+            <p class="text-muted mb-0" style="font-size:13px;">
+                {{ $pesanan->created_at ? \Carbon\Carbon::parse($pesanan->created_at)->locale('id')->isoFormat('dddd, D MMMM YYYY • HH:mm') : '-' }}
+                &nbsp;•&nbsp; <span class="fw-bold text-dark">{{ $pesanan->nomor_transaksi }}</span>
+            </p>
+        </div>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
         <span class="badge px-3 py-2" style="font-size:13px; border-radius:20px; background:{{ $statusColor['bg'] }}; color:{{ $statusColor['color'] }};">
             {{ $statusLabelMap[$pesanan->status] ?? ucfirst($pesanan->status) }}
         </span>
@@ -50,9 +55,6 @@
             <i class="bi bi-eye me-1"></i> Lihat Detail
         </a>
 
-        <a href="/admin/pesanan" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;">
-            <i class="bi bi-arrow-left me-1"></i> Kembali
-        </a>
     </div>
 </div>
 

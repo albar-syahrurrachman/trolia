@@ -212,6 +212,13 @@
             padding: 2rem;
             background-color: var(--layout-bg);
         }
+        .admin-detail-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
 
         /* Card styling */
         .card {
@@ -799,6 +806,11 @@
                 <li class="nav-item">
                     <a class="nav-link @if(request()->routeIs('admin.barang*')) active @endif" href="/admin/barang">
                         <i class="bi bi-box"></i> Produk
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @if(request()->routeIs('admin.stok*')) active @endif" href="{{ route('admin.stok.index') }}">
+                        <i class="bi bi-box-seam"></i> Manajemen Stok
                     </a>
                 </li>
                 <li class="nav-item">

@@ -27,7 +27,7 @@
                     <input type="text" name="nama" id="nama" class="form-control" value="{{ $barang->nama }}" required>
                 </div>
                 <div class="mb-3">
-                    <label for="harga" class="form-label">Harga Member Bronze (Pelanggan Biasa)</label>
+                    <label for="harga" class="form-label">Harga Bronze</label>
                     <input type="number" name="harga" id="harga" class="form-control" value="{{ $barang->harga }}" required>
                 </div>
                 <div class="mb-3">
@@ -116,13 +116,6 @@
                         <div class="text-danger small mt-1">{{ $message }}</div>
                     @enderror
                     <div id="fotosPreview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;"></div>
-                </div>
-                <div class="mb-3">
-                    <label for="stok" class="form-label">Stok</label>
-                    <input type="number" name="stok" id="stok" class="form-control" min="0" value="{{ $stok ? $stok->jumlah : 0 }}" required>
-                    @error('stok')
-                        <div class="text-danger small mt-1">{{ $message }}</div>
-                    @enderror
                 </div>
                 <div class="mb-3">
                     <label for="deskripsi" class="form-label">Deskripsi</label>

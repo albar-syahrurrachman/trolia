@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -200,7 +201,6 @@ class BarangController extends Controller
             'satuan' => 'required|string|max:100',
             'merek' => 'required|string|max:255',
             'berat' => 'required|string|max:100',
-            'stok' => 'required|numeric|min:0',
             'deskripsi' => 'nullable|string',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'fotos.*' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
@@ -244,8 +244,8 @@ class BarangController extends Controller
             // Create stock record
             StokBarang::create([
                 'barang_id' => $barang->id,
-                'jumlah' => (int) $request->input('stok'),
-                'keterangan' => 'Stok awal'
+                'jumlah' => 0,
+                'keterangan' => 'Stok dikelola melalui Manajemen Stok',
             ]);
         });
 
@@ -256,8 +256,7 @@ class BarangController extends Controller
     {
         $barang->load('fotos');
         $kategoris = KategoriBarang::all();
-        $stok = StokBarang::where('barang_id', $barang->id)->first();
-        return view('admin.barang.edit', compact('barang', 'kategoris', 'stok'));
+        return view('admin.barang.edit', compact('barang', 'kategoris'));
     }
 
     public function update(Request $request, Barang $barang)
@@ -273,7 +272,6 @@ class BarangController extends Controller
             'satuan' => 'required|string|max:100',
             'merek' => 'required|string|max:255',
             'berat' => 'required|string|max:100',
-            'stok' => 'required|numeric|min:0',
             'deskripsi' => 'nullable|string',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'fotos.*' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
@@ -318,11 +316,6 @@ class BarangController extends Controller
                 }
             }
 
-            // Update stock
-            StokBarang::updateOrCreate(
-                ['barang_id' => $barang->id],
-                ['jumlah' => (int) $request->input('stok')]
-            );
         });
 
         return redirect('/admin/barang')->with('success', 'Produk berhasil diupdate!');
@@ -344,6 +337,81 @@ class BarangController extends Controller
 
         $barang->delete();
         return redirect('/admin/barang')->with('success', 'Produk berhasil dihapus!');
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:barangs,id'],
+        ]);
+        $ids = array_map('intval', $validated['ids']);
+
+        [$deletedCount, $photoPaths] = DB::transaction(function () use ($ids) {
+            $barangs = Barang::with('fotos')
+                ->whereKey($ids)
+                ->lockForUpdate()
+                ->get();
+
+            if ($barangs->count() !== count($ids)) {
+                throw ValidationException::withMessages([
+                    'ids' => 'Sebagian produk yang dipilih sudah tidak tersedia. Muat ulang halaman dan coba lagi.',
+                ]);
+            }
+
+            $photoPaths = $barangs
+                ->flatMap(function (Barang $barang) {
+                    return collect([$barang->foto])
+                        ->merge($barang->fotos->pluck('foto'));
+                })
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            foreach ($barangs as $barang) {
+                if (!$barang->delete()) {
+                    throw new \RuntimeException('Produk gagal dihapus.');
+                }
+            }
+
+            $referencedPhotoPaths = Barang::query()
+                ->whereIn('foto', $photoPaths)
+                ->pluck('foto')
+                ->merge(
+                    BarangFoto::query()
+                        ->whereIn('foto', $photoPaths)
+                        ->pluck('foto')
+                )
+                ->unique()
+                ->all();
+
+            $photoPaths = array_values(array_diff($photoPaths, $referencedPhotoPaths));
+
+            return [$barangs->count(), $photoPaths];
+        });
+
+        $disk = Storage::disk('public');
+        $failedPhotoPaths = [];
+        foreach ($photoPaths as $photoPath) {
+            if ($disk->exists($photoPath) && !$disk->delete($photoPath)) {
+                $failedPhotoPaths[] = $photoPath;
+            }
+        }
+
+        if ($failedPhotoPaths !== []) {
+            Log::warning('Some product photos could not be removed after bulk deletion.', [
+                'paths' => $failedPhotoPaths,
+            ]);
+
+            return redirect()->route('admin.barang.index')->with(
+                'error',
+                $deletedCount . ' produk berhasil dihapus, tetapi ' . count($failedPhotoPaths) . ' file foto gagal dihapus.'
+            );
+        }
+
+        return redirect()->route('admin.barang.index')
+            ->with('success', $deletedCount . ' produk berhasil dihapus.');
     }
 
     // Hapus satu foto galeri

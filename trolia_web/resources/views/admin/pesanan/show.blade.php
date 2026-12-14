@@ -5,12 +5,17 @@
 @section('content')
 
 {{-- ── Header --}}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h4 class="fw-700 mb-1" style="color:#1a1a1a;">Detail Pesanan</h4>
-        <p class="text-muted mb-0" style="font-size:13px;">{{ \Carbon\Carbon::parse($pesanan->created_at)->locale('id')->isoFormat('dddd, D MMMM YYYY • HH:mm') }}</p>
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+        <a href="/admin/pesanan" class="btn btn-sm btn-outline-secondary admin-detail-back">
+            <i class="bi bi-arrow-left"></i> Kembali
+        </a>
+        <div>
+            <h4 class="fw-700 mb-1" style="color:#1a1a1a;">Detail Pesanan</h4>
+            <p class="text-muted mb-0" style="font-size:13px;">{{ \Carbon\Carbon::parse($pesanan->created_at)->locale('id')->isoFormat('dddd, D MMMM YYYY • HH:mm') }}</p>
+        </div>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
         @php
             $statusLabelMap = [
                 'pending' => 'Pending',
@@ -80,10 +85,6 @@
            title="{{ $waDisabled ? 'Nomor WhatsApp tidak tersedia' : 'Kirim via WhatsApp' }}"
            onclick="{{ $waDisabled ? 'return false;' : '' }}">
             <i class="bi bi-whatsapp me-1"></i> Kirim via WhatsApp
-        </a>
-
-        <a href="/admin/pesanan" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;">
-            <i class="bi bi-arrow-left me-1"></i> Kembali
         </a>
     </div>
 </div>

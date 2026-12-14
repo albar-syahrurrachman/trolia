@@ -30,15 +30,13 @@
     };
 @endphp
 
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <a href="{{ route('admin.expenses.index') }}" class="btn btn-sm btn-outline-secondary admin-detail-back">
+        <i class="bi bi-arrow-left"></i> Kembali
+    </a>
     <div>
         <h4 class="fw-bold mb-1" style="color:#1a1a2e;">Detail Pengeluaran</h4>
         <p class="text-muted mb-0" style="font-size:13px;">Rincian data pengeluaran yang tercatat</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="{{ route('admin.expenses.index') }}" class="btn btn-secondary" style="border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;">
-            <i class="bi bi-arrow-left"></i> Kembali
-        </a>
     </div>
 </div>
 

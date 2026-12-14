@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Models\Barang;
 use App\Models\StokBarang;
+use App\Services\StockMovementService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class StokBarangController extends Controller
 {
@@ -27,15 +31,24 @@ class StokBarangController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, StockMovementService $stockMovementService)
     {
         $validated = $request->validate([
             'barang_id' => ['required', 'exists:barangs,id'],
-            'jumlah' => ['required', 'integer', 'min:0'],
+            'jumlah' => ['required', 'integer', 'min:1'],
             'keterangan' => ['nullable', 'string'],
         ]);
 
-        $stok = StokBarang::create($validated);
+        $stockMovementService->record(
+            (int) $validated['barang_id'],
+            'masuk',
+            (int) $validated['jumlah'],
+            (int) $request->user()->id,
+            $validated['keterangan'] ?? 'Penambahan stok melalui aplikasi.',
+        );
+        $stok = StokBarang::with('barang')
+            ->where('barang_id', $validated['barang_id'])
+            ->firstOrFail();
 
         return response()->json($stok, 201);
     }
@@ -61,7 +74,7 @@ class StokBarangController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id, StockMovementService $stockMovementService)
     {
         $validated = $request->validate([
             'barang_id' => ['required', 'exists:barangs,id'],
@@ -69,8 +82,34 @@ class StokBarangController extends Controller
             'keterangan' => ['nullable', 'string'],
         ]);
 
-        $stok = StokBarang::findOrFail($id);
-        $stok->update($validated);
+        $stok = DB::transaction(function () use ($id, $validated, $request, $stockMovementService) {
+            Barang::query()
+                ->whereKey($validated['barang_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+            $stok = StokBarang::query()->lockForUpdate()->findOrFail($id);
+            if ((int) $validated['barang_id'] !== (int) $stok->barang_id) {
+                throw ValidationException::withMessages([
+                    'barang_id' => 'Data stok tidak dapat dipindahkan ke produk lain.',
+                ]);
+            }
+
+            $difference = (int) $validated['jumlah'] - (int) $stok->jumlah;
+            if ($difference !== 0) {
+                $stockMovementService->record(
+                    (int) $stok->barang_id,
+                    $difference > 0 ? 'masuk' : 'keluar',
+                    abs($difference),
+                    (int) $request->user()->id,
+                    $validated['keterangan'] ?? 'Penyesuaian stok melalui aplikasi.',
+                );
+            }
+
+            $stok->refresh();
+            $stok->update(['keterangan' => $validated['keterangan'] ?? $stok->keterangan]);
+
+            return $stok;
+        });
 
         return response()->json($stok);
     }
@@ -78,10 +117,27 @@ class StokBarangController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id, StockMovementService $stockMovementService)
     {
-        $stok = StokBarang::findOrFail($id);
-        $stok->delete();
+        $barangId = StokBarang::query()->whereKey($id)->value('barang_id');
+        if ($barangId === null) {
+            StokBarang::findOrFail($id);
+        }
+
+        DB::transaction(function () use ($id, $barangId, $request, $stockMovementService) {
+            Barang::query()->whereKey($barangId)->lockForUpdate()->firstOrFail();
+            $stok = StokBarang::query()->lockForUpdate()->findOrFail($id);
+            if ((int) $stok->jumlah > 0) {
+                $stockMovementService->record(
+                    (int) $stok->barang_id,
+                    'keluar',
+                    (int) $stok->jumlah,
+                    (int) $request->user()->id,
+                    'Stok dikosongkan melalui aplikasi.',
+                );
+            }
+            $stok->delete();
+        });
 
         return response()->json(['message' => 'Stok barang berhasil dihapus']);
     }

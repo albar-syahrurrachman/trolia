@@ -5,6 +5,7 @@ namespace App\Imports;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\StokBarang;
+use App\Services\StockMovementService;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\SkipsOnFailure;
 use Maatwebsite\Excel\Concerns\ToModel;
@@ -45,13 +46,22 @@ class BarangImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFa
                 'foto' => null,
             ]);
 
-            StokBarang::updateOrCreate(
-                ['barang_id' => $barang->id],
-                [
-                    'jumlah' => $this->integerValue($this->value($row, 'stok')),
-                    'keterangan' => 'Stok awal dari import Excel',
-                ]
-            );
+            $jumlahStok = $this->integerValue($this->value($row, 'stok'));
+            StokBarang::create([
+                'barang_id' => $barang->id,
+                'jumlah' => 0,
+                'keterangan' => 'Dikelola melalui Manajemen Stok',
+            ]);
+
+            if ($jumlahStok > 0) {
+                app(StockMovementService::class)->record(
+                    (int) $barang->id,
+                    'masuk',
+                    $jumlahStok,
+                    (int) auth()->id(),
+                    'Stok masuk dari import Excel.',
+                );
+            }
 
             return $barang;
         });

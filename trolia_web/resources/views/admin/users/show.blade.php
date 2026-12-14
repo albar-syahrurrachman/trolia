@@ -12,14 +12,14 @@
     $verifiedAt = $user->email_verified_at ? $user->email_verified_at->setTimezone('Asia/Jakarta') : null;
 @endphp
 
-<div class="d-flex align-items-center justify-content-between mb-4">
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <a href="{{ route('admin.users', ['role' => $user->roles->first()->name ?? 'pelanggan']) }}" class="btn btn-sm btn-outline-secondary admin-detail-back">
+        <i class="bi bi-arrow-left"></i> Kembali
+    </a>
     <div>
         <h4 class="fw-bold mb-1" style="color:#1a1a2e;">Detail Pengguna</h4>
         <p class="text-muted mb-0" style="font-size:13px;">Informasi lengkap pengguna terdaftar.</p>
     </div>
-    <a href="{{ route('admin.users', ['role' => $user->roles->first()->name ?? 'pelanggan']) }}" style="padding:8px 18px;border-radius:8px;background:#2DB523;color:#fff;font-size:13px;font-weight:600;text-decoration:none;">
-        <i class="bi bi-arrow-left"></i> Kembali
-    </a>
 </div>
 
 <div class="card" style="border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.07);border:none;max-width:760px;margin-bottom:16px;">

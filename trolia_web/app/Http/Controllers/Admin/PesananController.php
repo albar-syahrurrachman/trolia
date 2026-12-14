@@ -9,6 +9,7 @@ use App\Models\Pesanan;
 use App\Models\PesananTracking;
 use App\Models\Toko;
 use App\Models\User;
+use App\Services\StockMovementService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -204,8 +205,13 @@ class PesananController extends Controller
                     'subtotal' => $item['subtotal'],
                 ]);
 
-                \App\Models\StokBarang::where('barang_id', $item['barang']->id)
-                    ->decrement('jumlah', $item['jumlah']);
+                app(StockMovementService::class)->record(
+                    (int) $item['barang']->id,
+                    'keluar',
+                    (int) $item['jumlah'],
+                    (int) auth()->id(),
+                    'Penjualan pesanan manual #' . ($pesanan->nomor_transaksi ?? $pesanan->id),
+                );
             }
 
             $buktiPath = null;
@@ -498,17 +504,25 @@ class PesananController extends Controller
             $pesanan->created_at = \Carbon\Carbon::parse($request->tanggal_transaksi)->setTimeFrom($pesanan->created_at ?? now());
         }
 
+        $itemsUpdated = false;
+
         // Update items jika ada items_json
         if ($request->filled('items_json')) {
             $newItems = json_decode($request->items_json, true);
             if (is_array($newItems) && count($newItems) > 0) {
+                $itemsUpdated = true;
                 $pesanan->load('detailPesanan');
 
                 // 1. Kembalikan stok lama jika status sebelumnya bukan dibatalkan
                 if ($pesanan->status !== 'dibatalkan') {
                     foreach ($pesanan->detailPesanan as $oldDetail) {
-                        \App\Models\StokBarang::where('barang_id', $oldDetail->barang_id)
-                            ->increment('jumlah', $oldDetail->jumlah);
+                        app(StockMovementService::class)->record(
+                            (int) $oldDetail->barang_id,
+                            'masuk',
+                            (int) $oldDetail->jumlah,
+                            (int) auth()->id(),
+                            'Pengembalian stok saat item pesanan #' . ($pesanan->nomor_transaksi ?? $pesanan->id) . ' diubah.',
+                        );
                     }
                 }
 
@@ -516,8 +530,13 @@ class PesananController extends Controller
                 if ($request->status !== 'dibatalkan') {
                     foreach ($newItems as $item) {
                         if (!empty($item['barang_id']) && !empty($item['jumlah'])) {
-                            \App\Models\StokBarang::where('barang_id', $item['barang_id'])
-                                ->decrement('jumlah', (int) $item['jumlah']);
+                            app(StockMovementService::class)->record(
+                                (int) $item['barang_id'],
+                                'keluar',
+                                (int) $item['jumlah'],
+                                (int) auth()->id(),
+                                'Penjualan pesanan #' . ($pesanan->nomor_transaksi ?? $pesanan->id) . ' diperbarui.',
+                            );
                         }
                     }
                 }
@@ -569,11 +588,16 @@ class PesananController extends Controller
 
         $statusBaru = $request->status;
         if ($pesanan->status !== $statusBaru) {
-            if ($statusBaru === 'dibatalkan' && $pesanan->status !== 'dibatalkan') {
+            if ($statusBaru === 'dibatalkan' && $pesanan->status !== 'dibatalkan' && !$itemsUpdated) {
                 $pesanan->load('detailPesanan');
                 foreach ($pesanan->detailPesanan as $detail) {
-                    \App\Models\StokBarang::where('barang_id', $detail->barang_id)
-                        ->increment('jumlah', $detail->jumlah);
+                    app(StockMovementService::class)->record(
+                        (int) $detail->barang_id,
+                        'masuk',
+                        (int) $detail->jumlah,
+                        (int) auth()->id(),
+                        'Pengembalian stok pesanan #' . ($pesanan->nomor_transaksi ?? $pesanan->id) . ' dibatalkan.',
+                    );
                 }
 
                 if (empty($pesanan->alasan_pembatalan)) {
@@ -788,8 +812,13 @@ class PesananController extends Controller
             // Kembalikan stok jika pesanan belum dibatalkan (saat dibatalkan sebelumnya, stok sudah direstore)
             if ($pesanan->status !== 'dibatalkan') {
                 foreach ($pesanan->detailPesanan as $detail) {
-                    \App\Models\StokBarang::where('barang_id', $detail->barang_id)
-                        ->increment('jumlah', $detail->jumlah);
+                    app(StockMovementService::class)->record(
+                        (int) $detail->barang_id,
+                        'masuk',
+                        (int) $detail->jumlah,
+                        (int) auth()->id(),
+                        'Pengembalian stok pesanan #' . ($pesanan->nomor_transaksi ?? $pesanan->id) . ' dihapus.',
+                    );
                 }
             }
 

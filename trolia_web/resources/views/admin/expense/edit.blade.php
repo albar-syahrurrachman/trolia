@@ -56,6 +56,7 @@
                         <input class="form-check-input" type="checkbox" id="use_product_stock" name="use_product_stock" value="1" {{ $expense->product_id ? 'checked' : '' }}>
                         <label class="form-check-label fw-semibold" for="use_product_stock" style="font-size:13.5px;">Ini termasuk restock produk</label>
                     </div>
+                    <small class="text-muted d-block mb-3">Qty restock akan otomatis ditambahkan ke Stok Masuk dan dicatat di riwayat stok.</small>
                     <input type="hidden" name="product_id" id="product_id" value="">
 
                     <div id="productFields" class="row g-3 {{ $expense->product_id ? '' : 'd-none' }}">

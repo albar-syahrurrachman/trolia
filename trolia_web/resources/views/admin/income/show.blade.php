@@ -3,7 +3,10 @@
 @section('title', 'Detail Pemasukan')
 
 @section('content')
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="d-flex align-items-center gap-3 mb-3">
+    <a href="{{ route('admin.incomes.index') }}" class="btn btn-sm btn-outline-secondary admin-detail-back">
+        <i class="bi bi-arrow-left"></i> Kembali
+    </a>
     <div>
         <h4 class="fw-bold mb-1" style="color:#1a1a2e;">Detail Pemasukan</h4>
         <p class="text-muted mb-0" style="font-size:13px;">Pemasukan manual kategori Lain-lain</p>
@@ -21,7 +24,6 @@
         </dl>
         <div class="d-flex gap-2">
             <a href="{{ route('admin.incomes.edit', $income) }}" class="btn btn-trolia" style="border-radius:8px;">Edit</a>
-            <a href="{{ route('admin.incomes.index') }}" class="btn btn-secondary" style="border-radius:8px;">Kembali</a>
         </div>
     </div>
 </div>

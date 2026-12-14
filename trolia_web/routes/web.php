@@ -3,6 +3,7 @@ use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KategoriBarangController;
 use App\Http\Controllers\Admin\BarangController;
+use App\Http\Controllers\Admin\StokController;
 use App\Http\Controllers\Admin\KurirController;
 use App\Http\Controllers\Admin\ExpenseCategoryController;
 use App\Http\Controllers\Admin\ExpenseController;
@@ -150,9 +151,12 @@ Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])
         Route::resource('kategori', KategoriBarangController::class)->names('admin.kategori');
         Route::put('/toko/{toko}', [TokoController::class, 'update'])->name('admin.toko.update');
         Route::get('/barang/data', [BarangController::class, 'data'])->name('admin.barang.data');
+        Route::get('/stok', [StokController::class, 'index'])->name('admin.stok.index');
+        Route::post('/stok', [StokController::class, 'store'])->name('admin.stok.store');
         Route::get('/barang/import', [BarangController::class, 'showImport'])->name('admin.barang.import');
         Route::post('/barang/import', [BarangController::class, 'import'])->name('admin.barang.import.store');
         Route::get('/barang/import/template', [BarangController::class, 'downloadTemplate'])->name('admin.barang.import.template');
+        Route::delete('/barang/bulk-delete', [BarangController::class, 'bulkDestroy'])->name('admin.barang.bulk-destroy');
         Route::resource('barang', BarangController::class)->names('admin.barang');
         Route::get('/barang/{barang}/foto/{foto}/hapus', [BarangController::class, 'hapusFoto'])->name('admin.barang.hapus-foto');
 

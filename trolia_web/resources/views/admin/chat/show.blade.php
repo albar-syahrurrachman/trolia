@@ -4,8 +4,8 @@
 
 @section('content')
 <div class="d-flex align-items-center mb-3 gap-3">
-    <a href="/admin/chat" class="btn btn-secondary btn-sm" style="border-radius:8px;">
-        <i class="bi bi-arrow-left me-1"></i> Kembali
+    <a href="/admin/chat" class="btn btn-sm btn-outline-secondary admin-detail-back">
+        <i class="bi bi-arrow-left"></i> Kembali
     </a>
     <div class="d-flex align-items-center gap-2">
         <div style="position:relative;">
