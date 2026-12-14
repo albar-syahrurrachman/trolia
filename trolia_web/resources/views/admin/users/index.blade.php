@@ -140,6 +140,8 @@
                             ];
                             $tgl = $user->created_at->setTimezone('Asia/Jakarta');
                             $tglStr = $tgl->format('d') . ' ' . $months[$tgl->format('M')] . ' ' . $tgl->format('Y') . ', ' . $tgl->format('H:i') . ' WIB';
+                            $userForEdit = $user->toArray();
+                            $userForEdit['whatsapp_local'] = format_phone_local($user->whatsapp);
                         @endphp
                         <tr>
                             <td>{{ $index + 1 }}</td>
@@ -181,7 +183,7 @@
                                         <i class="bi bi-eye" style="color: var(--trolia-primary); font-size: 18px;"></i>
                                     </a>
                                     <button type="button" class="btn-edit" title="Edit"
-                                        onclick='editUser(@json($user))'>
+                                        onclick='editUser(@json($userForEdit))'>
                                         <i class="bi bi-pencil"></i>
                                     </button>
                                     <button type="button" class="btn-hapus" title="Hapus"
@@ -606,7 +608,7 @@ function submitForm() {
 function editUser(user) {
     document.getElementById('editUserId').value = user.id;
     document.getElementById('editUserName').value = user.name;
-    document.getElementById('editWhatsapp').value = user.whatsapp;
+    document.getElementById('editWhatsapp').value = user.whatsapp_local || user.whatsapp || '';
     document.getElementById('editUserEmail').value = user.email;
     document.getElementById('editUserPassword').value = '';
     document.getElementById('editTanggalLahir').value = user.tanggal_lahir ? user.tanggal_lahir.substring(0, 10) : '';
@@ -951,7 +953,7 @@ document.getElementById('editJenisKelamin').addEventListener('change', () => {
                     <td>${index + 1}</td>
                     <td><span style="font-weight:600;color:#1a1a2e;">${escapeHtml(user.name)}</span></td>
                     <td style="color:#666;">${escapeHtml(user.email)}</td>
-                    <td style="color:#666;">${escapeHtml(user.whatsapp)}</td>
+                    <td style="color:#666;">${escapeHtml(user.whatsapp_local || user.whatsapp || '-')}</td>
                     <td style="color:#888;">${formatTanggal(user.created_at)}</td>
                     ${freeOngkirCell}
                     <td>

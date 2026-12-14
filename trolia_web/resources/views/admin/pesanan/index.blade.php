@@ -904,13 +904,13 @@
             }
 
             resultsWrap.innerHTML = results.map((user) => `
-                <button type="button" class="list-group-item list-group-item-action" data-user-id="${user.id}" data-user-name="${user.name}" data-user-whatsapp="${user.whatsapp || ''}" data-user-email="${user.email || ''}" data-user-tier="${user.member_tier || 'bronze'}">
+                <button type="button" class="list-group-item list-group-item-action" data-user-id="${user.id}" data-user-name="${user.name}" data-user-whatsapp="${user.whatsapp_local || user.whatsapp || ''}" data-user-email="${user.email || ''}" data-user-tier="${user.member_tier || 'bronze'}">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="fw-semibold">${user.name}</div>
                             <small class="text-muted">${user.role}</small>
                         </div>
-                        <small class="text-muted">${user.whatsapp || '-'}</small>
+                        <small class="text-muted">${user.whatsapp_local || user.whatsapp || '-'}</small>
                     </div>
                 </button>
             `).join('');

@@ -15,6 +15,8 @@ use App\Services\OngkirService;
 use App\Services\StockMovementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class PesananController extends Controller
 {
@@ -245,7 +247,7 @@ public function index(Request $request)
             $finalTotalHarga = max(0, $totalHarga + $ongkir - $diskonVoucher);
 
             if ($metodePembayaran === 'cash') {
-                $statusAwalPesanan = 'selesai';
+                $statusAwalPesanan = 'diproses';
                 $pesananMetode = 'cash';
             } elseif ($metodePembayaran === 'cod') {
                 $statusAwalPesanan = 'diproses';
@@ -290,22 +292,6 @@ public function index(Request $request)
                 'keterangan' => 'Pesanan berhasil dibuat dan menunggu konfirmasi',
             ]);
 
-            \App\Services\NotificationService::createPesananBaru($pesanan->id);
-
-            $statusNotif = $statusAwalPesanan === 'selesai' ? 'selesai' : 'diproses';
-            $pesanNotif = $statusNotif === 'selesai'
-                ? 'Pesanan ' . ($pesanan->nomor_transaksi ?? ('#' . $pesanan->id)) . ' berhasil dibuat dan telah selesai.'
-                : 'Pesanan ' . ($pesanan->nomor_transaksi ?? ('#' . $pesanan->id)) . ' berhasil dibuat dan menunggu diproses.';
-
-            \App\Services\NotificationService::createUntukPelanggan(
-                $pesanan->user_id,
-                'status_pesanan',
-                'Pesanan Berhasil Dibuat',
-                $pesanNotif,
-                $pesanan->id,
-                'pesanan'
-            );
-
             foreach ($items as $item) {
                 $barang = Barang::findOrFail($item['barang_id']);
                 $hargaUntukUser = $barang->hargaUntukUser($request->user());
@@ -337,6 +323,26 @@ public function index(Request $request)
 
             DB::commit();
 
+            try {
+                \App\Services\NotificationService::createPesananBaru($pesanan->id);
+            } catch (\Throwable $notificationError) {
+                Log::error('Gagal membuat notifikasi pesanan baru #' . $pesanan->id . ': ' . $notificationError->getMessage());
+            }
+
+            try {
+                $pesanNotif = 'Pesanan ' . ($pesanan->nomor_transaksi ?? ('#' . $pesanan->id)) . ' berhasil dibuat dan menunggu diproses.';
+                \App\Services\NotificationService::createUntukPelanggan(
+                    $pesanan->user_id,
+                    'status_pesanan',
+                    'Pesanan Berhasil Dibuat',
+                    $pesanNotif,
+                    $pesanan->id,
+                    'pesanan'
+                );
+            } catch (\Throwable $notificationError) {
+                Log::error('Gagal membuat notifikasi pelanggan untuk pesanan #' . $pesanan->id . ': ' . $notificationError->getMessage());
+            }
+
             $pesanan->load('detailPesanan.barang');
             $pesanan->detailPesanan->each(function ($detail) use ($request) {
                 if ($detail->barang) {
@@ -345,6 +351,13 @@ public function index(Request $request)
             });
 
             return response()->json($pesanan, 201);
+        } catch (ValidationException $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'message' => collect($e->errors())->flatten()->first() ?? 'Data pesanan tidak valid.',
+                'errors' => $e->errors(),
+            ], 422);
         } catch (\Throwable $e) {
             DB::rollBack();
 

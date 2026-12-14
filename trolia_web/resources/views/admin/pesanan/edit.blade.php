@@ -111,7 +111,7 @@
                 <div class="col-md-4" id="registeredUserSearchWrap" style="{{ $initialMode === 'akun_terdaftar' ? '' : 'display:none;' }} position:relative;">
                     <label for="cari_akun_input" class="form-label fw-semibold">Cari Akun Terdaftar</label>
                     <input type="text" id="cari_akun_input" class="form-control" placeholder="Ketik nama / email akun pelanggan" autocomplete="off"
-                           value="{{ $pesanan->user ? ($pesanan->user->name . ' (' . ($pesanan->user->email ?? $pesanan->user->whatsapp ?? '') . ')') : '' }}">
+                           value="{{ $pesanan->user ? ($pesanan->user->name . ' (' . ($pesanan->user->email ?? format_phone_local($pesanan->user->whatsapp)) . ')') : '' }}">
                     <div id="searchUserResults" class="list-group position-absolute w-100 mt-1 shadow-sm" style="z-index:20;display:none;max-height:220px;overflow:auto;border-radius:10px;border:1px solid #e5e7eb;background:#fff;"></div>
                 </div>
 
@@ -160,8 +160,11 @@
                 </div>
                 <div class="col-md-4">
                     <label for="whatsapp_pembeli_manual" class="form-label fw-semibold">Nomor HP (Opsional)</label>
+                    @php
+                        $nomorHpPembeli = old('whatsapp_pembeli_manual', $pesanan->whatsapp_pembeli_manual ?? ($pesanan->user->whatsapp ?? ''));
+                    @endphp
                     <input type="text" id="whatsapp_pembeli_manual" name="whatsapp_pembeli_manual" class="form-control" placeholder="Contoh: 08123456789"
-                           value="{{ old('whatsapp_pembeli_manual', $pesanan->whatsapp_pembeli_manual ?? ($pesanan->user->whatsapp ?? '')) }}">
+                           value="{{ $nomorHpPembeli !== '' ? format_phone_local($nomorHpPembeli) : '' }}">
                 </div>
                 <div class="col-md-4">
                     <label for="email_pembeli_manual" class="form-label fw-semibold">Email (Opsional)</label>
@@ -496,12 +499,13 @@
                 btn.type = 'button';
                 btn.className = 'list-group-item list-group-item-action text-start';
                 btn.style.fontSize = '13px';
-                btn.innerHTML = `<strong>${user.name}</strong> <span class="text-muted">(${user.email || user.whatsapp || '-'})</span> - <span class="badge bg-secondary">${user.member_tier || 'bronze'}</span>`;
+                const displayedPhone = user.whatsapp_local || user.whatsapp || '-';
+                btn.innerHTML = `<strong>${user.name}</strong> <span class="text-muted">(${user.email || displayedPhone})</span> - <span class="badge bg-secondary">${user.member_tier || 'bronze'}</span>`;
                 btn.addEventListener('click', () => {
                     document.getElementById('selected_user_id').value = user.id;
                     document.getElementById('selected_user_tier').value = user.member_tier || 'bronze';
-                    document.getElementById('cari_akun_input').value = `${user.name} (${user.email || user.whatsapp || '-'})`;
-                    document.getElementById('whatsapp_pembeli_manual').value = user.whatsapp || '';
+                    document.getElementById('cari_akun_input').value = `${user.name} (${user.email || displayedPhone})`;
+                    document.getElementById('whatsapp_pembeli_manual').value = user.whatsapp_local || user.whatsapp || '';
                     document.getElementById('email_pembeli_manual').value = user.email || '';
 
                     const tierSelect = document.getElementById('member_tier_manual');

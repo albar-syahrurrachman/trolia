@@ -86,31 +86,58 @@ class PesananService {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({
-          'alamat_pengiriman': alamat,
-          'catatan': catatan,
-          'ongkir': ongkir,
-          'metode_pengiriman': metodePengiriman,
-          'metode': normalizedMetodePembayaran == 'cash' ? 'cash' : null,
-          'metode_pembayaran':
-              normalizedMetodePembayaran == 'cash' ? 'cash' : null,
-          'latitude': latitude,
-          'longitude': longitude,
-          'items': items,
-          if (kodeVoucher != null && kodeVoucher.isNotEmpty)
-            'kode_voucher': kodeVoucher,
-        }..removeWhere((key, value) => value == null)),
+        body: jsonEncode(
+          {
+            'alamat_pengiriman': alamat,
+            'catatan': catatan,
+            'ongkir': ongkir,
+            'metode_pengiriman': metodePengiriman,
+            'metode': normalizedMetodePembayaran == 'cash' ? 'cash' : null,
+            'metode_pembayaran': normalizedMetodePembayaran == 'cash'
+                ? 'cash'
+                : null,
+            'latitude': latitude,
+            'longitude': longitude,
+            'items': items,
+            if (kodeVoucher != null && kodeVoucher.isNotEmpty)
+              'kode_voucher': kodeVoucher,
+          }..removeWhere((key, value) => value == null),
+        ),
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        return jsonDecode(response.body);
-      } else {
+        final responseData = jsonDecode(response.body);
+        if (responseData is Map) {
+          return Map<String, dynamic>.from(responseData);
+        }
+
         return {
           'success': false,
-          'message': 'Failed to create pesanan',
+          'message': 'Respons pembuatan pesanan dari server tidak valid.',
           'statusCode': response.statusCode,
         };
       }
+
+      final responseData = jsonDecode(response.body);
+      if (responseData is Map) {
+        final errorData = Map<String, dynamic>.from(responseData);
+        final serverMessage = errorData['message']?.toString().trim();
+
+        return {
+          ...errorData,
+          'success': false,
+          'message': serverMessage != null && serverMessage.isNotEmpty
+              ? serverMessage
+              : 'Gagal membuat pesanan (kode ${response.statusCode}).',
+          'statusCode': response.statusCode,
+        };
+      }
+
+      return {
+        'success': false,
+        'message': 'Gagal membuat pesanan (kode ${response.statusCode}).',
+        'statusCode': response.statusCode,
+      };
     } catch (e) {
       return {'success': false, 'message': 'Error: $e'};
     }

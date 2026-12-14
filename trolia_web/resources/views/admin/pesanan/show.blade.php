@@ -4,10 +4,37 @@
 
 @section('content')
 
+<style>
+    .pickup-cancel-trigger {
+        display: flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px 14px;
+        color: #a61b1b;
+        background: #fff6f5;
+        border: 1px solid #f1c7c3;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        transition: background .15s ease, border-color .15s ease, color .15s ease;
+    }
+    .pickup-cancel-trigger:hover {
+        color: #8f1717;
+        background: #ffeded;
+        border-color: #e8aaa5;
+    }
+</style>
+
+@php
+    $isPickup = $pesanan->metode_pengiriman === 'pickup';
+@endphp
+
 {{-- ── Header --}}
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div class="d-flex align-items-center gap-3 flex-wrap">
-        <a href="/admin/pesanan" class="btn btn-sm btn-outline-secondary admin-detail-back">
+        <a href="{{ $isPickup && request()->query('from') === 'pickup' ? route('admin.pesanan.pickup') : route('admin.pesanan') }}" class="btn btn-sm btn-outline-secondary admin-detail-back">
             <i class="bi bi-arrow-left"></i> Kembali
         </a>
         <div>
@@ -48,7 +75,6 @@
             </span>
         @endif
         @php
-            $isPickup = $pesanan->metode_pengiriman === 'pickup';
             $pickupAlamat = $isPickup && isset($toko)
                 ? $toko->alamat
                 : ($pesanan->alamat_pengiriman ?? '-');
@@ -114,7 +140,7 @@
                     </div>
                     <div class="col-sm-4">
                         <p class="text-muted mb-1" style="font-size:12px;">Nomor HP</p>
-                        <p class="fw-600 mb-0">{{ $pesanan->user->whatsapp ?? $pesanan->whatsapp_pembeli_manual ?? '-' }}</p>
+                        <p class="fw-600 mb-0">{{ format_phone_local($pesanan->user->whatsapp ?? $pesanan->whatsapp_pembeli_manual ?? null) }}</p>
                     </div>
                 </div>
                 @if($pesanan->is_manual)
@@ -359,25 +385,125 @@
                     </div>
                     <h6 class="fw-bold mb-0">Update Status Pesanan</h6>
                 </div>
-                <form action="/admin/pesanan/{{ $pesanan->id }}" method="POST">
-                    @csrf
-                    @method('PUT')
-                    <div class="mb-3">
-                        <label for="status" class="form-label text-muted" style="font-size:13px;">Status</label>
-                        <select name="status" id="status" class="form-select" style="border-radius:10px;font-size:14px;">
-                            <option value="pending"     {{ $pesanan->status === 'pending'     ? 'selected' : '' }}>⏳ Pending</option>
-                            <option value="diproses"    {{ $pesanan->status === 'diproses'    ? 'selected' : '' }}>⚙️ Diproses</option>
-                            <option value="dikirim"     {{ $pesanan->status === 'dikirim'     ? 'selected' : '' }}>🚚 Dikirim</option>
-                            <option value="tiba"        {{ $pesanan->status === 'tiba'        ? 'selected' : '' }}>📍 Tiba di Lokasi</option>
-                            <option value="siap_diambil"{{ $pesanan->status === 'siap_diambil'? 'selected' : '' }}>🏪 Siap Diambil</option>
-                            <option value="selesai"     {{ $pesanan->status === 'selesai'     ? 'selected' : '' }}>✅ Selesai</option>
-                            <option value="dibatalkan"  {{ $pesanan->status === 'dibatalkan'  ? 'selected' : '' }}>❌ Dibatalkan</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn w-100 fw-bold" style="background:#2DB523;color:#fff;border-radius:10px;padding:10px;">
-                        <i class="bi bi-check-lg me-2"></i>Update Status
-                    </button>
-                </form>
+                @if($isPickup)
+                    @if($pesanan->kode_pengambilan && $pesanan->status !== 'dibatalkan')
+                        <div class="mb-3 p-3" style="background:#F2FAF2;border:1px solid #DDEEDD;border-radius:12px;">
+                            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                                <div>
+                                    <div class="fw-bold" style="font-size:13px;color:#245f27;">Kode Pengambilan</div>
+                                    <div class="text-muted" style="font-size:12px;">Kode aktif untuk verifikasi pesanan di toko.</div>
+                                </div>
+                                <code class="px-3 py-2" style="background:#fff;border:1px solid #DDEEDD;border-radius:9px;color:#1b5e20;font-size:20px;font-weight:800;letter-spacing:4px;">{{ $pesanan->kode_pengambilan }}</code>
+                            </div>
+                        </div>
+                    @endif
+
+                    @if($pesanan->status === 'pending')
+                        <p class="text-muted mb-3" style="font-size:13px;">Konfirmasi pesanan terlebih dahulu agar tim toko dapat mulai menyiapkannya.</p>
+                        <form action="/admin/pesanan/{{ $pesanan->id }}" method="POST">
+                            @csrf
+                            @method('PUT')
+                            <input type="hidden" name="status" value="diproses">
+                            <input type="hidden" name="from_detail" value="1">
+                            <button type="submit" class="btn w-100 fw-bold" style="background:#2DB523;color:#fff;border-radius:10px;padding:10px;">
+                                <i class="bi bi-check-lg me-2"></i>Konfirmasi Pesanan Pickup
+                            </button>
+                        </form>
+                    @elseif($pesanan->status === 'diproses')
+                        <p class="text-muted mb-3" style="font-size:13px;">Pastikan seluruh barang sudah siap sebelum memberi tahu pelanggan untuk datang mengambilnya.</p>
+                        <form action="{{ route('admin.pesanan.siap-diambil', $pesanan->id) }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="from_detail" value="1">
+                            <button type="submit" class="btn w-100 fw-bold" style="background:#2DB523;color:#fff;border-radius:10px;padding:10px;">
+                                <i class="bi bi-box-seam me-2"></i>Tandai Siap Diambil
+                            </button>
+                        </form>
+                    @elseif($pesanan->status === 'siap_diambil')
+                        <p class="text-muted mb-3" style="font-size:13px;">Minta kode dari pelanggan, lalu masukkan untuk mengonfirmasi pesanan telah diambil.</p>
+                        @if(session('error'))
+                            <div class="alert alert-danger py-2" role="alert">{{ session('error') }}</div>
+                        @endif
+                        @error('kode')
+                            <div class="alert alert-danger py-2" role="alert">{{ $message }}</div>
+                        @enderror
+                        <form action="{{ route('admin.pesanan.verifikasi-pengambilan', $pesanan->id) }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="from_detail" value="1">
+                            <div class="mb-3">
+                                <label for="pickupVerificationCode" class="form-label text-muted" style="font-size:13px;">Kode dari pelanggan</label>
+                                <input type="text" name="kode" id="pickupVerificationCode" class="form-control form-control-lg text-center" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" required>
+                            </div>
+                            <button type="submit" class="btn w-100 fw-bold" style="background:#2DB523;color:#fff;border-radius:10px;padding:10px;">
+                                <i class="bi bi-shield-check me-2"></i>Verifikasi Pengambilan
+                            </button>
+                        </form>
+                    @elseif($pesanan->status === 'selesai')
+                        <div class="alert alert-success mb-0" role="status">
+                            <i class="bi bi-check-circle-fill me-2"></i>Pesanan pickup telah selesai diambil.
+                        </div>
+                    @elseif($pesanan->status === 'dibatalkan')
+                        <div class="alert alert-secondary mb-0" role="status">
+                            <i class="bi bi-x-circle me-2"></i>Pesanan pickup ini telah dibatalkan.
+                        </div>
+                    @else
+                        <div class="alert alert-warning mb-0" role="alert">
+                            Status pesanan ini tidak sesuai dengan alur pickup. Periksa kembali status sebelum melanjutkan.
+                        </div>
+                    @endif
+
+                    @if(in_array($pesanan->status, ['pending', 'diproses', 'siap_diambil'], true))
+                        <div class="mt-3 pt-3" style="border-top:1px solid #eef0f2;">
+                            <button type="button" class="btn pickup-cancel-trigger w-100" data-bs-toggle="modal" data-bs-target="#cancelPickupModal">
+                                <i class="bi bi-x-circle"></i><span>Batalkan Pesanan Pickup</span>
+                            </button>
+                        </div>
+                        <div class="modal fade" id="cancelPickupModal" tabindex="-1" aria-labelledby="cancelPickupModalLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content" style="border-radius:16px;">
+                                    <form action="/admin/pesanan/{{ $pesanan->id }}" method="POST">
+                                        @csrf
+                                        @method('PUT')
+                                        <input type="hidden" name="status" value="dibatalkan">
+                                        <input type="hidden" name="from_detail" value="1">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title fw-bold" id="cancelPickupModalLabel">Batalkan Pesanan Pickup</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p class="text-muted" style="font-size:13px;">Pesanan {{ $pesanan->nomor_transaksi }} akan dibatalkan. Tindakan ini tidak dapat dibatalkan kembali.</p>
+                                            <label for="pickupCancellationReason" class="form-label">Alasan pembatalan <span class="text-muted">(opsional)</span></label>
+                                            <textarea name="alasan_pembatalan" id="pickupCancellationReason" class="form-control" rows="3" maxlength="500" placeholder="Tuliskan alasan pembatalan"></textarea>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Kembali</button>
+                                            <button type="submit" class="btn btn-danger">Ya, Batalkan Pesanan</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                @else
+                    <form action="/admin/pesanan/{{ $pesanan->id }}" method="POST">
+                        @csrf
+                        @method('PUT')
+                        <div class="mb-3">
+                            <label for="status" class="form-label text-muted" style="font-size:13px;">Status</label>
+                            <select name="status" id="status" class="form-select" style="border-radius:10px;font-size:14px;">
+                                <option value="pending"     {{ $pesanan->status === 'pending'     ? 'selected' : '' }}>⏳ Pending</option>
+                                <option value="diproses"    {{ $pesanan->status === 'diproses'    ? 'selected' : '' }}>⚙️ Diproses</option>
+                                <option value="dikirim"     {{ $pesanan->status === 'dikirim'     ? 'selected' : '' }}>🚚 Dikirim</option>
+                                <option value="tiba"        {{ $pesanan->status === 'tiba'        ? 'selected' : '' }}>📍 Tiba di Lokasi</option>
+                                <option value="siap_diambil"{{ $pesanan->status === 'siap_diambil'? 'selected' : '' }}>🏪 Siap Diambil</option>
+                                <option value="selesai"     {{ $pesanan->status === 'selesai'     ? 'selected' : '' }}>✅ Selesai</option>
+                                <option value="dibatalkan"  {{ $pesanan->status === 'dibatalkan'  ? 'selected' : '' }}>❌ Dibatalkan</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn w-100 fw-bold" style="background:#2DB523;color:#fff;border-radius:10px;padding:10px;">
+                            <i class="bi bi-check-lg me-2"></i>Update Status
+                        </button>
+                    </form>
+                @endif
             </div>
         </div>
 

@@ -6,10 +6,21 @@ if (!function_exists('format_phone_local')) {
         if (empty($phone)) {
             return '-';
         }
-        if (str_starts_with($phone, '62')) {
-            return '0' . substr($phone, 2);
+
+        $digits = preg_replace('/\D+/', '', $phone);
+        if ($digits === null || $digits === '') {
+            return '-';
         }
-        return $phone;
+
+        if (str_starts_with($digits, '0062')) {
+            return '0' . substr($digits, 4);
+        }
+
+        if (str_starts_with($digits, '62')) {
+            return '0' . substr($digits, 2);
+        }
+
+        return str_starts_with($digits, '8') ? '0' . $digits : $digits;
     }
 }
 

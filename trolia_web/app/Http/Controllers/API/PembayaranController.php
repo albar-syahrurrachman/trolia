@@ -99,14 +99,14 @@ class PembayaranController extends Controller
             if ($metode === 'cash') {
                 $pesanan->metode = 'cash';
                 $pesanan->metode_pembayaran = 'cash';
-                $pesanan->status = 'selesai';
+                $pesanan->status = 'diproses';
                 $pesanan->metode_pengiriman = 'pickup';
                 $pesanan->save();
 
                 PesananTracking::create([
                     'pesanan_id' => $pesanan->id,
-                    'status' => 'selesai',
-                    'keterangan' => 'Pembayaran cash diterima dan pesanan selesai diproses secara pickup',
+                    'status' => 'diproses',
+                    'keterangan' => 'Pembayaran cash diterima. Pesanan menunggu disiapkan untuk diambil di toko.',
                 ]);
             } elseif ($metode === 'cod') {
                 $pesanan->metode = 'cod';

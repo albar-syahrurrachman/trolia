@@ -76,6 +76,7 @@ class PesananController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'whatsapp' => $user->whatsapp,
+                'whatsapp_local' => $user->whatsapp ? format_phone_local($user->whatsapp) : null,
                 'email' => $user->email,
                 'role' => $role,
                 'member_tier' => $user->member_tier ?? 'bronze',
@@ -322,7 +323,7 @@ class PesananController extends Controller
         return view('admin.pesanan.pickup', compact('diproses', 'siapDiambil'));
     }
 
-    public function markSiapDiambil(Pesanan $pesanan)
+    public function markSiapDiambil(Request $request, Pesanan $pesanan)
     {
         if (!$this->isPickupOrder($pesanan)) {
             return back()->with('error', 'Hanya pesanan dengan metode Ambil di Toko yang bisa diproses di halaman ini.');
@@ -354,8 +355,11 @@ class PesananController extends Controller
             'pesanan'
         );
 
-        return redirect()->route('admin.pesanan.pickup')
-            ->with('success', 'Pesanan berhasil ditandai siap diambil. Kode pengambilan: ' . $kodePengambilan);
+        $redirect = $request->boolean('from_detail')
+            ? redirect()->route('admin.pesanan.show', ['pesanan' => $pesanan->id, 'from' => 'pickup'])
+            : redirect()->route('admin.pesanan.pickup');
+
+        return $redirect->with('success', 'Pesanan berhasil ditandai siap diambil. Kode pengambilan: ' . $kodePengambilan);
     }
 
     public function verifikasiPengambilan(Request $request, Pesanan $pesanan)
@@ -403,8 +407,11 @@ class PesananController extends Controller
             'pesanan'
         );
 
-        return redirect()->route('admin.pesanan.pickup')
-            ->with('success', 'Pengambilan berhasil diverifikasi.');
+        $redirect = $request->boolean('from_detail')
+            ? redirect()->route('admin.pesanan.show', ['pesanan' => $pesanan->id, 'from' => 'pickup'])
+            : redirect()->route('admin.pesanan.pickup');
+
+        return $redirect->with('success', 'Pengambilan berhasil diverifikasi.');
     }
 
     public function edit(Pesanan $pesanan)
@@ -666,6 +673,11 @@ class PesananController extends Controller
         }
 
         $pesanan->save();
+
+        if ($request->boolean('from_detail') && $pesanan->metode_pengiriman === 'pickup') {
+            return redirect()->route('admin.pesanan.show', ['pesanan' => $pesanan->id, 'from' => 'pickup'])
+                ->with('success', 'Pesanan ' . $pesanan->nomor_transaksi . ' berhasil diperbarui!');
+        }
 
         return redirect('/admin/pesanan')->with('success', 'Pesanan ' . $pesanan->nomor_transaksi . ' berhasil diperbarui!');
     }

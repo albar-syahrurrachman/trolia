@@ -120,4 +120,50 @@ class AdminStockManagementTest extends TestCase
             $controller,
         );
     }
+
+    public function test_new_order_notifications_are_sent_only_after_stock_changes_commit(): void
+    {
+        $controller = file_get_contents(
+            app_path('Http/Controllers/API/PesananController.php'),
+        );
+        $stockMovementPosition = strpos($controller, 'app(StockMovementService::class)->record(');
+        $commitPosition = strpos($controller, 'DB::commit();', $stockMovementPosition);
+        $notificationPosition = strpos($controller, 'NotificationService::createPesananBaru', $commitPosition);
+
+        $this->assertIsString($controller);
+        $this->assertNotFalse($stockMovementPosition);
+        $this->assertNotFalse($commitPosition);
+        $this->assertNotFalse($notificationPosition);
+        $this->assertLessThan($commitPosition, $stockMovementPosition);
+        $this->assertLessThan($notificationPosition, $commitPosition);
+        $this->assertStringContainsString('catch (ValidationException $e)', $controller);
+        $this->assertStringContainsString("'errors' => \$e->errors()", $controller);
+    }
+
+    public function test_cash_pickup_orders_remain_in_the_pickup_workflow_until_verified(): void
+    {
+        $orderController = file_get_contents(
+            app_path('Http/Controllers/API/PesananController.php'),
+        );
+        $paymentController = file_get_contents(
+            app_path('Http/Controllers/API/PembayaranController.php'),
+        );
+        $pickupController = file_get_contents(
+            app_path('Http/Controllers/Admin/PesananController.php'),
+        );
+
+        $cashOrderBranch = strpos($orderController, 'if ($metodePembayaran === \'cash\') {');
+        $cashOrderStatus = strpos($orderController, '$statusAwalPesanan = \'diproses\';', $cashOrderBranch);
+        $cashPaymentBranch = strpos($paymentController, 'if ($metode === \'cash\') {');
+        $cashPaymentStatus = strpos($paymentController, '$pesanan->status = \'diproses\';', $cashPaymentBranch);
+
+        $this->assertNotFalse($cashOrderBranch);
+        $this->assertNotFalse($cashOrderStatus);
+        $this->assertNotFalse($cashPaymentBranch);
+        $this->assertNotFalse($cashPaymentStatus);
+        $this->assertStringContainsString(
+            "->where('status', 'diproses')",
+            $pickupController,
+        );
+    }
 }

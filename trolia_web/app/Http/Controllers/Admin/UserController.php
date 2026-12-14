@@ -38,6 +38,7 @@ class UserController extends Controller
                     'name' => $user->name,
                     'email' => $user->email,
                     'whatsapp' => $user->whatsapp,
+                    'whatsapp_local' => $user->whatsapp ? format_phone_local($user->whatsapp) : null,
                     'alamat' => $user->alamat,
                     'tanggal_lahir' => $user->tanggal_lahir,
                     'jenis_kelamin' => $user->jenis_kelamin,
